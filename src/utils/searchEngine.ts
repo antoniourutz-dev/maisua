@@ -1,18 +1,8 @@
 import type { UnitId, UnitTabId } from '../types/course';
 import type { NonLenguaSubjectId, SubjectTabId } from '../types/subjects';
-import { UNIT1_EXAM_TRAPS, UNIT1_META, UNIT1_THEORY } from '../data/unit1Morphology';
-import { UNIT2_EXAM_TRAPS, UNIT2_META, UNIT2_THEORY } from '../data/unit2Verbs';
-import { UNIT3_EXAM_TRAPS, UNIT3_META, UNIT3_THEORY } from '../data/unit3Syntax';
-import { UNIT4_EXAM_TRAPS, UNIT4_META, UNIT4_THEORY } from '../data/unit4Accentuation';
-import { UNIT5_EXAM_TRAPS, UNIT5_META, UNIT5_THEORY } from '../data/unit5LanguagesEuskadi';
-import { UNIT6_EXAM_TRAPS, UNIT6_META, UNIT6_THEORY } from '../data/unit6Communication';
-import { UNIT7_EXAM_TRAPS, UNIT7_META, UNIT7_THEORY } from '../data/unit7Literature';
-import { MATEMATICAS_CONTENT, SCIENCE_CONTENT } from '../data/subjectMathAndScience';
-import { EUSKARA_CONTENT, NATUR_ZIENTZIAK_CONTENT } from '../data/subjectEuskaraAndNatur';
-import { ENGLISH_CONTENT, FRANCAIS_CONTENT } from '../data/subjectEnglishAndFrench';
-import { GEOGRAFIA_HISTORIA_CONTENT, VALORES_ETICOS_CONTENT } from '../data/subjectGeografiaAndValores';
-import { EDUCACION_FISICA_CONTENT, PLASTICA_CONTENT } from '../data/subjectEfAndPlastica';
-import { MUSICA_CONTENT, TECNOLOGIA_CONTENT } from '../data/subjectMusicaAndTecnologia';
+import { ALL_UNIT_SOURCES, EXTRA_SUBJECT_SOURCES } from '../data/courses';
+import { getLessonEnrichment } from '../data/subjectLessonsIndex';
+import { projects } from '../data/projects';
 import { SUBJECT_VISUAL_BUNDLES } from '../data/subjectVisualExtras';
 import { ALL_SUBJECTS_CATALOG } from '../data/subjectsCatalog';
 
@@ -23,12 +13,13 @@ export interface SearchDocument {
   kind: SearchItemKind;
   title: string;
   snippet: string;
+  anchor?: string;
   unitId?: UnitId;
   unitLabel: string;
   targetTab?: UnitTabId;
   targetSubjectId?: NonLenguaSubjectId;
   targetSubjectTab?: SubjectTabId;
-  targetView: 'unit' | 'subject' | 'games' | 'summary' | 'exam';
+  targetView: 'unit' | 'subject' | 'games' | 'summary' | 'exam' | 'projects';
   keywords: string;
 }
 
@@ -59,31 +50,6 @@ export function normalizeForSearch(input: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
-
-const ALL_UNIT_SOURCES = [
-  { meta: UNIT1_META, theory: UNIT1_THEORY, traps: UNIT1_EXAM_TRAPS },
-  { meta: UNIT2_META, theory: UNIT2_THEORY, traps: UNIT2_EXAM_TRAPS },
-  { meta: UNIT3_META, theory: UNIT3_THEORY, traps: UNIT3_EXAM_TRAPS },
-  { meta: UNIT4_META, theory: UNIT4_THEORY, traps: UNIT4_EXAM_TRAPS },
-  { meta: UNIT5_META, theory: UNIT5_THEORY, traps: UNIT5_EXAM_TRAPS },
-  { meta: UNIT6_META, theory: UNIT6_THEORY, traps: UNIT6_EXAM_TRAPS },
-  { meta: UNIT7_META, theory: UNIT7_THEORY, traps: UNIT7_EXAM_TRAPS },
-];
-
-const EXTRA_SUBJECT_SOURCES = [
-  MATEMATICAS_CONTENT,
-  EUSKARA_CONTENT,
-  NATUR_ZIENTZIAK_CONTENT,
-  SCIENCE_CONTENT,
-  ENGLISH_CONTENT,
-  FRANCAIS_CONTENT,
-  GEOGRAFIA_HISTORIA_CONTENT,
-  VALORES_ETICOS_CONTENT,
-  EDUCACION_FISICA_CONTENT,
-  PLASTICA_CONTENT,
-  MUSICA_CONTENT,
-  TECNOLOGIA_CONTENT,
-];
 
 const SUBJECT_LAB_DOCS: SearchDocument[] = [
   {
@@ -391,8 +357,9 @@ export function getSearchIndex(): SearchDocument[] {
         unitLabel: `${meta.shortTitle} · ${topic.number}`,
         targetSubjectId: subj.id,
         targetSubjectTab: 'teoria',
+        anchor: topic.id,
         targetView: 'subject',
-        keywords: `${meta.title} ${meta.basqueName} ${meta.languageLabel} ${topic.spanishTitle ?? ''} ${topic.spanishSummary ?? ''} ${topic.keyPoints.join(' ')} ${topic.trick}`,
+        keywords: `${meta.title} ${meta.basqueName} ${meta.languageLabel} ${topic.spanishTitle ?? ''} ${topic.spanishSummary ?? ''} ${topic.keyPoints.join(' ')} ${topic.trick} ${getLessonEnrichment(topic.id)?.glossary.map(g => g.term).join(' ') ?? ''}`,
       });
 
       docs.push({
@@ -403,6 +370,7 @@ export function getSearchIndex(): SearchDocument[] {
         unitLabel: `${meta.shortTitle} · Trampa de examen`,
         targetSubjectId: subj.id,
         targetSubjectTab: 'teoria',
+        anchor: topic.id,
         targetView: 'subject',
         keywords: `${meta.title} ${meta.basqueName} ${topic.title} ${topic.examTrap.wrong} ${topic.examTrap.right}`,
       });
@@ -412,7 +380,7 @@ export function getSearchIndex(): SearchDocument[] {
       id: `subj-game-${subj.id}`,
       kind: 'juego',
       title: `${visual.matchGameTitle} y Reto Relámpago (${meta.shortTitle})`,
-      snippet: `${visual.matchGameSubtitle} Incluye Verdadero o Trampa con rachas x3 y Mini-Examen oficial /10.`,
+      snippet: `${visual.matchGameSubtitle} Incluye Verdadero o Trampa con rachas x3 y Mini-Examen de práctica /10.`,
       unitLabel: `${meta.shortTitle} · Juegos y Test`,
       targetSubjectId: subj.id,
       targetSubjectTab: 'reto',
@@ -425,7 +393,7 @@ export function getSearchIndex(): SearchDocument[] {
   for (const src of ALL_UNIT_SOURCES) {
     for (const block of src.theory) {
       docs.push({
-        id: `th-${block.id}`,
+        id: `th-${block.id}`, anchor: block.id,
         kind: 'teoria',
         title: block.title,
         snippet: block.summary,
@@ -439,7 +407,7 @@ export function getSearchIndex(): SearchDocument[] {
 
     for (const trap of src.traps) {
       docs.push({
-        id: `tr-${trap.id}`,
+        id: `tr-${trap.id}`, anchor: trap.id,
         kind: 'trampa',
         title: trap.title,
         snippet: trap.trick,
@@ -452,6 +420,14 @@ export function getSearchIndex(): SearchDocument[] {
     }
   }
 
+  for (const project of projects) {
+    docs.push({
+      id: 'project-' + project.id, kind: 'teoria', title: project.es.title,
+      unitLabel: 'Proyecto · ' + project.eu.title, snippet: project.es.task,
+      anchor: project.id, targetView: 'projects',
+      keywords: 'proyecto proiektua ' + project.eu.task + ' ' + project.tag,
+    });
+  }
   cachedIndex = docs;
   return docs;
 }

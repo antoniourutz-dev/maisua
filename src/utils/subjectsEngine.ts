@@ -65,12 +65,12 @@ export function loadSubjectsProgress(): PlatformSubjectsProgress {
   }
 }
 
-export function saveSubjectsProgress(progress: PlatformSubjectsProgress): void {
-  if (typeof window === 'undefined') return;
+export function saveSubjectsProgress(progress: PlatformSubjectsProgress): boolean {
   try {
     window.localStorage.setItem(SUBJECTS_STORAGE_KEY, JSON.stringify(progress));
+    return true;
   } catch {
-    // Ignore storage quota errors
+    return false;
   }
 }
 

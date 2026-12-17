@@ -289,7 +289,7 @@ export function HomeDashboard({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           <div className="lg:col-span-7 flex flex-col justify-center space-y-5">
             <p className="text-sm font-semibold text-violet-700">
-              Currículo oficial de 1º de ESO · Euskadi (Decreto 77/2023) · 7 unidades completas
+              Lengua Castellana y Literatura · 1.º ESO · 7 unidades
             </p>
             <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 leading-[1.1]">
               Domina toda la Lengua de 1º ESO con laboratorios visuales y juegos
@@ -337,8 +337,8 @@ export function HomeDashboard({
                 <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
                 <span>
                   {showCurriculum
-                    ? 'Ocultar saberes oficiales'
-                    : 'Saberes oficiales (Decreto 77/2023)'}
+                    ? 'Ocultar guía'
+                    : 'Guía de contenidos'}
                 </span>
                 {showCurriculum ? (
                   <ChevronUp className="w-4 h-4 text-emerald-700 shrink-0" />
@@ -375,7 +375,7 @@ export function HomeDashboard({
                 </li>
               ))}
             </ul>
-            <p className="text-xs font-medium text-emerald-900">{lenguaCoverage.verifiedNote}</p>
+            <p className="text-xs font-medium text-emerald-900">{lenguaCoverage.scopeNote}</p>
           </div>
         )}
       </section>
@@ -523,7 +523,7 @@ export function HomeDashboard({
                 Temario completo de 1º de ESO · Euskadi (7 unidades)
               </h2>
               <p className="text-base text-slate-600 mt-1">
-                Cubre los 4 bloques oficiales del Decreto 77/2023. Cada unidad trae laboratorio
+                Explora los cuatro bloques de Lengua. Cada unidad trae laboratorio
                 visual, tablas, ejemplo guiado, práctica, trampas y mini-test.
               </p>
             </div>
@@ -768,7 +768,7 @@ export function HomeDashboard({
         <div className="space-y-2 max-w-2xl">
           <p className="text-sm font-semibold text-violet-700">Cierre y preparación de examen</p>
           <h2 className="font-display text-2xl font-bold text-slate-900">
-            ¿Te atreves con el examen oficial de las 7 unidades mezcladas?
+            ¿Te atreves con el simulacro de las 7 unidades mezcladas?
           </h2>
           <p className="text-base text-slate-600 leading-relaxed">
             Consulta el resumen visual del curso, limpia las dudas de tu banco de repaso y haz el

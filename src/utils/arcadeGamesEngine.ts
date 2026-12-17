@@ -265,7 +265,7 @@ export const METEOR_WAVES: MeteorWaveSpec[] = [
     prompt: '¿Qué movimiento de la Tierra dura 365 días?',
     correctOption: 'Traslación',
     wrongOptions: ['Rotación', 'Latitud'],
-    explanation: 'La traslación alrededor del Sol (365 días) origina las estaciones.',
+    explanation: 'La inclinación del eje terrestre hace que la luz que recibe cada hemisferio cambie durante la traslación alrededor del Sol.',
   },
   {
     id: 'mw-gh-2',

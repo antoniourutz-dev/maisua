@@ -60,7 +60,7 @@ export const ALL_SUBJECTS_CATALOG: SubjectMeta[] = [
   },
   {
     id: 'natur-zientziak',
-    title: 'Natur Zientziak (Biologia-Geologia)',
+    title: 'Natur Zientziak · Biologia eta Geologia',
     basqueName: 'Biologia eta Geologia',
     shortTitle: 'Natur Zientziak',
     language: 'euskera',
@@ -79,7 +79,7 @@ export const ALL_SUBJECTS_CATALOG: SubjectMeta[] = [
   },
   {
     id: 'science',
-    title: 'Science (CLIL · Physics & Chemistry)',
+    title: 'Natural Science · Physics & Chemistry',
     basqueName: 'Zientziak (Ingelesez)',
     shortTitle: 'Science',
     language: 'english',
@@ -212,7 +212,7 @@ export const ALL_SUBJECTS_CATALOG: SubjectMeta[] = [
   },
   {
     id: 'tecnologia',
-    title: 'Tecnología y Digitalización',
+    title: 'Iniciación a la Tecnología y la Digitalización',
     basqueName: 'Teknologia eta Digitalizazioa',
     shortTitle: 'Tecnología',
     language: 'castellano',

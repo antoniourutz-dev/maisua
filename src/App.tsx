@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type {
   AppView,
   CourseProgress,
@@ -37,16 +37,35 @@ import type { ArenaSubjectFilter } from './utils/multiGamesEngine';
 import type { SearchDocument } from './utils/searchEngine';
 import { TopNav } from './components/TopNav';
 import { PlatformHub } from './components/PlatformHub';
-import { HomeDashboard } from './components/HomeDashboard';
-import { UnitWorkspace } from './components/UnitWorkspace';
-import { SubjectWorkspace } from './components/SubjectWorkspace';
-import { ReviewBank } from './components/ReviewBank';
-import { CourseSummary } from './components/CourseSummary';
-import { FinalExamView } from './components/FinalExamView';
-import { GamesArena } from './components/GamesArena';
-import { CourseSearchModal } from './components/CourseSearchModal';
-import { MobileBottomNav } from './components/MobileBottomNav';
-import { StudyStudioWorkspace } from './components/StudyStudioWorkspace';
+const HomeDashboard = lazy(() =>
+  import('./components/HomeDashboard').then((m) => ({ default: m.HomeDashboard })),
+);
+const UnitWorkspace = lazy(() =>
+  import('./components/UnitWorkspace').then((m) => ({ default: m.UnitWorkspace })),
+);
+const SubjectWorkspace = lazy(() =>
+  import('./components/SubjectWorkspace').then((m) => ({ default: m.SubjectWorkspace })),
+);
+import { LearningContext, Notebook, ReviewBank } from './components/Learning';
+import { Projects } from './components/Projects';
+import { byKey, dueQuestions, learningKey, loadLearning, recordAnswer } from './utils/learning';
+import { getLocalDateKey, normalizeEngagementForToday } from './utils/engagementEngine';
+const CourseSummary = lazy(() =>
+  import('./components/CourseSummary').then((m) => ({ default: m.CourseSummary })),
+);
+const FinalExamView = lazy(() =>
+  import('./components/FinalExamView').then((m) => ({ default: m.FinalExamView })),
+);
+const GamesArena = lazy(() =>
+  import('./components/GamesArena').then((m) => ({ default: m.GamesArena })),
+);
+const CourseSearchModal = lazy(() =>
+  import('./components/CourseSearchModal').then((m) => ({ default: m.CourseSearchModal })),
+);
+
+const StudyStudioWorkspace = lazy(() =>
+  import('./components/StudyStudioWorkspace').then((m) => ({ default: m.StudyStudioWorkspace })),
+);
 import { loadStudioState, saveStudioState } from './utils/studioEngine';
 import type { StudyStudioState } from './types/studio';
 import type { GameId } from './utils/gamesEngine';
@@ -54,30 +73,83 @@ import type { GameId } from './utils/gamesEngine';
 export default function App() {
   const [progress, setProgress] = useState<CourseProgress>(() => loadProgress());
   const [subjectsProgress, setSubjectsProgress] = useState<PlatformSubjectsProgress>(() =>
-    loadSubjectsProgress()
+    loadSubjectsProgress(),
   );
   const [dailyEngagement, setDailyEngagement] = useState<DailyEngagementState>(() =>
-    loadEngagementState()
+    loadEngagementState(),
   );
   const [studioState, setStudioState] = useState<StudyStudioState>(() => loadStudioState());
+  const [today, setToday] = useState(() => getLocalDateKey());
+  const [learning, setLearning] = useState(() => {
+    let state = loadLearning();
+    for (const m of progress.mistakes) {
+      const key = 'lengua/' + m.questionId;
+      if (!state.results[key]) state = recordAnswer(state, key, m.lastWrongIndex, today);
+    }
+    return state;
+  });
+  const [storageError, setStorageError] = useState(false);
+  useEffect(() => {
+    try {
+      localStorage.setItem(learningKey, JSON.stringify(learning));
+    } catch {
+      setStorageError(true);
+    }
+  }, [learning]);
+  useEffect(() => {
+    const refresh = () => {
+      const key = getLocalDateKey();
+      setToday(key);
+      setDailyEngagement((s) => normalizeEngagementForToday(s, key));
+    };
+    const timer = setInterval(refresh, 60000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+  const answer = (key: string, picked: number) => {
+    const q = byKey.get(key);
+    if (!q) return;
+    setLearning((s) => recordAnswer(s, key, picked, getLocalDateKey()));
+    if (q.unitId && view.type === 'review' && picked !== q.correctIndex) {
+      handleRecordMistake({ ...q, unitId: q.unitId }, picked);
+    }
+    if (q.unitId && picked === q.correctIndex && progress.mistakes.some((m) => m.questionId === q.id)) {
+      handleResolveMistake(q.id);
+    }
+  };
   const [view, setView] = useState<AppView>({ type: 'hub' });
+  useEffect(() => {
+    // Keep navigation local. Entries contain only course IDs, never student work.
+    history.replaceState({ maisua: { type: 'hub' } }, '');
+    const onBack = (event: PopStateEvent) => {
+      if (event.state?.maisua) {
+        setSearchOpen(false);
+        setView(event.state.maisua);
+      }
+    };
+    window.addEventListener('popstate', onBack);
+    return () => window.removeEventListener('popstate', onBack);
+  }, []);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchInitialQuery, setSearchInitialQuery] = useState('');
 
   useEffect(() => {
-    saveProgress(progress);
+    if (!saveProgress(progress)) setStorageError(true);
   }, [progress]);
 
   useEffect(() => {
-    saveSubjectsProgress(subjectsProgress);
+    if (!saveSubjectsProgress(subjectsProgress)) setStorageError(true);
   }, [subjectsProgress]);
 
   useEffect(() => {
-    saveEngagementState(dailyEngagement);
+    if (!saveEngagementState(dailyEngagement)) setStorageError(true);
   }, [dailyEngagement]);
 
   useEffect(() => {
-    saveStudioState(studioState);
+    if (!saveStudioState(studioState)) setStorageError(true);
   }, [studioState]);
 
   useEffect(() => {
@@ -129,22 +201,30 @@ export default function App() {
   };
 
   const openUnit = (unitId: UnitId, tab: UnitTabId = 'explicacion') => {
-    setView({ type: 'unit', unitId, tab });
-    markTabVisited(unitId, tab);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    navigate({ type: 'unit', unitId, tab });
   };
 
   const openSubject = (subjectId: SubjectId, tab: SubjectTabId = 'teoria') => {
-    if (subjectId === 'lengua') {
-      setView({ type: 'home' });
-    } else {
-      setView({ type: 'subject', subjectId, tab });
-      markSubjectTabVisited(subjectId, tab);
-    }
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (subjectId === 'lengua') navigate({ type: 'home' });
+    else navigate({ type: 'subject', subjectId, tab });
   };
 
   const navigate = (next: AppView) => {
+    if (
+      next.type === 'subject' &&
+      next.tab === 'teoria' &&
+      !next.topic &&
+      view.type === 'subject' &&
+      view.subjectId === next.subjectId
+    ) {
+      next = {
+        ...next,
+        topic: learning.recent.find((id) => byKey.get('check/' + id)?.subject === view.subjectId),
+      };
+    }
+    if (JSON.stringify(next) !== JSON.stringify(view)) {
+      history.pushState({ maisua: next }, '');
+    }
     setView(next);
     if (next.type === 'unit') {
       markTabVisited(next.unitId, next.tab);
@@ -160,10 +240,22 @@ export default function App() {
   };
 
   const handleSelectSearchResult = (doc: SearchDocument) => {
-    if (doc.targetView === 'subject' && doc.targetSubjectId) {
-      openSubject(doc.targetSubjectId, doc.targetSubjectTab ?? 'teoria');
+    if (doc.targetView === 'projects') {
+      navigate({ type: 'projects', id: doc.anchor });
+    } else if (doc.targetView === 'subject' && doc.targetSubjectId) {
+      navigate({
+        type: 'subject',
+        subjectId: doc.targetSubjectId,
+        tab: doc.targetSubjectTab ?? 'teoria',
+        topic: doc.anchor,
+      });
     } else if (doc.targetView === 'unit' && doc.unitId) {
-      openUnit(doc.unitId, doc.targetTab ?? 'explicacion');
+      navigate({
+        type: 'unit',
+        unitId: doc.unitId,
+        tab: doc.targetTab ?? 'explicacion',
+        anchor: doc.anchor,
+      });
     } else if (doc.targetView === 'games') {
       navigate({ type: 'games' });
     } else if (doc.targetView === 'summary') {
@@ -173,11 +265,7 @@ export default function App() {
     }
   };
 
-  const handleCompletePractice = (
-    unitId: UnitId,
-    exerciseId: string,
-    pointsEarned: number
-  ) => {
+  const handleCompletePractice = (unitId: UnitId, exerciseId: string, pointsEarned: number) => {
     setProgress((prev) => {
       const unit = prev.units[unitId];
       if (unit.practiceCompletedIds.includes(exerciseId)) return prev;
@@ -206,8 +294,7 @@ export default function App() {
   const handleFinishMiniTest = (unitId: UnitId, score: number, total: number) => {
     setProgress((prev) => {
       const unit = prev.units[unitId];
-      const best =
-        unit.bestTestScore === null ? score : Math.max(unit.bestTestScore, score);
+      const best = unit.bestTestScore === null ? score : Math.max(unit.bestTestScore, score);
       return {
         ...prev,
         points: prev.points + score * 15,
@@ -224,11 +311,7 @@ export default function App() {
     setDailyEngagement((prev) => recordEngagementActivity(prev, 'practice'));
   };
 
-  const handleFinishGame = (
-    gameId: GameId,
-    score: number,
-    subjectFilter?: ArenaSubjectFilter
-  ) => {
+  const handleFinishGame = (gameId: GameId, score: number, subjectFilter?: ArenaSubjectFilter) => {
     setProgress((prev) => ({
       ...prev,
       points: prev.points + Math.round(score / 4),
@@ -257,11 +340,7 @@ export default function App() {
 
   const handleResolveMistake = (questionId: string) => {
     setProgress((prev) => {
-      const next = resolveMistake(
-        prev.mistakes,
-        prev.masteredMistakeIds,
-        questionId
-      );
+      const next = resolveMistake(prev.mistakes, prev.masteredMistakeIds, questionId);
       return {
         ...prev,
         points: prev.points + 15,
@@ -273,7 +352,7 @@ export default function App() {
 
   const handleCompleteExam = (
     attempt: ExamAttempt,
-    missedQuestions: { question: QuizQuestion; wrongIndex: number }[]
+    missedQuestions: { question: QuizQuestion; wrongIndex: number }[],
   ) => {
     setProgress((prev) => {
       let nextMistakes = prev.mistakes;
@@ -281,9 +360,7 @@ export default function App() {
         nextMistakes = recordMistake(nextMistakes, item.question, item.wrongIndex);
       }
       const nextBest =
-        !prev.bestExam || attempt.gradeOver10 > prev.bestExam.gradeOver10
-          ? attempt
-          : prev.bestExam;
+        !prev.bestExam || attempt.gradeOver10 > prev.bestExam.gradeOver10 ? attempt : prev.bestExam;
 
       return {
         ...prev,
@@ -314,10 +391,7 @@ export default function App() {
     setDailyEngagement((prev) => recordEngagementActivity(prev, 'flashcard'));
   };
 
-  const handleCompleteSubjectPractice = (
-    subjectId: NonLenguaSubjectId,
-    practiceId: string
-  ) => {
+  const handleCompleteSubjectPractice = (subjectId: NonLenguaSubjectId, practiceId: string) => {
     setSubjectsProgress((prev) => {
       const rec = prev.subjects[subjectId];
       if (rec.completedPracticeIds.includes(practiceId)) return prev;
@@ -339,12 +413,11 @@ export default function App() {
   const handleFinishSubjectQuiz = (
     subjectId: NonLenguaSubjectId,
     gradeOver10: number,
-    correctCount: number
+    correctCount: number,
   ) => {
     setSubjectsProgress((prev) => {
       const rec = prev.subjects[subjectId];
-      const best =
-        rec.bestQuizGrade === null ? gradeOver10 : Math.max(rec.bestQuizGrade, gradeOver10);
+      const best = rec.bestQuizGrade === null ? gradeOver10 : Math.max(rec.bestQuizGrade, gradeOver10);
       return {
         ...prev,
         points: prev.points + correctCount * 15,
@@ -379,6 +452,7 @@ export default function App() {
   };
 
   const handleClaimMission = (missionId: DailyMissionItem['id'], rewardPoints: number) => {
+    if (dailyEngagement.claimedMissionIds.includes(missionId)) return;
     setDailyEngagement((prev) => {
       if (prev.claimedMissionIds.includes(missionId)) return prev;
       return {
@@ -393,6 +467,13 @@ export default function App() {
   };
 
   const handleResetProgress = () => {
+    if (
+      !window.confirm(
+        '¿Reiniciar puntos, rachas, resultados y repasos de todas las materias? Se conservarán el cuaderno, los proyectos y el taller.',
+      )
+    )
+      return;
+    setLearning((s) => ({ ...s, results: {}, recent: [] }));
     const freshLengua = createInitialProgress();
     const freshSubjects = createInitialSubjectsProgress();
     const freshEngagement = createInitialEngagementState();
@@ -402,138 +483,160 @@ export default function App() {
     saveProgress(freshLengua);
     saveSubjectsProgress(freshSubjects);
     saveEngagementState(freshEngagement);
-    setView({ type: 'hub' });
+    navigate({ type: 'hub' });
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8FF] text-slate-900 flex flex-col">
-      <TopNav
-        view={view}
-        mistakesCount={progress.mistakes.length}
-        onNavigate={navigate}
-        onOpenSubject={(sid) => openSubject(sid)}
-        onOpenSearch={() => openSearch()}
-      />
-
-      <main className="flex-1 pb-20 md:pb-0">
-        {view.type === 'hub' && (
-          <PlatformHub
-            lenguaProgress={progress}
-            subjectsProgress={subjectsProgress}
-            dailyEngagement={dailyEngagement}
-            onClaimMission={handleClaimMission}
-            onOpenSubject={openSubject}
-            onNavigate={navigate}
-            onOpenSearch={openSearch}
-            onResetAllProgress={handleResetProgress}
-          />
+    <LearningContext.Provider
+      value={{
+        state: learning,
+        update: setLearning,
+        answer,
+        go: navigate,
+        today,
+        studio: studioState,
+        updateStudio: setStudioState,
+      }}
+    >
+      <div className="min-h-screen flex flex-col">
+        <TopNav
+          view={view}
+          points={progress.points + subjectsProgress.points}
+          due={dueQuestions(learning.results, today).length}
+          search={() => openSearch()}
+        />
+        {storageError && (
+          <p role="alert" className="sticky top-16 z-40 bg-amber-100 p-3 text-center">
+            No se han podido guardar todos los cambios. Descarga tu cuaderno antes de salir y comprueba
+            el espacio de este navegador.
+          </p>
         )}
-
-        {view.type === 'home' && (
-          <HomeDashboard
-            progress={progress}
-            onOpenUnit={(uid) => openUnit(uid)}
-            onOpenSubject={openSubject}
-            onNavigate={navigate}
-            onBackToHub={() => navigate({ type: 'hub' })}
-            onOpenSearch={openSearch}
-            onResetProgress={handleResetProgress}
-          />
-        )}
-
-        {view.type === 'subject' && (
-          <SubjectWorkspace
-            key={view.subjectId}
-            subjectId={view.subjectId}
-            activeTab={view.tab}
-            record={subjectsProgress.subjects[view.subjectId]}
-            onSelectSubject={(sid) => openSubject(sid)}
-            onSelectTab={(tab) => openSubject(view.subjectId, tab)}
-            onBackToHub={() => navigate({ type: 'hub' })}
-            onOpenSearch={openSearch}
-            onMasterFlashcard={handleMasterFlashcard}
-            onCompletePractice={handleCompleteSubjectPractice}
-            onFinishQuiz={handleFinishSubjectQuiz}
-            onFinishQuickChallenge={handleFinishSubjectQuick}
-          />
-        )}
-
-        {view.type === 'unit' && (
-          <UnitWorkspace
-            unitId={view.unitId}
-            activeTab={view.tab}
-            progress={progress}
-            onSelectUnit={(uid) => openUnit(uid, 'explicacion')}
-            onSelectTab={(tab) => openUnit(view.unitId, tab)}
-            onBackHome={() => navigate({ type: 'home' })}
-            onOpenGames={() => navigate({ type: 'games' })}
-            onOpenReview={() => navigate({ type: 'review' })}
-            onOpenExam={() => navigate({ type: 'exam' })}
-            onOpenSearch={openSearch}
-            onCompletePractice={handleCompletePractice}
-            onAnswerWrong={handleRecordMistake}
-            onFinishMiniTest={handleFinishMiniTest}
-          />
-        )}
-
-        {view.type === 'games' && (
-          <GamesArena
-            highScores={progress.gameHighScores}
-            onFinishGame={handleFinishGame}
-          />
-        )}
-
-        {view.type === 'studio' && (
-          <StudyStudioWorkspace
-            initialTab={view.tab ?? 'calendario'}
-            studio={studioState}
-            onUpdateStudio={(updater) => setStudioState((prev) => updater(prev))}
-            onRewardPoints={(pts) =>
-              setSubjectsProgress((prev) => ({ ...prev, points: prev.points + pts }))
+        <main className="flex-1 pb-24 lg:pb-0">
+          <Suspense
+            fallback={
+              <p role="status" className="page">
+                Cargando…
+              </p>
             }
-          />
-        )}
+          >
+            {view.type === 'notebook' && <Notebook />}
+            {view.type === 'projects' && <Projects id={view.id} key={view.id} />}
+            {(view.type === 'hub' || view.type === 'catalog' || view.type === 'achievements') && (
+              <PlatformHub
+                key={view.type}
+                page={view.type}
+                studio={studioState}
+                search={() => openSearch()}
+                reset={handleResetProgress}
+                lenguaProgress={progress}
+                subjectsProgress={subjectsProgress}
+                dailyEngagement={dailyEngagement}
+                onClaimMission={handleClaimMission}
+                onOpenSubject={openSubject}
+              />
+            )}
 
-        {view.type === 'review' && (
-          <ReviewBank
-            mistakes={progress.mistakes}
-            masteredCount={progress.masteredMistakeIds.length}
-            onResolveMistake={handleResolveMistake}
-            onOpenExam={() => navigate({ type: 'exam' })}
-            onOpenUnit={(uid) => openUnit(uid)}
-          />
-        )}
+            {view.type === 'home' && (
+              <HomeDashboard
+                progress={progress}
+                onOpenUnit={(uid) => openUnit(uid)}
+                onOpenSubject={openSubject}
+                onNavigate={navigate}
+                onBackToHub={() => navigate({ type: 'catalog' })}
+                onOpenSearch={openSearch}
+                onResetProgress={handleResetProgress}
+              />
+            )}
 
-        {view.type === 'summary' && (
-          <CourseSummary
-            onOpenUnit={(uid) => openUnit(uid)}
-            onOpenExam={() => navigate({ type: 'exam' })}
-          />
-        )}
+            {view.type === 'subject' && (
+              <SubjectWorkspace
+                key={view.subjectId}
+                topic={view.topic}
+                subjectId={view.subjectId}
+                activeTab={view.tab}
+                record={subjectsProgress.subjects[view.subjectId]}
+                onSelectSubject={(sid) => openSubject(sid)}
+                onSelectTab={(tab) => openSubject(view.subjectId, tab)}
+                onBackToHub={() => navigate({ type: 'catalog' })}
+                onOpenSearch={openSearch}
+                onMasterFlashcard={handleMasterFlashcard}
+                onCompletePractice={handleCompleteSubjectPractice}
+                onFinishQuiz={handleFinishSubjectQuiz}
+                onFinishQuickChallenge={handleFinishSubjectQuick}
+              />
+            )}
 
-        {view.type === 'exam' && (
-          <FinalExamView
-            bestExam={progress.bestExam}
-            onCompleteExam={handleCompleteExam}
-            onOpenReview={() => navigate({ type: 'review' })}
-            onOpenUnit={(uid) => openUnit(uid)}
-          />
-        )}
-      </main>
+            {view.type === 'unit' && (
+              <UnitWorkspace
+                key={view.unitId + (view.anchor ?? '')}
+                anchor={view.anchor}
+                unitId={view.unitId}
+                activeTab={view.tab}
+                progress={progress}
+                onSelectUnit={(uid) => openUnit(uid, 'explicacion')}
+                onSelectTab={(tab) => openUnit(view.unitId, tab)}
+                onBackHome={() => navigate({ type: 'home' })}
+                onOpenGames={() => navigate({ type: 'games' })}
+                onOpenReview={() => navigate({ type: 'review' })}
+                onOpenExam={() => navigate({ type: 'exam' })}
+                onOpenSearch={openSearch}
+                onCompletePractice={handleCompletePractice}
+                onAnswerWrong={handleRecordMistake}
+                onFinishMiniTest={handleFinishMiniTest}
+              />
+            )}
 
-      <MobileBottomNav
-        view={view}
-        mistakesCount={progress.mistakes.length}
-        onNavigate={navigate}
-      />
+            {view.type === 'games' && (
+              <GamesArena highScores={progress.gameHighScores} onFinishGame={handleFinishGame} />
+            )}
 
-      <CourseSearchModal
-        open={searchOpen}
-        initialQuery={searchInitialQuery}
-        onClose={() => setSearchOpen(false)}
-        onSelectResult={handleSelectSearchResult}
-      />
-    </div>
+            {view.type === 'studio' && (
+              <StudyStudioWorkspace
+                initialTab={view.tab ?? 'calendario'}
+                studio={studioState}
+                onUpdateStudio={(updater) => setStudioState((prev) => updater(prev))}
+                onRewardPoints={(pts) =>
+                  setSubjectsProgress((prev) => ({ ...prev, points: prev.points + pts }))
+                }
+              />
+            )}
+
+            {view.type === 'review' && (
+              <ReviewBank
+                key={view.subject}
+                subject={view.subject}
+                onActivity={() => setDailyEngagement((s) => recordEngagementActivity(s, 'practice'))}
+              />
+            )}
+
+            {view.type === 'summary' && (
+              <CourseSummary
+                onOpenUnit={(uid) => openUnit(uid)}
+                onOpenExam={() => navigate({ type: 'exam' })}
+              />
+            )}
+
+            {view.type === 'exam' && (
+              <FinalExamView
+                bestExam={progress.bestExam}
+                onCompleteExam={handleCompleteExam}
+                onOpenReview={() => navigate({ type: 'review' })}
+                onOpenUnit={(uid) => openUnit(uid)}
+              />
+            )}
+          </Suspense>
+        </main>
+        <Suspense fallback={null}>
+          {searchOpen && (
+            <CourseSearchModal
+              open={searchOpen}
+              initialQuery={searchInitialQuery}
+              onClose={() => setSearchOpen(false)}
+              onSelectResult={handleSelectSearchResult}
+            />
+          )}
+        </Suspense>
+      </div>
+    </LearningContext.Provider>
   );
 }
-

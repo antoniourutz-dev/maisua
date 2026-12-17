@@ -1,3 +1,4 @@
+import { useLearning } from './Learning';
 import { useState } from 'react';
 import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import type { ExamAttempt, QuizQuestion, UnitId } from '../types/course';
@@ -40,6 +41,7 @@ export function FinalExamView({
     setValidationError(null);
   };
 
+  const { answer } = useLearning();
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (answeredCount < total) {
@@ -52,6 +54,7 @@ export function FinalExamView({
     const attempt = buildExamAttempt(FINAL_EXAM_QUESTIONS, answers);
     const missed: { question: QuizQuestion; wrongIndex: number }[] = [];
     for (const q of FINAL_EXAM_QUESTIONS) {
+      answer('lengua/'+q.id,answers[q.id]);
       if (answers[q.id] !== q.correctIndex) {
         missed.push({ question: q, wrongIndex: answers[q.id] });
       }
@@ -81,7 +84,7 @@ export function FinalExamView({
           Examen final de Lengua Castellana y Literatura 1º ESO
         </h1>
         <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-3xl">
-          Puntuado oficialmente sobre 10. Al entregarlo recibirás tu nota, el desglose por las 7
+          Prueba de práctica sobre 10. Al entregarlo recibirás tu nota, el desglose por las 7
           unidades del currículo de Euskadi y la corrección explicada de cada pregunta.
         </p>
         {bestExam && !result && (
@@ -97,7 +100,7 @@ export function FinalExamView({
         <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-slate-200 pb-6">
             <div className="space-y-2">
-              <p className="text-sm font-semibold text-blue-700">Calificación oficial del examen</p>
+              <p className="text-sm font-semibold text-blue-700">Resultado del simulacro</p>
               <div className="flex items-baseline gap-3">
                 <span className="font-display text-5xl sm:text-6xl font-bold text-slate-900 tabular-nums">
                   {result.gradeOver10.toFixed(1)}

@@ -117,7 +117,7 @@ export function getDailyMissions(state: DailyEngagementState): DailyMissionItem[
     },
     {
       id: 'master-cards',
-      title: 'Domina 2 flashcards o pasos de estudio',
+      title: 'Domina 2 tarjetas de las materias',
       target: 2,
       current: Math.min(2, state.flashcardsToday),
       rewardPoints: 30,
@@ -126,7 +126,7 @@ export function getDailyMissions(state: DailyEngagementState): DailyMissionItem[
     },
     {
       id: 'solve-practice',
-      title: 'Completa 2 prácticas o un mini-test',
+      title: 'Completa 2 actividades de práctica o repaso',
       target: 2,
       current: Math.min(2, state.practicesOrQuizzesToday),
       rewardPoints: 40,
@@ -152,11 +152,12 @@ export function loadEngagementState(): DailyEngagementState {
   }
 }
 
-export function saveEngagementState(state: DailyEngagementState): void {
+export function saveEngagementState(state: DailyEngagementState): boolean {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch {
-    // Ignore quota errors
+    return false;
   }
 }
 

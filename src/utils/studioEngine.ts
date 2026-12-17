@@ -414,65 +414,11 @@ export function createStarterFlashcards(): CustomFlashcard[] {
   ];
 }
 
-export function createInitialStudioState(todayDate = new Date()): StudyStudioState {
-  const todayKey = formatLocalDateKey(todayDate);
-  const exam1Date = shiftDateKey(todayKey, 5);
-  const exam2Date = shiftDateKey(todayKey, 9);
-
-  const starterExams: ExamEvent[] = [
-    {
-      id: 'exam-starter-mat',
-      subjectId: 'matematicas',
-      title: 'Control de Ecuaciones y Fracciones',
-      date: exam1Date,
-      topics: 'Ecuaciones 1er grado, porcentajes y problemas',
-      priority: 'alta',
-      planGenerated: true,
-    },
-    {
-      id: 'exam-starter-sci',
-      subjectId: 'science',
-      title: 'Unit 2 Quiz: Matter & Density',
-      date: exam2Date,
-      topics: 'Kinetic theory, states of matter, density = m/V',
-      priority: 'media',
-      planGenerated: false,
-    },
-  ];
-
-  const starterTasks: StudyTask[] = [
-    {
-      id: 'task-starter-1',
-      date: todayKey,
-      subjectId: 'matematicas',
-      title: 'Repasar 5 ecuaciones en la Pizarra de Cuadrícula',
-      minutes: 20,
-      done: false,
-      linkedExamId: 'exam-starter-mat',
-    },
-    {
-      id: 'task-starter-2',
-      date: shiftDateKey(todayKey, 2),
-      subjectId: 'euskara',
-      title: 'Repasar tarjetas de NOR-NORK y jugar 1 partida de Constructor Exprés',
-      minutes: 15,
-      done: false,
-    },
-  ];
-
-  const starterStickers: Record<string, CalendarStickerId[]> = {
-    [todayKey]: ['estrella'],
-    [shiftDateKey(todayKey, 2)]: ['repaso'],
-    [shiftDateKey(todayKey, 3)]: ['excursion'],
-    [exam1Date]: ['examen'],
-    [shiftDateKey(todayKey, 6)]: ['deporte'],
-    [exam2Date]: ['examen', 'repaso'],
-  };
-
+export function createInitialStudioState(): StudyStudioState {
   return {
-    exams: starterExams,
-    tasks: starterTasks,
-    dateStickers: starterStickers,
+    exams: [],
+    tasks: [],
+    dateStickers: {},
     flashcards: createStarterFlashcards(),
     mindMaps: createStarterMindMaps(),
     whiteboards: [],
@@ -507,11 +453,11 @@ export function loadStudioState(): StudyStudioState {
   }
 }
 
-export function saveStudioState(state: StudyStudioState): void {
-  if (typeof window === 'undefined') return;
+export function saveStudioState(state: StudyStudioState): boolean {
   try {
     window.localStorage.setItem(STUDIO_STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch {
-    // Ignore quota errors (e.g. if many large whiteboard snapshots are stored)
+    return false;
   }
 }

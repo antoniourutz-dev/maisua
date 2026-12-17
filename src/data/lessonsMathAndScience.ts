@@ -15,7 +15,7 @@ export const LESSONS_MATH_AND_SCIENCE: Record<string, SubjectLessonEnrichment> =
         paragraphs: [
           'En la vida real los números naturales (0, 1, 2, 3…) no bastan: si en Vitoria-Gasteiz hace 4 grados bajo cero escribimos −4 °C; si bajas al sótano 2 de un garaje es −2; si debes 15 € es −15. El conjunto de los números enteros se representa por ℤ y agrupa los enteros negativos, el 0 y los enteros positivos.',
           'En la recta numérica, un número siempre es mayor cuanto más a la derecha está. Por eso −2 > −9 (es más cálido estar a −2 °C que a −9 °C). El valor absoluto |−7| = 7 mide la distancia al cero, siempre sin signo. El opuesto de un número cambia su signo: Op(−6) = +6.',
-          'Al sumar y restar enteros NO uses la regla de multiplicar signos: si tienen el mismo signo, se suman los valores y se deja ese signo (−5 − 3 = −8); si tienen distinto signo, se restan los valores absolutos y gana el signo del mayor en valor absoluto (−9 + 4 = −5). En cambio, al multiplicar o dividir sí rige la regla de los signos: signos iguales dan positivo (+) y signos distintos dan negativo (−).',
+          'Convierte la resta en una suma del opuesto. Al sumar, si tienen el mismo signo, se suman los valores y se deja ese signo (−5 − 3 = −8); si tienen distinto signo, se restan los valores absolutos y gana el signo del mayor en valor absoluto (−9 + 4 = −5). En cambio, al multiplicar o dividir sí rige la regla de los signos: signos iguales dan positivo (+) y signos distintos dan negativo (−).',
         ],
         callout: {
           label: 'Regla de oro de la jerarquía (PEMDAS)',
@@ -45,7 +45,7 @@ export const LESSONS_MATH_AND_SCIENCE: Record<string, SubjectLessonEnrichment> =
         ['Divisible por 2', 'Acaba en 0 o cifra par (2, 4, 6, 8)', '134 acaba en 4 → divisible por 2'],
         ['Divisible por 3', 'La suma de sus cifras es múltiplo de 3', '147 → 1+4+7 = 12 (múltiplo de 3)'],
         ['Divisible por 5', 'Acaba en 0 o en 5', '85 y 210 son divisibles por 5'],
-        ['Divisible por 11', '(Suma cifras pares − suma impares) = 0 o 11', '121 → (1+1) − 2 = 0 → divisible'],
+        ['Divisible por 11', 'La diferencia entre las sumas de cifras en posiciones alternas es múltiplo de 11, incluido 0', '121 → (1+1) − 2 = 0 → divisible'],
       ],
     },
     workedExample: {

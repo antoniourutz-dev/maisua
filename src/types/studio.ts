@@ -59,6 +59,8 @@ export interface StudyTask {
   minutes: number;
   done: boolean;
   linkedExamId?: string;
+  lessonId?: string;
+  rewarded?: boolean;
 }
 
 export type CalendarStickerId =

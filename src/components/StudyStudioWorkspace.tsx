@@ -205,16 +205,13 @@ export function StudyStudioWorkspace({
   };
 
   const handleToggleTask = (taskId: string) => {
-    let gainedPoint = false;
-    onUpdateStudio((prev) => ({
+    const task = studio.tasks.find(t => t.id === taskId);
+    if (!task) return;
+    if (!task.done && !task.rewarded) onRewardPoints(10);
+    onUpdateStudio(prev => ({
       ...prev,
-      tasks: prev.tasks.map((t) => {
-        if (t.id !== taskId) return t;
-        if (!t.done) gainedPoint = true;
-        return { ...t, done: !t.done };
-      }),
+      tasks: prev.tasks.map(t => t.id === taskId ? {...t,done:!t.done,rewarded:true}:t)
     }));
-    if (gainedPoint) onRewardPoints(10);
   };
 
   const handleDeleteTask = (taskId: string) => {

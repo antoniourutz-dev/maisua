@@ -1,11 +1,25 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
+import sharp from 'sharp';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { defineConfig } from 'vite';
 
 export default defineConfig(() => {
   return {
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'lengua', test: /src[\\/]data[\\/](unit[1-7]|finalExam)/ },
+              { name: 'lecciones', test: /src[\\/]data[\\/]lessons/ },
+              { name: 'materias', test: /src[\\/]data[\\/]subject[A-Z]/ },
+            ],
+          },
+        },
+      },
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -15,15 +29,23 @@ export default defineConfig(() => {
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
-        closeBundle(error?: Error): void {
+        async closeBundle(error?: Error) {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+            fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
+            // Keep the original illustrations intact in the source tree.
+            const images = path.join(srcAssets, 'images');
+            for (const file of fs.readdirSync(images).filter((f) => f.endsWith('.jpg'))) {
+              await sharp(path.join(images, file))
+                .resize({ width: 1000, withoutEnlargement: true })
+                .jpeg({ quality: 82, mozjpeg: true })
+                .toFile(path.join(distAssets, 'images', file));
+            }
           }
         },
       },
@@ -36,7 +58,7 @@ export default defineConfig(() => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {
