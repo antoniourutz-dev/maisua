@@ -1,12 +1,14 @@
+import { Rocket, ListOrdered, Puzzle, Lightbulb, Search, Clock, Network } from 'lucide-react';
+import { useLearning } from './Learning';
+import { quizSet, shuffled } from '../utils/play';
+import { dueQuestions, metaFor, type Question } from '../utils/learning';
+import { uid } from '../utils/presentations';
 import { useEffect, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Flame,
-  Gamepad2,
-  Globe,
   Heart,
   Layers,
   RotateCcw,
@@ -32,29 +34,22 @@ import {
   getStreakMultiplier,
   type GameId,
 } from '../utils/gamesEngine';
-import { getImmersionStrings } from '../utils/i18nImmersion';
 import {
   getMemoryDecksForFilter,
-  getTrivialRoundsForFilter,
-  getTrueFalseRoundsForFilter,
   type ArenaSubjectFilter,
   type MultiMemoryDeck,
 } from '../utils/multiGamesEngine';
 import { playGameSound } from '../utils/soundFx';
-import {
-  getMeteorWavesForFilter,
-  getSequencePuzzlesForFilter,
-} from '../utils/arcadeGamesEngine';
 import { MeteorDefenseGame } from './MeteorDefenseGame';
 import { SequenceBuilderGame } from './SequenceBuilderGame';
 import { WordDecoderGame } from './WordDecoderGame';
-import { getDecoderWordsForFilter } from '../utils/wordDecoderEngine';
 import { ConfettiBurst } from './GameJuiceOverlay';
 
 const GAMES_BANNER_IMG = '/src/assets/images/arcade_games_banner_1797485758800.jpg';
 const TROPHY_IMG = '/src/assets/images/trophy_celebration_1797485760927.jpg';
 
 interface GamesArenaProps {
+  initialSubject?: Exclude<ArenaSubjectFilter, 'mixto'>;
   highScores: Record<GameId, number>;
   onFinishGame: (gameId: GameId, score: number, subjectFilter?: ArenaSubjectFilter) => void;
 }
@@ -64,92 +59,51 @@ interface GameCatalogItem {
   title: string;
   scope: 'all-subjects' | 'lengua-special';
   unitLabel: string;
-  description: string;
-  howToPlay: string;
   maxPoints: number;
-  accentText: string;
-  accentBorder: string;
-  accentBtn: string;
 }
 
 const UNIVERSAL_GAMES: GameCatalogItem[] = [
   {
     id: 'lluvia-meteoritos',
-    title: 'Lluvia de Meteoritos 1º ESO',
+    title: 'Lluvia de Meteoritos',
     scope: 'all-subjects',
     unitLabel: 'Arcade 2D en directo · 13 materias',
-    description:
-      'Defiende tu estación espacial con láser y escudos: destruye el meteorito con la respuesta correcta antes de que impacte. Controles táctiles o teclas 1, 2 y 3.',
-    howToPlay: 'Arcade 2D en tiempo real · 3 escudos · Combos x4 · Modo Turbo',
     maxPoints: 900,
-    accentText: 'text-sky-700',
-    accentBorder: 'hover:border-sky-400',
-    accentBtn: 'bg-sky-700 hover:bg-sky-800',
   },
   {
     id: 'constructor-expres',
-    title: 'Constructor Exprés 1º ESO',
+    title: 'Constructor Exprés',
     scope: 'all-subjects',
     unitLabel: 'Puzle táctil de fichas · 13 materias',
-    description:
-      'Encaja piezas en el orden exacto: frases en euskera, inglés y francés, pasos de ecuaciones, método científico, etapas históricas y protocolo PAS 112.',
-    howToPlay: 'Fichas magnéticas · Pista sin spoiler · Combos x4',
     maxPoints: 600,
-    accentText: 'text-indigo-700',
-    accentBorder: 'hover:border-indigo-400',
-    accentBtn: 'bg-indigo-700 hover:bg-indigo-800',
   },
   {
     id: 'descifra-concepto',
-    title: 'Descifra el Concepto 1º ESO',
+    title: 'Descifra el Concepto',
     scope: 'all-subjects',
     unitLabel: 'Cohete de vocabulario · 13 materias',
-    description:
-      'Descubre términos clave de cada asignatura letra a letra antes de quedarte sin energía en el cohete. Teclado táctil o físico, pistas y 4 idiomas.',
-    howToPlay: '39 términos · Escudo 6 celdas · Comodín letra',
     maxPoints: 650,
-    accentText: 'text-cyan-700',
-    accentBorder: 'hover:border-cyan-400',
-    accentBtn: 'bg-cyan-700 hover:bg-cyan-800',
   },
   {
     id: 'trivial-global',
-    title: 'Trivial Relámpago 1º ESO',
+    title: 'Trivial Relámpago',
     scope: 'all-subjects',
     unitLabel: 'Las 13 asignaturas · Inmersión real',
-    description:
-      'Responde preguntas de práctica de la materia que elijas o en Modo Mixto Global. Las materias en euskera, inglés o francés se juegan 100% en su idioma.',
-    howToPlay: '8-13 rondas · 3 vidas · Rachas x3 · Comodín 50/50',
     maxPoints: 500,
-    accentText: 'text-violet-700',
-    accentBorder: 'hover:border-violet-400',
-    accentBtn: 'bg-violet-700 hover:bg-violet-800',
   },
   {
     id: 'parejas-relampago',
-    title: 'Parejas Relámpago 3D (Memory)',
+    title: 'Parejas relámpago',
     scope: 'all-subjects',
     unitLabel: '17 mazos · Cartas 3D giratorias',
-    description:
-      'Tablero 3D de 12 cartas giratorias para emparejar fórmulas, verbos en euskera, ciencias, música, arte, tecnología, inglés y francés.',
-    howToPlay: '17 mazos · Giro 3D · Pista al acertar',
     maxPoints: 300,
-    accentText: 'text-rose-700',
-    accentBorder: 'hover:border-rose-400',
-    accentBtn: 'bg-rose-600 hover:bg-rose-700',
   },
   {
     id: 'verdadero-trampa',
-    title: '¡Alerta Profe! Verdadero o Trampa',
+    title: 'Verdadero o falso',
     scope: 'all-subjects',
     unitLabel: 'Las 13 asignaturas · Reflejos',
-    description:
-      'Detecta afirmaciones verdaderas y trampas reales de examen en todas las asignaturas de 1º de ESO de Euskadi.',
-    howToPlay: 'Modo Mixto o por materia · 3 vidas · Rachas x2 y x3',
     maxPoints: 500,
-    accentText: 'text-fuchsia-700',
-    accentBorder: 'hover:border-fuchsia-400',
-    accentBtn: 'bg-fuchsia-700 hover:bg-fuchsia-800',
   },
 ];
 
@@ -159,59 +113,35 @@ const LENGUA_SPECIAL_GAMES: GameCatalogItem[] = [
     title: 'Cazapalabras Relámpago',
     scope: 'lengua-special',
     unitLabel: 'Lengua · Unidad 1 (Categorías)',
-    description:
-      'Atrapa la categoría gramatical de la palabra destacada, encadena combos x3 y usa tu comodín 50/50.',
-    howToPlay: '12 rondas · 3 vidas · Comodín 50/50',
     maxPoints: 500,
-    accentText: 'text-violet-700',
-    accentBorder: 'hover:border-violet-400',
-    accentBtn: 'bg-violet-700 hover:bg-violet-800',
   },
   {
     id: 'detective-verbos',
     title: 'Máquina del Tiempo Verbal',
     scope: 'lengua-special',
     unitLabel: 'Lengua · Unidad 2 (El verbo)',
-    description:
-      'Resuelve casos verbales reales: tiempos compuestos, voz pasiva, subjuntivo, formas no personales y trampas.',
-    howToPlay: '12 casos · 3 vidas · Comodín 50/50',
     maxPoints: 500,
-    accentText: 'text-indigo-700',
-    accentBorder: 'hover:border-indigo-400',
-    accentBtn: 'bg-indigo-600 hover:bg-indigo-700',
   },
   {
     id: 'constructor-sintaxis',
     title: 'Cazador de Sintagmas',
     scope: 'lengua-special',
     unitLabel: 'Lengua · Unidad 3 (La oración)',
-    description:
-      'Toca directamente el bloque de la oración que cumple cada misión (Sujeto, Atributo, CD, CI, CC o Predicativo).',
-    howToPlay: '10 misiones · Incluye Sujeto omitido e Impersonal',
     maxPoints: 400,
-    accentText: 'text-teal-700',
-    accentBorder: 'hover:border-teal-400',
-    accentBtn: 'bg-teal-600 hover:bg-teal-700',
   },
   {
     id: 'duelo-tildes',
     title: 'Duelo de Vocales y Tildes',
     scope: 'lengua-special',
     unitLabel: 'Lengua · Unidad 4 (Acentuación)',
-    description:
-      'Clasifica palabras al vuelo en diptongo, hiato o triptongo y decide si llevan tilde con separación silábica en directo.',
-    howToPlay: '12 rondas · 3 vidas · Incluye decía, leed y agua',
     maxPoints: 500,
-    accentText: 'text-amber-700',
-    accentBorder: 'hover:border-amber-400',
-    accentBtn: 'bg-amber-600 hover:bg-amber-700',
   },
 ];
 
 const ALL_GAMES_CATALOG = [...UNIVERSAL_GAMES, ...LENGUA_SPECIAL_GAMES];
 
 function getFilterLabel(filter: ArenaSubjectFilter): string {
-  if (filter === 'mixto') return 'Mixto Global · 13 asignaturas';
+  if (filter === 'mixto') return 'Partida mixta';
   const subj = ALL_SUBJECTS_CATALOG.find((s) => s.id === filter);
   return subj ? `${subj.shortTitle} · ${subj.languageLabel}` : '1º ESO';
 }
@@ -367,11 +297,33 @@ const GAME_UI_LOCALE: Record<
   },
 };
 
-export function GamesArena({ highScores, onFinishGame }: GamesArenaProps) {
-  const [selectedFilter, setSelectedFilter] = useState<ArenaSubjectFilter>('mixto');
+export function GamesArena({ initialSubject, highScores, onFinishGame }: GamesArenaProps) {
+  const [selectedFilter, setSelectedFilter] = useState<ArenaSubjectFilter>(initialSubject ?? 'mixto');
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const { state, today, go } = useLearning();
+  const [soundEnabled, setSoundEnabled] = useState(() => {
+    try {
+      return localStorage.getItem('maisua.sound') === 'on';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('maisua.sound', soundEnabled ? 'on' : 'off');
+    } catch {}
+  }, [soundEnabled]);
+  const [free, freePlay] = useState(false);
+  const [startScore, start] = useState(0);
+  function launch(id: GameId, practice: boolean) {
+    start(highScores[id] || 0);
+    freePlay(practice);
+    setActiveGame(id);
+  }
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeGame]);
   const activeLanguage = getFilterLanguage(selectedFilter);
   const uiLocale = GAME_UI_LOCALE[activeLanguage];
 
@@ -392,7 +344,7 @@ export function GamesArena({ highScores, onFinishGame }: GamesArenaProps) {
             filter={selectedFilter}
             language={activeLanguage}
             filterLabel={getFilterLabel(selectedFilter)}
-            bestScore={highScores['lluvia-meteoritos'] ?? 0}
+            bestScore={startScore}
             soundEnabled={soundEnabled}
             onFinish={(score) => onFinishGame('lluvia-meteoritos', score, selectedFilter)}
             onBackToHub={() => setActiveGame(null)}
@@ -415,7 +367,7 @@ export function GamesArena({ highScores, onFinishGame }: GamesArenaProps) {
             filter={selectedFilter}
             language={activeLanguage}
             filterLabel={getFilterLabel(selectedFilter)}
-            bestScore={highScores['constructor-expres'] ?? 0}
+            bestScore={startScore}
             soundEnabled={soundEnabled}
             onFinish={(score) => onFinishGame('constructor-expres', score, selectedFilter)}
             onBackToHub={() => setActiveGame(null)}
@@ -438,7 +390,7 @@ export function GamesArena({ highScores, onFinishGame }: GamesArenaProps) {
             filter={selectedFilter}
             language={activeLanguage}
             filterLabel={getFilterLabel(selectedFilter)}
-            bestScore={highScores['descifra-concepto'] ?? 0}
+            bestScore={startScore}
             soundEnabled={soundEnabled}
             onFinish={(score) => onFinishGame('descifra-concepto', score, selectedFilter)}
             onBackToHub={() => setActiveGame(null)}
@@ -447,27 +399,26 @@ export function GamesArena({ highScores, onFinishGame }: GamesArenaProps) {
       );
     }
 
-    if (activeGame === 'trivial-global') {
+    if (activeGame === 'trivial-global' || activeGame === 'verdadero-trampa')
       return (
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+        <div className="page narrow">
           <GameTopControls
             language={activeLanguage}
             soundEnabled={soundEnabled}
-            onToggleSound={() => setSoundEnabled((s) => !s)}
+            onToggleSound={() => setSoundEnabled(!soundEnabled)}
             onBack={() => setActiveGame(null)}
           />
-          <TrivialGameRunner
-            key={`trivial-${selectedFilter}`}
+          <QuizMatch
             filter={selectedFilter}
-            bestScore={highScores['trivial-global'] ?? 0}
-            soundEnabled={soundEnabled}
-            onFinish={(score) => onFinishGame('trivial-global', score, selectedFilter)}
-            onBackToHub={() => setActiveGame(null)}
+            tf={activeGame === 'verdadero-trampa'}
+            free={free}
+            bestScore={startScore}
+            sound={soundEnabled}
+            onFinish={(n) => onFinishGame(activeGame, n, selectedFilter)}
+            back={() => setActiveGame(null)}
           />
         </div>
       );
-    }
-
     if (activeGame === 'parejas-relampago') {
       return (
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
@@ -480,31 +431,9 @@ export function GamesArena({ highScores, onFinishGame }: GamesArenaProps) {
           <MemoryGameRunner
             key={`memory-${selectedFilter}`}
             filter={selectedFilter}
-            bestScore={highScores['parejas-relampago'] ?? 0}
+            bestScore={startScore}
             soundEnabled={soundEnabled}
             onFinish={(score, deckSubject) => onFinishGame('parejas-relampago', score, deckSubject)}
-            onBackToHub={() => setActiveGame(null)}
-          />
-        </div>
-      );
-    }
-
-    if (activeGame === 'verdadero-trampa') {
-      return (
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-          <GameTopControls
-            language={activeLanguage}
-            soundEnabled={soundEnabled}
-            onToggleSound={() => setSoundEnabled((s) => !s)}
-            onBack={() => setActiveGame(null)}
-          />
-          <TrueFalseGameRunner
-            key={`tf-${selectedFilter}`}
-            filter={selectedFilter}
-            maxPoints={meta.maxPoints}
-            bestScore={highScores['verdadero-trampa'] ?? 0}
-            soundEnabled={soundEnabled}
-            onFinish={(score) => onFinishGame('verdadero-trampa', score, selectedFilter)}
             onBackToHub={() => setActiveGame(null)}
           />
         </div>
@@ -526,7 +455,7 @@ export function GamesArena({ highScores, onFinishGame }: GamesArenaProps) {
           title={meta.title}
           unitLabel={meta.unitLabel}
           maxPoints={meta.maxPoints}
-          bestScore={highScores[activeGame] ?? 0}
+          bestScore={startScore}
           soundEnabled={soundEnabled}
           onFinish={(score) => onFinishGame(activeGame, score, 'lengua')}
           onBackToHub={() => setActiveGame(null)}
@@ -535,260 +464,316 @@ export function GamesArena({ highScores, onFinishGame }: GamesArenaProps) {
     );
   }
 
-  const showLenguaSpecials = selectedFilter === 'mixto' || selectedFilter === 'lengua';
-  const currentFilterLabel = getFilterLabel(selectedFilter);
-  const currentDecksCount = getMemoryDecksForFilter(selectedFilter).length;
-  const currentTrivialCount = getTrivialRoundsForFilter(selectedFilter).length;
-  const currentTfCount = getTrueFalseRoundsForFilter(selectedFilter).length;
-  const currentMeteorCount = getMeteorWavesForFilter(selectedFilter).length;
-  const currentSequenceCount = getSequencePuzzlesForFilter(selectedFilter).length;
-  const currentDecoderCount = getDecoderWordsForFilter(selectedFilter).length;
-
+  const subject = selectedFilter === 'mixto' ? undefined : selectedFilter;
+  const games = ALL_GAMES_CATALOG.filter(
+    (g) => g.scope !== 'lengua-special' || !subject || subject === 'lengua',
+  );
+  const due = dueQuestions(state.results, today, subject);
+  const icons = [
+    Rocket,
+    ListOrdered,
+    Puzzle,
+    Lightbulb,
+    Layers,
+    CheckCircle2,
+    Search,
+    Clock,
+    Network,
+    Zap,
+  ];
+  const goals = [
+    'Decide bajo presión. Elige la respuesta que protege la estación.',
+    'Ordena las piezas para reconstruir una secuencia.',
+    'Deduce el concepto a partir de pistas y letras.',
+    'Elige la respuesta y comprueba por qué.',
+    'Relaciona cada concepto con su explicación.',
+    'Distingue una afirmación verdadera de una trampa.',
+    'Reconoce la categoría de una palabra en contexto.',
+    'Distingue tiempos y formas verbales.',
+    'Identifica grupos de palabras en una oración.',
+    'Practica cómo separar y acentuar palabras.',
+  ];
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-11 space-y-8">
-      {/* Playful Illustrated Header Banner */}
-      <section className="bg-white rounded-3xl border border-violet-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch shadow-xs">
-        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center space-y-4">
-          <p className="text-sm font-semibold text-rose-600">
-            Aprende jugando · Las 13 asignaturas de 1º ESO Euskadi en 4 idiomas
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900 leading-tight">
-            Sala de Juegos de 1º ESO · Todas las Asignaturas
-          </h1>
-          <p className="text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed">
-            Elige una asignatura concreta o juega en <strong>Modo Mixto Global (13 materias)</strong>:
-            6 juegos interactivos (Meteoritos 2D, Constructor Exprés, Descifra el Concepto, Trivial,
-            Memory 3D y Verdadero o Trampa) en inmersión real.
-          </p>
-          <div className="pt-1 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSoundEnabled((s) => !s)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-violet-200 bg-violet-50/60 text-sm font-semibold text-violet-900 hover:bg-violet-100/70 transition-colors whitespace-nowrap"
-            >
-              {soundEnabled ? (
-                <Volume2 className="w-4 h-4 text-violet-700" />
-              ) : (
-                <VolumeX className="w-4 h-4 text-slate-400" />
-              )}
-              <span>Efectos de sonido: {soundEnabled ? 'Activados' : 'Desactivados'}</span>
-            </button>
-            <span className="text-xs font-mono font-semibold text-slate-600">
-              Filtro activo: {currentFilterLabel}
-            </span>
-          </div>
-        </div>
-
-        <div className="lg:col-span-5 relative min-h-[190px] bg-violet-50">
-          <img
-            src={GAMES_BANNER_IMG}
-            alt="Ilustración colorida de fichas de puzzle, lupa y estrellas doradas para jugar aprendiendo 1º de ESO"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
-          />
-        </div>
-      </section>
-
-      {/* 13-Subject + Mixto Selector Ribbon */}
-      <section aria-label="Elegir asignatura para jugar" className="bg-white rounded-2xl border border-violet-200/80 p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Globe className="w-4 h-4 text-violet-700 shrink-0" />
-            <span>¿De qué asignatura quieres jugar hoy?</span>
-          </div>
-          <span className="text-xs font-mono text-slate-500">
-            {currentMeteorCount} Meteoritos · {currentSequenceCount} Constructor ·{' '}
-            {currentDecoderCount} Descifra · {currentTrivialCount} Trivial · {currentDecksCount}{' '}
-            Memory 3D · {currentTfCount} V/F
-          </span>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setSelectedFilter('mixto')}
-            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-colors min-h-[40px] ${
-              selectedFilter === 'mixto'
-                ? 'bg-violet-700 text-white border-violet-700'
-                : 'bg-violet-50/70 text-violet-900 border-violet-200 hover:bg-violet-100'
-            }`}
+    <section className="page arena">
+      <div className="section-title">
+        <h1>Juegos</h1>
+        <div className="actions">
+          <select
+            className="compact"
+            aria-label="Materia de los juegos"
+            value={selectedFilter}
+            onChange={(e) => setSelectedFilter(e.target.value as ArenaSubjectFilter)}
           >
-            Mixto 1º ESO (13 materias)
+            <option value="mixto">Todas las materias</option>
+            {ALL_SUBJECTS_CATALOG.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.shortTitle}
+              </option>
+            ))}
+          </select>
+          <button onClick={() => setSoundEnabled(!soundEnabled)}>
+            {soundEnabled ? <Volume2 /> : <VolumeX />}
+            {soundEnabled ? uiLocale.soundOn : uiLocale.soundOff}
           </button>
+        </div>
+      </div>
+      <div className="play-banner">
+        <div>
+          <small>{subject ? metaFor(subject).shortTitle : 'Partidas mixtas'}</small>
+          <h2>{due.length ? 'Entrena lo que te cuesta' : '¿Cuánto recuerdas?'}</h2>
+          <p>
+            En Trivial y Verdadero o falso, los fallos vuelven en el repaso. Elige práctica libre o un
+            desafío con tres vidas.
+          </p>
+          <div className="actions">
+            <button className="primary" onClick={() => launch('trivial-global', true)}>
+              Practicar sin límite <ArrowRight />
+            </button>
+            <button onClick={() => go({ type: 'review', subject })}>
+              Repasar {due.length ? '· ' + due.length : ''}
+            </button>
+          </div>
+        </div>
+        <img src={GAMES_BANNER_IMG} alt="" />
+      </div>
+      <div className="section-title">
+        <h2>Elige tu reto</h2>
+        <p>{games.length} juegos</p>
+      </div>
+      <div className="game-grid">
+        {games.map((g, i) => {
+          const Icon = icons[i];
+          const quiz = g.id === 'trivial-global' || g.id === 'verdadero-trampa';
+          return (
+            <article className="sheet" key={g.id}>
+              <div className="section-title">
+                <span>
+                  <Icon />
+                </span>
+                <small>
+                  {i >= 6 ? 'Lengua' : subject ? metaFor(subject).shortTitle : 'Mixto'} · <Trophy />
+                  {highScores[g.id] || 0}
+                </small>
+              </div>
+              <h3>{g.title}</h3>
+              <p>{goals[i]}</p>
+              <div className="actions">
+                <button className="primary" onClick={() => launch(g.id, false)}>
+                  {quiz ? 'Desafío' : 'Jugar'}
+                  <ArrowRight />
+                </button>
+                {quiz && <button onClick={() => launch(g.id, true)}>Práctica</button>}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
-          {ALL_SUBJECTS_CATALOG.map((subj) => {
-            const active = selectedFilter === subj.id;
-            return (
-              <button
-                key={subj.id}
-                type="button"
-                onClick={() => setSelectedFilter(subj.id)}
-                className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors min-h-[40px] ${
-                  active
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-violet-300 hover:bg-violet-50/50'
-                }`}
-              >
-                {subj.shortTitle}
-                {subj.language !== 'castellano' && (
-                  <span
-                    className={`ml-1.5 text-[10px] font-mono ${
-                      active ? 'text-amber-300' : 'text-violet-700'
-                    }`}
-                  >
-                    ({subj.languageLabel})
-                  </span>
-                )}
+function QuizMatch({
+  filter,
+  tf,
+  free,
+  bestScore,
+  sound,
+  onFinish,
+  back,
+}: {
+  filter: ArenaSubjectFilter;
+  tf: boolean;
+  free: boolean;
+  bestScore: number;
+  sound: boolean;
+  onFinish: (score: number) => void;
+  back: () => void;
+}) {
+  const { answer, state, today, go, studio, updateStudio } = useLearning();
+  const draw = () => quizSet(filter, tf, state.results, today);
+  const [rounds, setRounds] = useState(draw);
+  const [i, advance] = useState(0);
+  const [misses, miss] = useState<Question[]>([]);
+  const [practice, train] = useState(free);
+  const [picked, pick] = useState<number>();
+  const [points, score] = useState(0);
+  const [combo, streak] = useState(0);
+  const [hidden, hide] = useState<number[]>([]);
+  const [used, useJoker] = useState(false);
+  const [done, finish] = useState(false);
+  const [best, record] = useState(bestScore);
+  const [newBest, celebrate] = useState(false);
+  const q = rounds[i];
+  const lang = getFilterLanguage(filter),
+    loc = GAME_UI_LOCALE[lang];
+  const ui = GAME_UI_LOCALE[metaFor(q.subject).language];
+  const last = i === rounds.length - 1 || (!practice && misses.length >= 3);
+  function restart(retry = false) {
+    setRounds(retry ? shuffled(misses) : draw());
+    advance(0);
+    miss([]);
+    train(retry || free);
+    pick(undefined);
+    score(0);
+    streak(0);
+    hide([]);
+    useJoker(false);
+    finish(false);
+    celebrate(false);
+  }
+  function choose(opt: number) {
+    if (picked !== undefined || hidden.includes(opt)) return;
+    answer(q.key, opt);
+    pick(opt);
+    const ok = opt === q.correctIndex;
+    playGameSound(ok ? 'correct' : 'wrong', sound);
+    if (!ok) {
+      miss([...misses, q]);
+      streak(0);
+    } else {
+      streak(combo + 1);
+      score(points + calculateRoundPoints(25, combo + 1));
+    }
+  }
+  function next() {
+    if (!last) {
+      pick(undefined);
+      advance(i + 1);
+      hide([]);
+      return;
+    }
+    finish(true);
+    if (!practice) {
+      onFinish(points);
+      celebrate(points > best);
+      record(Math.max(points, best));
+    }
+  }
+  const front = [q.context, q.prompt].filter(Boolean).join('\n');
+  const saved = studio.flashcards.some((c) => c.subjectId === q.subject && c.front === front);
+  const right = picked === q.correctIndex;
+  return (
+    <section className="sheet drill quiz-match">
+      {done ? (
+        <>
+          <h2>{!practice && misses.length >= 3 ? loc.gameOverTitle : loc.completedTitle}</h2>
+          <strong>
+            {loc.hitsLabel} · {i + 1 - misses.length} / {i + 1} {practice ? '' : ' · ' + points + ' pts'}
+          </strong>
+          {newBest && <p>{loc.newRecordText}</p>}
+          {misses.map((m) => (
+            <details key={m.key}>
+              <summary>{m.prompt}</summary>
+              {m.options[m.correctIndex]} · {m.explanation}
+            </details>
+          ))}
+          <div className="actions">
+            {misses.length > 0 && (
+              <button className="primary" onClick={() => restart(true)}>
+                <RotateCcw />
+                Reintentar fallos · {misses.length}
               </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 6 Universal Multi-Subject Games */}
-      <section aria-labelledby="juegos-universales-heading" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-2">
+            )}
+            <button onClick={() => restart()}>{loc.playAgain}</button>
+            <button
+              onClick={() => go({ type: 'review', subject: filter === 'mixto' ? undefined : filter })}
+            >
+              Repaso
+            </button>
+            <button onClick={back}>{loc.chooseAnother}</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="section-title">
+            <small>{metaFor(q.subject).shortTitle}</small>
+            <strong>{practice ? 'Práctica' : 3 - misses.length + ' ♥ · ' + points + ' pts'}</strong>
+          </div>
           <div>
-            <h2
-              id="juegos-universales-heading"
-              className="font-display text-2xl font-bold text-slate-900"
-            >
-              6 Juegos Interactivos para {selectedFilter === 'mixto' ? 'las 13 Asignaturas' : currentFilterLabel}
-            </h2>
-            <p className="text-sm text-slate-600 mt-0.5">
-              Arcade 2D espacial, constructor de fichas, cohete descifra-conceptos, trivial, memory 3D y reflejos.
+            <p>
+              {loc.roundWord} {i + 1} / {rounds.length} · {loc.streakWord} {combo}
             </p>
+            <progress value={i + Number(picked !== undefined)} max={rounds.length} />
           </div>
-          {activeLanguage !== 'castellano' && (
-            <span className="text-xs font-mono font-bold text-emerald-700">
-              Inmersión activa · {uiLocale.roundWord} / {uiLocale.scoreLabel}
-            </span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {UNIVERSAL_GAMES.map((game, idx) => {
-            const record = highScores[game.id] ?? 0;
-            const dynamicHowTo =
-              game.id === 'lluvia-meteoritos'
-                ? `${currentMeteorCount} oleadas 2D · 3 escudos · Teclas 1/2/3 o táctil`
-                : game.id === 'constructor-expres'
-                ? `${currentSequenceCount} retos de orden · Fichas táctiles · Combos x4`
-                : game.id === 'descifra-concepto'
-                ? `${currentDecoderCount} términos · Escudo 6 celdas · Comodín letra`
-                : game.id === 'trivial-global'
-                ? `${currentTrivialCount} rondas · 3 vidas · Comodín 50/50`
-                : game.id === 'parejas-relampago'
-                ? `${currentDecksCount} ${currentDecksCount === 1 ? 'mazo temático' : 'mazos temáticos'} · Giro 3D`
-                : `${currentTfCount} afirmaciones · 3 vidas · Rachas x3`;
-
-            return (
-              <article
-                key={game.id}
-                className={`bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-5 transition-all hover:-translate-y-0.5 ${game.accentBorder}`}
+          {q.context && <p>{q.context}</p>}
+          <h2>{q.prompt}</h2>
+          <div className="answers">
+            {q.options.map((o, n) => (
+              <button
+                key={n}
+                disabled={picked !== undefined || hidden.includes(n)}
+                hidden={hidden.includes(n)}
+                data-result={
+                  picked === undefined ? '' : n === q.correctIndex ? 'ok' : n === picked ? 'miss' : ''
+                }
+                onClick={() => choose(n)}
               >
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-3 text-xs sm:text-sm text-slate-500">
-                    <span className={`font-semibold leading-snug ${game.accentText}`}>
-                      Juego {idx + 1} · {selectedFilter === 'mixto' ? '13 materias' : currentFilterLabel}
-                    </span>
-                    <span className="font-mono text-xs text-slate-600 tabular-nums inline-flex items-center gap-1 whitespace-nowrap shrink-0">
-                      <Trophy className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                      {record} pts
-                    </span>
-                  </div>
-
-                  <h3 className="font-display text-2xl font-bold text-slate-900 leading-snug">
-                    {game.title}
-                  </h3>
-                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                    {game.description}
-                  </p>
-                  <p className="text-xs font-mono text-slate-500 pt-1">{dynamicHowTo}</p>
-                </div>
-
-                <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
-                  <span className="text-xs text-slate-500 leading-snug">
-                    Suma puntos y misiones hoy
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setActiveGame(game.id)}
-                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[42px] ${game.accentBtn}`}
-                  >
-                    <Gamepad2 className="w-4 h-4" />
-                    <span>Jugar ahora</span>
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 4 Specialized Lengua Arcades */}
-      {showLenguaSpecials && (
-        <section aria-labelledby="juegos-lengua-heading" className="space-y-4 pt-2">
-          <div className="border-t border-violet-100 pt-6">
-            <h2
-              id="juegos-lengua-heading"
-              className="font-display text-2xl font-bold text-slate-900"
+                <span>
+                  {picked !== undefined && n === q.correctIndex
+                    ? '✓'
+                    : n === picked
+                      ? '×'
+                      : String.fromCharCode(65 + n)}
+                </span>
+                {o}
+              </button>
+            ))}
+          </div>
+          {picked === undefined && q.options.length > 2 && (
+            <button
+              className="link"
+              disabled={used}
+              onClick={() => {
+                hide(shuffled(q.options.map((_, n) => n).filter((n) => n !== q.correctIndex)).slice(1));
+                useJoker(true);
+              }}
             >
-              4 Arcades Especiales de Lengua Castellana
-            </h2>
-            <p className="text-sm text-slate-600 mt-0.5">
-              Entrenamientos específicos de categorías gramaticales, verbos, sintagmas y acentuación.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {LENGUA_SPECIAL_GAMES.map((game) => {
-              const record = highScores[game.id] ?? 0;
-              return (
-                <article
-                  key={game.id}
-                  className={`bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-5 transition-all hover:-translate-y-0.5 ${game.accentBorder}`}
+              {used ? loc.lifelineUsed : loc.useLifeline}
+            </button>
+          )}
+          {picked !== undefined && (
+            <div className="answer-show" role="status">
+              <strong>
+                {right
+                  ? practice
+                    ? '✓ ' + q.options[picked]
+                    : ui.correctPraise(calculateRoundPoints(25, combo))
+                  : '→ ' + q.options[q.correctIndex]}
+              </strong>
+              <p>{q.explanation}</p>
+              <div className="actions">
+                <button className="primary" onClick={next}>
+                  {last ? loc.seeFinalScore : loc.nextRound}
+                  <ArrowRight />
+                </button>
+                <button
+                  disabled={saved}
+                  onClick={() =>
+                    updateStudio((s) => ({
+                      ...s,
+                      flashcards: [
+                        {
+                          id: uid(),
+                          box: 1 as const,
+                          createdAt: Date.now(),
+                          subjectId: q.subject,
+                          front,
+                          back: q.options[q.correctIndex] + '\n' + q.explanation,
+                        },
+                        ...s.flashcards,
+                      ],
+                    }))
+                  }
                 >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-3 text-xs sm:text-sm text-slate-500">
-                      <span className={`font-semibold leading-snug ${game.accentText}`}>
-                        {game.unitLabel}
-                      </span>
-                      <span className="font-mono text-xs text-slate-600 tabular-nums inline-flex items-center gap-1 whitespace-nowrap shrink-0">
-                        <Trophy className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                        {record} pts
-                      </span>
-                    </div>
-
-                    <h3 className="font-display text-xl sm:text-2xl font-bold text-slate-900 leading-snug">
-                      {game.title}
-                    </h3>
-                    <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                      {game.description}
-                    </p>
-                    <p className="text-xs font-mono text-slate-500 pt-1">{game.howToPlay}</p>
-                  </div>
-
-                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
-                    <span className="text-xs text-slate-500 leading-snug">
-                      Explicación en cada jugada
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setActiveGame(game.id)}
-                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[42px] ${game.accentBtn}`}
-                    >
-                      <Gamepad2 className="w-4 h-4" />
-                      <span>Jugar ahora</span>
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
+                  <Layers />
+                  {saved ? 'En mis tarjetas' : 'Crear tarjeta'}
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -831,233 +816,6 @@ function GameTopControls({
   );
 }
 
-/* ==================== UNIVERSAL GAME 1: TRIVIAL RELÁMPAGO 1º ESO ==================== */
-function TrivialGameRunner({
-  filter,
-  bestScore,
-  soundEnabled,
-  onFinish,
-  onBackToHub,
-}: {
-  filter: ArenaSubjectFilter;
-  bestScore: number;
-  soundEnabled: boolean;
-  onFinish: (score: number) => void;
-  onBackToHub: () => void;
-}) {
-  const rounds = getTrivialRoundsForFilter(filter);
-  const totalRounds = rounds.length;
-  const language = getFilterLanguage(filter);
-  const loc = GAME_UI_LOCALE[language];
-  const filterTitle = getFilterLabel(filter);
-
-  const [roundIdx, setRoundIdx] = useState(0);
-  const [lives, setLives] = useState(3);
-  const [score, setScore] = useState(0);
-  const [streak, setStreak] = useState(0);
-  const [bestStreak, setBestStreak] = useState(0);
-  const [hits, setHits] = useState(0);
-  const [comodinUsed, setComodinUsed] = useState(false);
-  const [eliminatedIndices, setEliminatedIndices] = useState<number[]>([]);
-  const [feedback, setFeedback] = useState<{
-    correct: boolean;
-    pointsAdded: number;
-    explanation: string;
-    chosenIndex: number;
-  } | null>(null);
-  const [finished, setFinished] = useState(false);
-
-  const round = rounds[roundIdx];
-  const roundLoc = GAME_UI_LOCALE[round?.language ?? language];
-
-  const handleRestart = () => {
-    setRoundIdx(0);
-    setLives(3);
-    setScore(0);
-    setStreak(0);
-    setBestStreak(0);
-    setHits(0);
-    setComodinUsed(false);
-    setEliminatedIndices([]);
-    setFeedback(null);
-    setFinished(false);
-  };
-
-  const handleUseComodin = () => {
-    if (comodinUsed || feedback || !round) return;
-    const wrongIndices = round.options
-      .map((_, i) => i)
-      .filter((i) => i !== round.correctIndex);
-    setEliminatedIndices(wrongIndices.slice(0, 2));
-    setComodinUsed(true);
-  };
-
-  const handleAnswer = (chosenIndex: number) => {
-    if (feedback || !round) return;
-    const isCorrect = chosenIndex === round.correctIndex;
-    if (isCorrect) {
-      const nextStreak = streak + 1;
-      const pts = calculateRoundPoints(25, nextStreak);
-      setScore((s) => s + pts);
-      setStreak(nextStreak);
-      setBestStreak((b) => Math.max(b, nextStreak));
-      setHits((h) => h + 1);
-      setFeedback({
-        correct: true,
-        pointsAdded: pts,
-        explanation: round.explanation,
-        chosenIndex,
-      });
-      playGameSound('correct', soundEnabled);
-    } else {
-      setLives((l) => Math.max(0, l - 1));
-      setStreak(0);
-      setFeedback({
-        correct: false,
-        pointsAdded: 0,
-        explanation: round.explanation,
-        chosenIndex,
-      });
-      playGameSound('wrong', soundEnabled);
-    }
-  };
-
-  const handleNext = () => {
-    if (lives <= 0 || roundIdx + 1 >= totalRounds) {
-      setFinished(true);
-      playGameSound('victory', soundEnabled);
-      onFinish(score);
-    } else {
-      setRoundIdx((i) => i + 1);
-      setFeedback(null);
-      setEliminatedIndices([]);
-    }
-  };
-
-  if (finished || !round) {
-    const rank = getGameRank(score, 500);
-    return (
-      <VictoryCard
-        language={language}
-        title={lives > 0 ? loc.completedTitle : loc.gameOverTitle}
-        subtitle={`Trivial · ${filterTitle}`}
-        score={score}
-        stat2Label={loc.hitsLabel}
-        stat2Value={`${hits}/${totalRounds}`}
-        stat3Label={loc.bestStreakLabel}
-        stat3Value={`x${getStreakMultiplier(bestStreak)} (${bestStreak})`}
-        rank={rank}
-        isNewRecord={score > bestScore && score > 0}
-        onReplay={handleRestart}
-        onBackToHub={onBackToHub}
-      />
-    );
-  }
-
-  return (
-    <section className="bg-white rounded-3xl border border-violet-200/80 overflow-hidden shadow-sm">
-      <div className="bg-gradient-to-r from-violet-950 to-indigo-950 text-white px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="text-xs font-mono text-violet-200">{filterTitle}</div>
-          <h2 className="font-display text-xl font-bold">Trivial Relámpago 1º ESO</h2>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4 text-sm font-mono tabular-nums">
-          <span>
-            {roundLoc.roundWord} <strong className="text-white">{roundIdx + 1}</strong>/{totalRounds}
-          </span>
-          <span className="inline-flex items-center gap-1" aria-label={`${lives} vidas`}>
-            {[1, 2, 3].map((n) => (
-              <Heart
-                key={n}
-                className={`w-4 h-4 ${n <= lives ? 'fill-rose-400 text-rose-400' : 'text-white/25'}`}
-              />
-            ))}
-          </span>
-          <span className="inline-flex items-center gap-1 text-amber-300">
-            <Flame className="w-4 h-4" />
-            {roundLoc.streakWord} {streak} (x{getStreakMultiplier(streak)})
-          </span>
-          <span className="text-teal-300 font-bold">{score} pts</span>
-        </div>
-      </div>
-
-      <div className="h-1.5 w-full bg-slate-100">
-        <div
-          className="h-full bg-violet-600 transition-all duration-300"
-          style={{ width: `${((roundIdx + (feedback ? 1 : 0)) / totalRounds) * 100}%` }}
-        />
-      </div>
-
-      <div className="p-6 sm:p-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs font-mono font-bold text-violet-700">{round.tag}</span>
-          <button
-            type="button"
-            disabled={comodinUsed || feedback !== null}
-            onClick={handleUseComodin}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
-              comodinUsed
-                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                : 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100'
-            }`}
-          >
-            <Zap className="w-4 h-4 text-amber-600" />
-            <span>{comodinUsed ? roundLoc.lifelineUsed : roundLoc.useLifeline}</span>
-          </button>
-        </div>
-
-        <div className="rounded-2xl bg-violet-50/60 border border-violet-200 p-6">
-          <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 leading-snug">
-            {round.prompt}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {round.options.map((opt, idx) => {
-            const eliminated = eliminatedIndices.includes(idx);
-            const isAnswer = idx === round.correctIndex;
-            const chosen = feedback?.chosenIndex === idx;
-            return (
-              <button
-                key={`${round.id}-${idx}`}
-                type="button"
-                disabled={feedback !== null || eliminated}
-                onClick={() => handleAnswer(idx)}
-                className={`p-4 rounded-xl border-2 text-left text-sm sm:text-base font-semibold transition-colors min-h-[56px] ${
-                  eliminated
-                    ? 'bg-slate-100 border-slate-200 text-slate-400 line-through cursor-not-allowed'
-                    : feedback
-                    ? isAnswer
-                      ? 'bg-teal-600 text-white border-teal-600'
-                      : chosen
-                      ? 'bg-rose-600 text-white border-rose-600'
-                      : 'bg-slate-50 text-slate-400 border-slate-200'
-                    : 'bg-white text-slate-900 border-slate-200 hover:border-violet-500 hover:bg-violet-50/50'
-                }`}
-              >
-                {opt}
-              </button>
-            );
-          })}
-        </div>
-
-        {feedback && (
-          <RoundFeedbackBox
-            language={round.language}
-            correct={feedback.correct}
-            pointsAdded={feedback.pointsAdded}
-            explanation={feedback.explanation}
-            isLast={lives <= 0 || roundIdx + 1 >= totalRounds}
-            onNext={handleNext}
-          />
-        )}
-      </div>
-    </section>
-  );
-}
-
-/* ==================== UNIVERSAL GAME 2: PAREJAS RELÁMPAGO (17 DECKS / 13 SUBJECTS) ==================== */
 interface MemoryCardTile {
   uid: string;
   pairId: string;
@@ -1092,7 +850,8 @@ function MemoryGameRunner({
   onFinish: (score: number, deckSubject: ArenaSubjectFilter) => void;
   onBackToHub: () => void;
 }) {
-  const decks = getMemoryDecksForFilter(filter);
+  const [decks] = useState(() => shuffled(getMemoryDecksForFilter(filter)));
+  const [record, keepScore] = useState(bestScore);
   const [deckIdx, setDeckIdx] = useState(0);
   const deck = decks[deckIdx] ?? decks[0];
   const loc = GAME_UI_LOCALE[deck.language];
@@ -1114,6 +873,7 @@ function MemoryGameRunner({
     setMoves(0);
     setLastTip(null);
     setMismatching(false);
+    keepScore(Math.max(record, finishedScore ?? 0));
     setFinishedScore(null);
   };
 
@@ -1165,7 +925,7 @@ function MemoryGameRunner({
 
   if (finishedScore !== null) {
     const rank = getGameRank(finishedScore, 300);
-    const isNewRecord = finishedScore > bestScore;
+    const isNewRecord = finishedScore > record;
     return (
       <VictoryCard
         language={deck.language}
@@ -1196,7 +956,8 @@ function MemoryGameRunner({
 
         <div className="flex flex-wrap items-center gap-4 text-sm font-mono tabular-nums">
           <span>
-            {loc.pairsLabel} <strong className="text-white">{matchedPairIds.length}</strong>/{deck.pairs.length}
+            {loc.pairsLabel} <strong className="text-white">{matchedPairIds.length}</strong>/
+            {deck.pairs.length}
           </span>
           <span className="text-amber-300">
             {loc.movesLabel}: {moves}
@@ -1266,12 +1027,16 @@ function MemoryGameRunner({
                       isMatched
                         ? 'bg-teal-50 border-teal-500 text-teal-950'
                         : tile.side === 'left'
-                        ? 'bg-violet-50 border-violet-500 text-violet-950'
-                        : 'bg-amber-50 border-amber-500 text-amber-950'
+                          ? 'bg-violet-50 border-violet-500 text-violet-950'
+                          : 'bg-amber-50 border-amber-500 text-amber-950'
                     }`}
                   >
                     <span className="text-[11px] font-mono opacity-75 mb-1">
-                      {isMatched ? loc.matchedTag : tile.side === 'left' ? loc.cardLeftTag : loc.cardRightTag}
+                      {isMatched
+                        ? loc.matchedTag
+                        : tile.side === 'left'
+                          ? loc.cardLeftTag
+                          : loc.cardRightTag}
                     </span>
                     <span className="font-display text-sm sm:text-base font-bold leading-snug">
                       {tile.text}
@@ -1299,203 +1064,6 @@ function MemoryGameRunner({
   );
 }
 
-/* ==================== UNIVERSAL GAME 3: ¡ALERTA PROFE! VERDADERO O TRAMPA ==================== */
-function TrueFalseGameRunner({
-  filter,
-  maxPoints,
-  bestScore,
-  soundEnabled,
-  onFinish,
-  onBackToHub,
-}: {
-  filter: ArenaSubjectFilter;
-  maxPoints: number;
-  bestScore: number;
-  soundEnabled: boolean;
-  onFinish: (score: number) => void;
-  onBackToHub: () => void;
-}) {
-  const rounds = getTrueFalseRoundsForFilter(filter);
-  const totalRounds = rounds.length;
-  const language = getFilterLanguage(filter);
-  const loc = GAME_UI_LOCALE[language];
-  const filterTitle = getFilterLabel(filter);
-
-  const [roundIdx, setRoundIdx] = useState(0);
-  const [lives, setLives] = useState(3);
-  const [score, setScore] = useState(0);
-  const [streak, setStreak] = useState(0);
-  const [bestStreak, setBestStreak] = useState(0);
-  const [hits, setHits] = useState(0);
-  const [feedback, setFeedback] = useState<{
-    correct: boolean;
-    pointsAdded: number;
-    explanation: string;
-  } | null>(null);
-  const [finished, setFinished] = useState(false);
-
-  const round = rounds[roundIdx];
-  const roundImmersion = getImmersionStrings(round?.language ?? language);
-  const roundLoc = GAME_UI_LOCALE[round?.language ?? language];
-
-  const handleRestart = () => {
-    setRoundIdx(0);
-    setLives(3);
-    setScore(0);
-    setStreak(0);
-    setBestStreak(0);
-    setHits(0);
-    setFeedback(null);
-    setFinished(false);
-  };
-
-  const handleVote = (choice: boolean) => {
-    if (feedback || !round) return;
-    const isCorrect = choice === round.isTrue;
-
-    if (isCorrect) {
-      const nextStreak = streak + 1;
-      const pts = calculateRoundPoints(25, nextStreak);
-      setScore((s) => s + pts);
-      setStreak(nextStreak);
-      setBestStreak((b) => Math.max(b, nextStreak));
-      setHits((h) => h + 1);
-      setFeedback({ correct: true, pointsAdded: pts, explanation: round.explanation });
-      playGameSound('correct', soundEnabled);
-    } else {
-      setLives((l) => Math.max(0, l - 1));
-      setStreak(0);
-      setFeedback({ correct: false, pointsAdded: 0, explanation: round.explanation });
-      playGameSound('wrong', soundEnabled);
-    }
-  };
-
-  const handleNext = () => {
-    if (lives <= 0 || roundIdx + 1 >= totalRounds) {
-      setFinished(true);
-      playGameSound('victory', soundEnabled);
-      onFinish(score);
-    } else {
-      setRoundIdx((i) => i + 1);
-      setFeedback(null);
-    }
-  };
-
-  if (finished || !round) {
-    const rank = getGameRank(score, maxPoints);
-    return (
-      <VictoryCard
-        language={language}
-        title={lives > 0 ? loc.completedTitle : loc.gameOverTitle}
-        subtitle={filterTitle}
-        score={score}
-        stat2Label={loc.hitsLabel}
-        stat2Value={`${hits}/${totalRounds}`}
-        stat3Label={loc.bestStreakLabel}
-        stat3Value={`x${getStreakMultiplier(bestStreak)} (${bestStreak})`}
-        rank={rank}
-        isNewRecord={score > bestScore && score > 0}
-        onReplay={handleRestart}
-        onBackToHub={onBackToHub}
-      />
-    );
-  }
-
-  return (
-    <section className="bg-white rounded-3xl border border-fuchsia-200/80 overflow-hidden shadow-sm">
-      <div className="bg-gradient-to-r from-violet-950 to-fuchsia-950 text-white px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="text-xs font-mono text-fuchsia-200">{filterTitle}</div>
-          <h2 className="font-display text-xl font-bold">
-            {roundImmersion.trueBtn} / {roundImmersion.trapBtn}
-          </h2>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4 text-sm font-mono tabular-nums">
-          <span>
-            {roundLoc.roundWord} <strong className="text-white">{roundIdx + 1}</strong>/{totalRounds}
-          </span>
-          <span className="inline-flex items-center gap-1" aria-label={`${lives} vidas`}>
-            {[1, 2, 3].map((n) => (
-              <Heart
-                key={n}
-                className={`w-4 h-4 ${n <= lives ? 'fill-rose-400 text-rose-400' : 'text-white/25'}`}
-              />
-            ))}
-          </span>
-          <span className="inline-flex items-center gap-1 text-amber-300">
-            <Flame className="w-4 h-4" />
-            {roundLoc.streakWord} {streak} (x{getStreakMultiplier(streak)})
-          </span>
-          <span className="text-teal-300 font-bold">{score} pts</span>
-        </div>
-      </div>
-
-      <div className="h-1.5 w-full bg-slate-100">
-        <div
-          className="h-full bg-fuchsia-600 transition-all duration-300"
-          style={{ width: `${((roundIdx + (feedback ? 1 : 0)) / totalRounds) * 100}%` }}
-        />
-      </div>
-
-      <div className="p-6 sm:p-8 space-y-6">
-        <div className="rounded-2xl bg-fuchsia-50/60 border border-fuchsia-200 p-6 sm:p-7 space-y-3 text-center">
-          <div className="text-xs font-mono font-bold text-fuchsia-800">{round.tag}</div>
-          <p className="font-display text-2xl sm:text-3xl font-bold text-slate-900 leading-snug">
-            «{round.statement}»
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <button
-            type="button"
-            disabled={feedback !== null}
-            onClick={() => handleVote(true)}
-            className={`py-5 px-6 rounded-2xl border-2 font-display text-xl font-bold flex items-center justify-center gap-2.5 transition-all ${
-              feedback
-                ? round.isTrue
-                  ? 'bg-teal-600 text-white border-teal-600'
-                  : 'bg-slate-50 text-slate-400 border-slate-200'
-                : 'bg-teal-50 text-teal-950 border-teal-300 hover:bg-teal-600 hover:text-white hover:border-teal-600'
-            }`}
-          >
-            <CheckCircle2 className="w-6 h-6" />
-            <span>{roundImmersion.trueBtn}</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={feedback !== null}
-            onClick={() => handleVote(false)}
-            className={`py-5 px-6 rounded-2xl border-2 font-display text-xl font-bold flex items-center justify-center gap-2.5 transition-all ${
-              feedback
-                ? !round.isTrue
-                  ? 'bg-rose-600 text-white border-rose-600'
-                  : 'bg-slate-50 text-slate-400 border-slate-200'
-                : 'bg-rose-50 text-rose-950 border-rose-300 hover:bg-rose-600 hover:text-white hover:border-rose-600'
-            }`}
-          >
-            <AlertTriangle className="w-6 h-6" />
-            <span>{roundImmersion.trapBtn}</span>
-          </button>
-        </div>
-
-        {feedback && (
-          <RoundFeedbackBox
-            language={round.language}
-            correct={feedback.correct}
-            pointsAdded={feedback.pointsAdded}
-            explanation={feedback.explanation}
-            isLast={lives <= 0 || roundIdx + 1 >= totalRounds}
-            onNext={handleNext}
-          />
-        )}
-      </div>
-    </section>
-  );
-}
-
-/* ==================== LENGUA SPECIAL ARCADES (1-4) ==================== */
 interface ActiveGameRunnerProps {
   gameId: Exclude<
     GameId,
@@ -1529,10 +1097,10 @@ function ActiveGameRunner({
     gameId === 'cazapalabras'
       ? CAZAPALABRAS_ROUNDS.length
       : gameId === 'detective-verbos'
-      ? DETECTIVE_VERB_ROUNDS.length
-      : gameId === 'constructor-sintaxis'
-      ? SYNTAX_MISSION_ROUNDS.length
-      : ACCENT_DUEL_ROUNDS.length;
+        ? DETECTIVE_VERB_ROUNDS.length
+        : gameId === 'constructor-sintaxis'
+          ? SYNTAX_MISSION_ROUNDS.length
+          : ACCENT_DUEL_ROUNDS.length;
 
   const [roundIdx, setRoundIdx] = useState(0);
   const [lives, setLives] = useState(3);
@@ -1550,9 +1118,14 @@ function ActiveGameRunner({
   } | null>(null);
   const [finished, setFinished] = useState(false);
 
+  const [record, keepScore] = useState(bestScore);
+  const drawOrder = () => shuffled(Array.from({ length: totalRounds }, (_, i) => i));
+  const [order, reorder] = useState(drawOrder);
   const supportsComodin = gameId === 'cazapalabras' || gameId === 'detective-verbos';
 
   const handleRestart = () => {
+    keepScore(Math.max(score, record));
+    reorder(drawOrder());
     setRoundIdx(0);
     setLives(3);
     setScore(0);
@@ -1568,16 +1141,16 @@ function ActiveGameRunner({
   const handleUseComodin = () => {
     if (comodinUsed || feedback) return;
     if (gameId === 'cazapalabras') {
-      const r = CAZAPALABRAS_ROUNDS[roundIdx];
+      const r = CAZAPALABRAS_ROUNDS[order[roundIdx]];
       const wrongOpts = r.options.filter((o) => o !== r.correctCategory);
-      setEliminatedKeys(wrongOpts.slice(0, 2));
+      setEliminatedKeys(shuffled(wrongOpts).slice(1));
       setComodinUsed(true);
     } else if (gameId === 'detective-verbos') {
-      const r = DETECTIVE_VERB_ROUNDS[roundIdx];
+      const r = DETECTIVE_VERB_ROUNDS[order[roundIdx]];
       const wrongIndices = r.options
         .map((_, i) => String(i))
         .filter((k) => Number(k) !== r.correctIndex);
-      setEliminatedKeys(wrongIndices.slice(0, 2));
+      setEliminatedKeys(shuffled(wrongIndices).slice(1));
       setComodinUsed(true);
     }
   };
@@ -1627,7 +1200,7 @@ function ActiveGameRunner({
         stat3Label="Mejor racha"
         stat3Value={`x${getStreakMultiplier(bestStreak)} (${bestStreak})`}
         rank={rank}
-        isNewRecord={score > bestScore && score > 0}
+        isNewRecord={score > record && score > 0}
         onReplay={handleRestart}
         onBackToHub={onBackToHub}
       />
@@ -1688,223 +1261,227 @@ function ActiveGameRunner({
           </div>
         )}
 
-        {gameId === 'cazapalabras' && (() => {
-          const r = CAZAPALABRAS_ROUNDS[roundIdx];
-          return (
-            <div className="space-y-6">
-              <p className="text-sm font-semibold text-violet-700">
-                ¿Qué categoría gramatical es la palabra resaltada?
-              </p>
-              <div className="rounded-2xl bg-violet-50/50 border border-violet-200 p-6 text-xl sm:text-2xl font-medium text-slate-900 leading-relaxed">
-                {r.sentenceBefore}
-                <span className="mx-1 px-3 py-1 rounded-xl bg-violet-700 text-white font-display font-bold inline-block">
-                  {r.targetWord}
-                </span>
-                {r.sentenceAfter}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {r.options.map((opt) => {
-                  const eliminated = eliminatedKeys.includes(opt);
-                  const chosen = feedback?.chosenKey === opt;
-                  const isAnswer = opt === r.correctCategory;
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      disabled={feedback !== null || eliminated}
-                      onClick={() => submitAnswer(isAnswer, r.explanation, opt)}
-                      className={`p-4 rounded-xl border-2 text-left text-base sm:text-lg font-bold transition-colors ${
-                        eliminated
-                          ? 'bg-slate-100 border-slate-200 text-slate-400 line-through cursor-not-allowed'
-                          : feedback
-                          ? isAnswer
-                            ? 'bg-teal-600 text-white border-teal-600'
-                            : chosen
-                            ? 'bg-rose-600 text-white border-rose-600'
-                            : 'bg-slate-50 text-slate-400 border-slate-200'
-                          : 'bg-white text-slate-900 border-slate-200 hover:border-violet-500 hover:bg-violet-50/50'
-                      }`}
-                    >
-                      {opt}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })()}
-
-        {gameId === 'detective-verbos' && (() => {
-          const r = DETECTIVE_VERB_ROUNDS[roundIdx];
-          return (
-            <div className="space-y-6">
-              <div className="rounded-2xl bg-indigo-50/60 border border-indigo-200 p-6 space-y-2">
-                <div className="text-xs font-mono font-bold text-indigo-700">
-                  {r.eraTag} · {r.clue}
-                </div>
-                <div className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
-                  «{r.verb}»
-                </div>
-                <p className="text-base font-semibold text-indigo-900 pt-1">{r.question}</p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {r.options.map((opt, idx) => {
-                  const key = String(idx);
-                  const eliminated = eliminatedKeys.includes(key);
-                  const chosen = feedback?.chosenKey === key;
-                  const isAnswer = idx === r.correctIndex;
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      disabled={feedback !== null || eliminated}
-                      onClick={() => submitAnswer(isAnswer, r.explanation, key)}
-                      className={`p-4 rounded-xl border-2 text-left text-sm sm:text-base font-semibold transition-colors ${
-                        eliminated
-                          ? 'bg-slate-100 border-slate-200 text-slate-400 line-through cursor-not-allowed'
-                          : feedback
-                          ? isAnswer
-                            ? 'bg-teal-600 text-white border-teal-600'
-                            : chosen
-                            ? 'bg-rose-600 text-white border-rose-600'
-                            : 'bg-slate-50 text-slate-400 border-slate-200'
-                          : 'bg-white text-slate-900 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/50'
-                      }`}
-                    >
-                      {opt}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })()}
-
-        {gameId === 'constructor-sintaxis' && (() => {
-          const r = SYNTAX_MISSION_ROUNDS[roundIdx];
-          return (
-            <div className="space-y-6">
-              <div className="rounded-2xl bg-teal-50/70 border border-teal-200 p-5 space-y-1">
-                <div className="font-display text-2xl font-bold text-slate-900">{r.mission}</div>
-                <p className="text-sm sm:text-base text-slate-600">Pista: {r.hint}</p>
-              </div>
-
-              <div className="space-y-3">
-                <p className="text-sm font-medium text-slate-500">
-                  Pulsa el bloque correcto dentro de la oración:
+        {gameId === 'cazapalabras' &&
+          (() => {
+            const r = CAZAPALABRAS_ROUNDS[order[roundIdx]];
+            return (
+              <div className="space-y-6">
+                <p className="text-sm font-semibold text-violet-700">
+                  ¿Qué categoría gramatical es la palabra resaltada?
                 </p>
-                <div className="flex flex-wrap gap-3">
-                  {r.chunks.map((chunk, idx) => {
-                    const key = String(idx);
-                    const isAnswer = r.correctTarget === idx;
-                    const chosen = feedback?.chosenKey === key;
+                <div className="rounded-2xl bg-violet-50/50 border border-violet-200 p-6 text-xl sm:text-2xl font-medium text-slate-900 leading-relaxed">
+                  {r.sentenceBefore}
+                  <span className="mx-1 px-3 py-1 rounded-xl bg-violet-700 text-white font-display font-bold inline-block">
+                    {r.targetWord}
+                  </span>
+                  {r.sentenceAfter}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {r.options.map((opt) => {
+                    const eliminated = eliminatedKeys.includes(opt);
+                    const chosen = feedback?.chosenKey === opt;
+                    const isAnswer = opt === r.correctCategory;
                     return (
                       <button
-                        key={`${r.id}-${idx}`}
+                        key={opt}
                         type="button"
-                        disabled={feedback !== null}
-                        onClick={() => submitAnswer(isAnswer, r.explanation, key)}
-                        className={`px-5 py-4 rounded-2xl border-2 font-display text-xl font-bold transition-transform ${
-                          feedback
-                            ? isAnswer
-                              ? 'bg-teal-600 text-white border-teal-600'
-                              : chosen
-                              ? 'bg-rose-600 text-white border-rose-600'
-                              : 'bg-slate-50 text-slate-400 border-slate-200'
-                            : 'bg-white text-slate-900 border-slate-300 hover:border-teal-600 hover:-translate-y-0.5 hover:bg-teal-50/40'
+                        disabled={feedback !== null || eliminated}
+                        onClick={() => submitAnswer(isAnswer, r.explanation, opt)}
+                        className={`p-4 rounded-xl border-2 text-left text-base sm:text-lg font-bold transition-colors ${
+                          eliminated
+                            ? 'bg-slate-100 border-slate-200 text-slate-400 line-through cursor-not-allowed'
+                            : feedback
+                              ? isAnswer
+                                ? 'bg-teal-600 text-white border-teal-600'
+                                : chosen
+                                  ? 'bg-rose-600 text-white border-rose-600'
+                                  : 'bg-slate-50 text-slate-400 border-slate-200'
+                              : 'bg-white text-slate-900 border-slate-200 hover:border-violet-500 hover:bg-violet-50/50'
                         }`}
                       >
-                        {chunk}
+                        {opt}
                       </button>
                     );
                   })}
                 </div>
+              </div>
+            );
+          })()}
 
-                {r.showSpecialCards && (
-                  <div className="pt-2 flex flex-wrap gap-3">
-                    {(['OMITIDO', 'IMPERSONAL'] as const).map((special) => {
-                      const isAnswer = r.correctTarget === special;
-                      const chosen = feedback?.chosenKey === special;
+        {gameId === 'detective-verbos' &&
+          (() => {
+            const r = DETECTIVE_VERB_ROUNDS[order[roundIdx]];
+            return (
+              <div className="space-y-6">
+                <div className="rounded-2xl bg-indigo-50/60 border border-indigo-200 p-6 space-y-2">
+                  <div className="text-xs font-mono font-bold text-indigo-700">
+                    {r.eraTag} · {r.clue}
+                  </div>
+                  <div className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
+                    «{r.verb}»
+                  </div>
+                  <p className="text-base font-semibold text-indigo-900 pt-1">{r.question}</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {r.options.map((opt, idx) => {
+                    const key = String(idx);
+                    const eliminated = eliminatedKeys.includes(key);
+                    const chosen = feedback?.chosenKey === key;
+                    const isAnswer = idx === r.correctIndex;
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        disabled={feedback !== null || eliminated}
+                        onClick={() => submitAnswer(isAnswer, r.explanation, key)}
+                        className={`p-4 rounded-xl border-2 text-left text-sm sm:text-base font-semibold transition-colors ${
+                          eliminated
+                            ? 'bg-slate-100 border-slate-200 text-slate-400 line-through cursor-not-allowed'
+                            : feedback
+                              ? isAnswer
+                                ? 'bg-teal-600 text-white border-teal-600'
+                                : chosen
+                                  ? 'bg-rose-600 text-white border-rose-600'
+                                  : 'bg-slate-50 text-slate-400 border-slate-200'
+                              : 'bg-white text-slate-900 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/50'
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
+
+        {gameId === 'constructor-sintaxis' &&
+          (() => {
+            const r = SYNTAX_MISSION_ROUNDS[order[roundIdx]];
+            return (
+              <div className="space-y-6">
+                <div className="rounded-2xl bg-teal-50/70 border border-teal-200 p-5 space-y-1">
+                  <div className="font-display text-2xl font-bold text-slate-900">{r.mission}</div>
+                  <p className="text-sm sm:text-base text-slate-600">Pista: {r.hint}</p>
+                </div>
+
+                <div className="space-y-3">
+                  <p className="text-sm font-medium text-slate-500">
+                    Pulsa el bloque correcto dentro de la oración:
+                  </p>
+                  <div className="flex flex-wrap gap-3">
+                    {r.chunks.map((chunk, idx) => {
+                      const key = String(idx);
+                      const isAnswer = r.correctTarget === idx;
+                      const chosen = feedback?.chosenKey === key;
                       return (
                         <button
-                          key={special}
+                          key={`${r.id}-${idx}`}
                           type="button"
                           disabled={feedback !== null}
-                          onClick={() => submitAnswer(isAnswer, r.explanation, special)}
-                          className={`px-4 py-3 rounded-xl border-2 text-sm font-bold transition-colors ${
+                          onClick={() => submitAnswer(isAnswer, r.explanation, key)}
+                          className={`px-5 py-4 rounded-2xl border-2 font-display text-xl font-bold transition-transform ${
                             feedback
                               ? isAnswer
                                 ? 'bg-teal-600 text-white border-teal-600'
                                 : chosen
-                                ? 'bg-rose-600 text-white border-rose-600'
-                                : 'bg-slate-50 text-slate-400 border-slate-200'
-                              : 'bg-amber-50 text-amber-950 border-amber-300 hover:bg-amber-100'
+                                  ? 'bg-rose-600 text-white border-rose-600'
+                                  : 'bg-slate-50 text-slate-400 border-slate-200'
+                              : 'bg-white text-slate-900 border-slate-300 hover:border-teal-600 hover:-translate-y-0.5 hover:bg-teal-50/40'
                           }`}
                         >
-                          {special === 'OMITIDO'
-                            ? 'Sujeto OMITIDO (no está escrito)'
-                            : 'Oración IMPERSONAL (no existe sujeto)'}
+                          {chunk}
                         </button>
                       );
                     })}
                   </div>
-                )}
-              </div>
-            </div>
-          );
-        })()}
 
-        {gameId === 'duelo-tildes' && (() => {
-          const r = ACCENT_DUEL_ROUNDS[roundIdx];
-          return (
-            <div className="space-y-6 text-center">
-              <p className="text-sm font-semibold text-amber-700">
-                {r.mode === 'fenomeno'
-                  ? '¿Qué fenómeno vocálico tiene esta palabra?'
-                  : '¿Debe llevar tilde esta palabra según la RAE?'}
-              </p>
-
-              <div className="rounded-2xl bg-amber-50/60 border border-amber-200 py-8 px-4 space-y-2">
-                <div className="font-display text-4xl sm:text-5xl font-bold text-slate-900 tracking-tight">
-                  {r.word}
+                  {r.showSpecialCards && (
+                    <div className="pt-2 flex flex-wrap gap-3">
+                      {(['OMITIDO', 'IMPERSONAL'] as const).map((special) => {
+                        const isAnswer = r.correctTarget === special;
+                        const chosen = feedback?.chosenKey === special;
+                        return (
+                          <button
+                            key={special}
+                            type="button"
+                            disabled={feedback !== null}
+                            onClick={() => submitAnswer(isAnswer, r.explanation, special)}
+                            className={`px-4 py-3 rounded-xl border-2 text-sm font-bold transition-colors ${
+                              feedback
+                                ? isAnswer
+                                  ? 'bg-teal-600 text-white border-teal-600'
+                                  : chosen
+                                    ? 'bg-rose-600 text-white border-rose-600'
+                                    : 'bg-slate-50 text-slate-400 border-slate-200'
+                                : 'bg-amber-50 text-amber-950 border-amber-300 hover:bg-amber-100'
+                            }`}
+                          >
+                            {special === 'OMITIDO'
+                              ? 'Sujeto OMITIDO (no está escrito)'
+                              : 'Oración IMPERSONAL (no existe sujeto)'}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-                {feedback && (
-                  <div className="font-mono text-lg font-bold text-violet-700 pt-1">
-                    Separación correcta: {r.syllables}
-                  </div>
-                )}
               </div>
+            );
+          })()}
 
-              <div className="flex flex-wrap justify-center gap-3">
-                {r.options.map((opt) => {
-                  const isAnswer = opt === r.correctAnswer;
-                  const chosen = feedback?.chosenKey === opt;
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      disabled={feedback !== null}
-                      onClick={() => submitAnswer(isAnswer, r.explanation, opt)}
-                      className={`min-w-[155px] px-6 py-4 rounded-2xl border-2 font-display text-lg font-bold transition-colors ${
-                        feedback
-                          ? isAnswer
-                            ? 'bg-teal-600 text-white border-teal-600'
-                            : chosen
-                            ? 'bg-rose-600 text-white border-rose-600'
-                            : 'bg-slate-50 text-slate-400 border-slate-200'
-                          : 'bg-white text-slate-900 border-slate-300 hover:border-amber-500 hover:bg-amber-50'
-                      }`}
-                    >
-                      {opt}
-                    </button>
-                  );
-                })}
+        {gameId === 'duelo-tildes' &&
+          (() => {
+            const r = ACCENT_DUEL_ROUNDS[order[roundIdx]];
+            return (
+              <div className="space-y-6 text-center">
+                <p className="text-sm font-semibold text-amber-700">
+                  {r.mode === 'fenomeno'
+                    ? '¿Qué fenómeno vocálico tiene esta palabra?'
+                    : '¿Debe llevar tilde esta palabra según la RAE?'}
+                </p>
+
+                <div className="rounded-2xl bg-amber-50/60 border border-amber-200 py-8 px-4 space-y-2">
+                  <div className="font-display text-4xl sm:text-5xl font-bold text-slate-900 tracking-tight">
+                    {r.word}
+                  </div>
+                  {feedback && (
+                    <div className="font-mono text-lg font-bold text-violet-700 pt-1">
+                      Separación correcta: {r.syllables}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap justify-center gap-3">
+                  {r.options.map((opt) => {
+                    const isAnswer = opt === r.correctAnswer;
+                    const chosen = feedback?.chosenKey === opt;
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        disabled={feedback !== null}
+                        onClick={() => submitAnswer(isAnswer, r.explanation, opt)}
+                        className={`min-w-[155px] px-6 py-4 rounded-2xl border-2 font-display text-lg font-bold transition-colors ${
+                          feedback
+                            ? isAnswer
+                              ? 'bg-teal-600 text-white border-teal-600'
+                              : chosen
+                                ? 'bg-rose-600 text-white border-rose-600'
+                                : 'bg-slate-50 text-slate-400 border-slate-200'
+                            : 'bg-white text-slate-900 border-slate-300 hover:border-amber-500 hover:bg-amber-50'
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          );
-        })()}
+            );
+          })()}
 
         {feedback && (
           <RoundFeedbackBox
@@ -1942,9 +1519,7 @@ function RoundFeedbackBox({
     <div
       role="status"
       className={`rounded-2xl border p-5 space-y-3 ${
-        correct
-          ? 'bg-teal-50 border-teal-200 text-teal-950'
-          : 'bg-rose-50 border-rose-200 text-rose-950'
+        correct ? 'bg-teal-50 border-teal-200 text-teal-950' : 'bg-rose-50 border-rose-200 text-rose-950'
       }`}
     >
       <div className="flex items-center gap-2 font-bold text-base">
@@ -2017,24 +1592,18 @@ function VictoryCard({
         <p className="text-sm font-semibold text-violet-700">
           {subtitle} · {title}
         </p>
-        <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
-          {rank.title}
-        </h2>
+        <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">{rank.title}</h2>
         <p className="text-base text-slate-600 max-w-md mx-auto">{rank.message}</p>
       </div>
 
       <div className="grid grid-cols-3 gap-3 max-w-lg mx-auto">
         <div className="rounded-xl bg-violet-50/70 border border-violet-200 p-4">
           <div className="text-xs text-slate-500">{loc.scoreLabel}</div>
-          <div className="font-display text-3xl font-bold text-violet-800 tabular-nums">
-            {score}
-          </div>
+          <div className="font-display text-3xl font-bold text-violet-800 tabular-nums">{score}</div>
         </div>
         <div className="rounded-xl bg-slate-50 border border-slate-200 p-4">
           <div className="text-xs text-slate-500">{stat2Label}</div>
-          <div className="font-display text-3xl font-bold text-slate-900 tabular-nums">
-            {stat2Value}
-          </div>
+          <div className="font-display text-3xl font-bold text-slate-900 tabular-nums">{stat2Value}</div>
         </div>
         <div className="rounded-xl bg-slate-50 border border-slate-200 p-4">
           <div className="text-xs text-slate-500">{stat3Label}</div>

@@ -1,9 +1,11 @@
+import { missions } from '../data/labMissions';
 import type { AppView, UnitId } from '../types/course';
 import type { SubjectId, SubjectQuizQuestion } from '../types/subjects';
 import { ALL_UNIT_SOURCES, EXTRA_SUBJECT_SOURCES } from '../data/courses';
 import { ALL_SUBJECTS_CATALOG } from '../data/subjectsCatalog';
 import { getLessonEnrichment } from '../data/subjectLessonsIndex';
 import { FINAL_EXAM_QUESTIONS } from '../data/finalExam';
+import { getTrueFalseRoundsForFilter } from './multiGamesEngine';
 import { shiftDateKey } from './studioEngine';
 
 export interface Lesson {
@@ -61,6 +63,57 @@ export const bank: Question[] = [
     ...c.practices.map((q) => ({ ...q, subject: c.id, key: c.id + '/practice/' + q.id })),
     ...c.quiz.map((q) => ({ ...q, subject: c.id, key: c.id + '/quiz/' + q.id })),
   ]),
+  ...EXTRA_SUBJECT_SOURCES.flatMap((c) =>
+    c.topics.flatMap((t) => {
+      const glossary = getLessonEnrichment(t.id)!.glossary;
+      const label = {
+        castellano: '¿Qué concepto corresponde a esta definición?',
+        euskera: 'Zein kontzepturi dagokio definizio hau?',
+        english: 'Which term matches this definition?',
+        francais: 'Quel terme correspond à cette définition ?',
+      }[c.language];
+      return glossary.map(({ term, definition }, i): Question => {
+        const options = glossary.map((item) => item.term);
+        return {
+          id: t.id + '-' + i,
+          key: 'term/' + t.id + '/' + i,
+          lesson: t.id,
+          subject: c.id,
+          prompt: label + ' ' + definition,
+          options,
+          correctIndex: i,
+          explanation: term + ' · ' + definition,
+        };
+      });
+    }),
+  ),
+  ...Object.entries(missions).map(([id, m]): Question => ({
+    id: 'lab-' + id,
+    key: 'lab/' + id,
+    subject: lessonById.get(m.topic)!.subject,
+    lesson: m.topic,
+    prompt: m.prompt,
+    hint: m.experiment,
+    options: m.options,
+    correctIndex: m.correctIndex,
+    explanation: m.explanation,
+  })),
+  ...ALL_SUBJECTS_CATALOG.flatMap((s) =>
+    getTrueFalseRoundsForFilter(s.id).map((r): Question => ({
+      subject: s.id,
+      id: r.id,
+      key: 'tf/' + s.id + '/' + r.id,
+      prompt: r.statement,
+      options: {
+        castellano: ['Verdadero', 'Falso'],
+        euskera: ['Egia', 'Gezurra'],
+        english: ['True', 'False'],
+        francais: ['Vrai', 'Faux'],
+      }[s.language],
+      correctIndex: r.isTrue ? 0 : 1,
+      explanation: r.explanation,
+    })),
+  ),
 ];
 export const byKey = new Map(bank.map((q) => [q.key, q]));
 
@@ -78,6 +131,8 @@ export interface Work {
 }
 export interface LearningState {
   results: Record<string, Result>;
+  examDraft?: Record<string, number>;
+  observations?: Record<string, { guess: string; reflection: string }>;
   notes: Record<string, string>;
   bookmarks: string[];
   work: Record<string, Work>;

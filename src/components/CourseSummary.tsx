@@ -10,18 +10,16 @@ interface CourseSummaryProps {
 
 export function CourseSummary({ onOpenUnit, onOpenExam }: CourseSummaryProps) {
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+    <div className="course-space">
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-violet-100 pb-6">
         <div className="space-y-2">
-          <p className="text-sm font-semibold text-violet-700">
-            Chuleta maestra · Currículo 1º ESO Euskadi (Decreto 77/2023)
-          </p>
+          <p className="text-sm font-semibold text-violet-700">Lengua · 1.º ESO · Euskadi</p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
-            Resumen visual de todo el curso
+            Resumen visual de Lengua
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl">
-            Las reglas esenciales de las 7 unidades (Lengua, Euskadi, Comunicación y Literatura) en
-            un solo vistazo para repasar antes del examen.
+            Las reglas esenciales de las 7 unidades (Lengua, Euskadi, Comunicación y Literatura) en un
+            solo vistazo para repasar antes del examen.
           </p>
         </div>
 
@@ -44,9 +42,7 @@ export function CourseSummary({ onOpenUnit, onOpenExam }: CourseSummaryProps) {
             <div className="space-y-4">
               <div>
                 <p className="text-sm font-semibold text-blue-700">{card.number}</p>
-                <h2 className="font-display text-2xl font-bold text-slate-900 mt-0.5">
-                  {card.title}
-                </h2>
+                <h2 className="font-display text-2xl font-bold text-slate-900 mt-0.5">{card.title}</h2>
               </div>
 
               <ul className="space-y-3 text-base text-slate-700 leading-relaxed">
@@ -82,22 +78,22 @@ export function CourseSummary({ onOpenUnit, onOpenExam }: CourseSummaryProps) {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div className="rounded-xl bg-slate-800 border border-slate-700 p-5 space-y-2">
             <div className="text-xs font-mono text-sky-300">Las 23 preposiciones</div>
-            <p className="text-sm text-slate-100 leading-relaxed">
-              {ALL_23_PREPOSITIONS.join(', ')}.
-            </p>
+            <p className="text-sm text-slate-100 leading-relaxed">{ALL_23_PREPOSITIONS.join(', ')}.</p>
           </div>
 
           <div className="rounded-xl bg-slate-800 border border-slate-700 p-5 space-y-2">
             <div className="text-xs font-mono text-amber-300">Plantilla de 8 datos del verbo</div>
             <p className="text-sm font-mono text-slate-100 leading-relaxed">
-              Infinitivo &gt; Conjugación &gt; Persona &gt; Número &gt; Tiempo &gt; Modo &gt; Forma &gt; Voz
+              Infinitivo &gt; Conjugación &gt; Persona &gt; Número &gt; Tiempo &gt; Modo &gt; Forma &gt;
+              Voz
             </p>
           </div>
 
           <div className="rounded-xl bg-slate-800 border border-slate-700 p-5 space-y-2">
             <div className="text-xs font-mono text-emerald-300">Pruebas rápidas de sintaxis</div>
             <p className="text-sm text-slate-100 leading-relaxed">
-              Sujeto = concordancia · Atributo = LO (con ser/estar/parecer) · CD = lo/la/los/las · CI = le/les · CPvo = adjetivo que concuerda con verbo no copulativo.
+              Sujeto = concordancia · Atributo = LO (con ser/estar/parecer) · CD = lo/la/los/las · CI =
+              le/les · CPvo = adjetivo que concuerda con verbo no copulativo.
             </p>
           </div>
         </div>

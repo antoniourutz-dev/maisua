@@ -1,3 +1,4 @@
+import { gameSet } from '../utils/play';
 import { useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -67,7 +68,8 @@ const SEQ_LOCALE: Record<
     nextBtn: 'Siguiente reto',
     finishBtn: 'Ver resultado',
     perfectFeedback: (pts) => `¡Encaje perfecto! +${pts} pts`,
-    retryFeedback: (m, t) => `Tienes ${m} de ${t} fichas en su sitio exacto. ¡Ajusta el orden y vuelve a probar!`,
+    retryFeedback: (m, t) =>
+      `Tienes ${m} de ${t} fichas en su sitio exacto. ¡Ajusta el orden y vuelve a probar!`,
     completeTitle: '¡Constructor maestro completado!',
     playAgain: 'Jugar otra vez',
     backHub: 'Volver a juegos',
@@ -150,13 +152,12 @@ export function SequenceBuilderGame({
   onFinish,
   onBackToHub,
 }: SequenceBuilderGameProps) {
-  const puzzles = getSequencePuzzlesForFilter(filter);
+  const draw = () => gameSet(filter, getSequencePuzzlesForFilter, 8);
+  const [puzzles, redeal] = useState(draw);
   const t = SEQ_LOCALE[language];
 
   const [index, setIndex] = useState(0);
-  const [pool, setPool] = useState<string[]>(() =>
-    shuffleTilesNonSolved(puzzles[0].orderedTiles, 3)
-  );
+  const [pool, setPool] = useState<string[]>(() => shuffleTilesNonSolved(puzzles[0].orderedTiles, 3));
   const [placed, setPlaced] = useState<string[]>([]);
   const [showHint, setShowHint] = useState(false);
   const [solvedCurrent, setSolvedCurrent] = useState(false);
@@ -175,11 +176,12 @@ export function SequenceBuilderGame({
     label: null,
   });
   const reportedRef = useRef(false);
+  const [previous, remember] = useState(bestScore);
 
   const puzzle = puzzles[index] ?? puzzles[0];
 
-  const loadPuzzle = (nextIdx: number) => {
-    const nextP = puzzles[nextIdx];
+  const loadPuzzle = (nextIdx: number, items = puzzles) => {
+    const nextP = items[nextIdx];
     setIndex(nextIdx);
     setPool(shuffleTilesNonSolved(nextP.orderedTiles, nextIdx * 7 + 5));
     setPlaced([]);
@@ -189,13 +191,16 @@ export function SequenceBuilderGame({
   };
 
   const restartAll = () => {
+    remember(Math.max(previous, score));
     reportedRef.current = false;
     setScore(0);
     setStreak(0);
     setBestStreak(0);
     setFinished(false);
     setPop({ key: 0, label: null });
-    loadPuzzle(0);
+    const next = draw();
+    redeal(next);
+    loadPuzzle(0, next);
   };
 
   const handlePickFromPool = (poolIdx: number) => {
@@ -269,7 +274,7 @@ export function SequenceBuilderGame({
   };
 
   if (finished) {
-    const isNewRecord = score > bestScore && score > 0;
+    const isNewRecord = score > previous && score > 0;
     return (
       <section className="bg-white rounded-3xl border border-indigo-200 p-6 sm:p-8 space-y-6 relative overflow-hidden animate-pop-in">
         <ConfettiBurst active />
@@ -350,8 +355,7 @@ export function SequenceBuilderGame({
           <span className="text-slate-600">{t.puzzleCounter(index + 1, puzzles.length)}</span>
           <span className="text-indigo-700">{score} pts</span>
           <span className="inline-flex items-center gap-1 text-amber-600">
-            <Flame className="w-4 h-4" />
-            x{getArcadeComboMultiplier(streak)}
+            <Flame className="w-4 h-4" />x{getArcadeComboMultiplier(streak)}
           </span>
         </div>
       </div>
@@ -383,13 +387,11 @@ export function SequenceBuilderGame({
                   isExactMatch
                     ? 'bg-emerald-50 border-emerald-500 text-emerald-950 animate-pop-in'
                     : tile
-                    ? 'bg-indigo-600 border-indigo-700 text-white hover:bg-indigo-700 animate-pop-in cursor-pointer'
-                    : 'bg-slate-50 border-dashed border-slate-300 text-slate-400 cursor-default'
+                      ? 'bg-indigo-600 border-indigo-700 text-white hover:bg-indigo-700 animate-pop-in cursor-pointer'
+                      : 'bg-slate-50 border-dashed border-slate-300 text-slate-400 cursor-default'
                 }`}
               >
-                <span className="text-xs font-mono font-bold opacity-75 shrink-0">
-                  {slotIdx + 1}.
-                </span>
+                <span className="text-xs font-mono font-bold opacity-75 shrink-0">{slotIdx + 1}.</span>
                 <span className="font-display font-bold text-sm sm:text-base flex-1 truncate">
                   {tile ?? t.slotEmpty(slotIdx + 1)}
                 </span>

@@ -1,15 +1,6 @@
+import { gameSet } from '../utils/play';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Flame,
-  Pause,
-  Play,
-  Rocket,
-  RotateCcw,
-  Shield,
-  Sparkles,
-  Trophy,
-  Zap,
-} from 'lucide-react';
+import { Flame, Pause, Play, Rocket, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
 import type { SubjectLanguage } from '../types/subjects';
 import type { ArenaSubjectFilter } from '../utils/multiGamesEngine';
 import {
@@ -199,15 +190,14 @@ export function MeteorDefenseGame({
   onFinish,
   onBackToHub,
 }: MeteorDefenseGameProps) {
-  const waves = getMeteorWavesForFilter(filter);
+  const draw = () => gameSet(filter, getMeteorWavesForFilter, 10);
+  const [waves, redeal] = useState(draw);
   const t = LOCALE_COPY[language];
 
   const [gameState, setGameState] = useState<MeteorGameState>('TITLE_MENU');
   const [speedMode, setSpeedMode] = useState<ArcadeSpeedMode>('normal');
   const [waveIdx, setWaveIdx] = useState(0);
-  const [lanes, setLanes] = useState<ActiveMeteorLane[]>(() =>
-    buildMeteorLanes(waves[0], 1)
-  );
+  const [lanes, setLanes] = useState<ActiveMeteorLane[]>(() => buildMeteorLanes(waves[0], 1));
   const [meteorY, setMeteorY] = useState(6);
   const [shields, setShields] = useState(3);
   const [score, setScore] = useState(0);
@@ -235,6 +225,7 @@ export function MeteorDefenseGame({
   const [isWaveTransition, setIsWaveTransition] = useState(false);
 
   const reportedRef = useRef(false);
+  const [previous, remember] = useState(bestScore);
   const transitionTimerRef = useRef<number | null>(null);
   const meteorYRef = useRef(6);
   const shieldsRef = useRef(3);
@@ -271,7 +262,7 @@ export function MeteorDefenseGame({
         onFinish(finalScore);
       }
     },
-    [onFinish, soundEnabled]
+    [onFinish, soundEnabled],
   );
 
   const advanceToNextWave = useCallback(
@@ -291,16 +282,19 @@ export function MeteorDefenseGame({
       setBanner(null);
       setIsWaveTransition(false);
     },
-    [finishGame, waves]
+    [finishGame, waves],
   );
 
   const startGame = (modeOverride?: ArcadeSpeedMode) => {
     clearPendingTimer();
     const chosenMode = modeOverride ?? speedMode;
     setSpeedMode(chosenMode);
+    remember(Math.max(previous, score));
     reportedRef.current = false;
     setWaveIdx(0);
-    setLanes(buildMeteorLanes(waves[0], Math.floor(Math.random() * 12) + 1));
+    const next = draw();
+    redeal(next);
+    setLanes(buildMeteorLanes(next[0], Math.floor(Math.random() * 12) + 1));
     setMeteorY(6);
     meteorYRef.current = 6;
     setShields(3);
@@ -392,7 +386,7 @@ export function MeteorDefenseGame({
       t,
       waveIdx,
       waves,
-    ]
+    ],
   );
 
   // Real-time rAF delta-time falling loop
@@ -436,10 +430,28 @@ export function MeteorDefenseGame({
     return () => window.cancelAnimationFrame(rafId);
   }, [advanceToNextWave, gameState, isWaveTransition, soundEnabled, speedMode, t, waveIdx, waves]);
 
+  useEffect(() => {
+    const pause = () => setGameState((prev) => (prev === 'PLAYING' ? 'PAUSED' : prev));
+    const visibility = () => {
+      if (document.hidden) pause();
+    };
+    const observe = new MutationObserver(() => {
+      if (document.querySelector('[role="dialog"]')) pause();
+    });
+    observe.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('blur', pause);
+    return () => {
+      observe.disconnect();
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('blur', pause);
+    };
+  }, []);
   // Keyboard shortcuts: 1, 2, 3 to fire & P/Escape to pause
   useEffect(() => {
     if (gameState !== 'PLAYING' && gameState !== 'PAUSED') return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"]') || e.ctrlKey || e.metaKey || e.repeat) return;
       if (e.key === '1') fireAtLane(0);
       else if (e.key === '2') fireAtLane(1);
       else if (e.key === '3') fireAtLane(2);
@@ -454,7 +466,7 @@ export function MeteorDefenseGame({
   const currentWave = waves[waveIdx] ?? waves[0];
   const comboMultiplier = getArcadeComboMultiplier(streak);
   const wonMission = shields > 0 && hits > 0;
-  const isNewRecord = score > bestScore && score > 0;
+  const isNewRecord = score > previous && score > 0;
 
   if (gameState === 'TITLE_MENU') {
     return (
@@ -481,9 +493,7 @@ export function MeteorDefenseGame({
             <Rocket className="w-4 h-4" />
             <span>{t.badge}</span>
           </div>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold leading-tight">
-            {t.title}
-          </h2>
+          <h2 className="font-display text-3xl sm:text-4xl font-bold leading-tight">{t.title}</h2>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">{t.subtitle}</p>
           <div className="text-xs font-mono text-sky-300">
             {filterLabel} · {waves.length} {t.waveLabel.toLowerCase()}s · {t.controlsHint}
@@ -601,11 +611,15 @@ export function MeteorDefenseGame({
           <span className="font-bold text-sky-300 tabular-nums">
             {t.waveLabel} {waveIdx + 1}/{waves.length}
           </span>
-          <span className="text-slate-600" aria-hidden="true">·</span>
+          <span className="text-slate-600" aria-hidden="true">
+            ·
+          </span>
           <span className="font-bold text-amber-300 tabular-nums">
             {t.scoreLabel}: {score}
           </span>
-          <span className="text-slate-600" aria-hidden="true">·</span>
+          <span className="text-slate-600" aria-hidden="true">
+            ·
+          </span>
           <span
             className={`inline-flex items-center gap-1 font-bold tabular-nums ${
               comboMultiplier > 1 ? 'text-emerald-300' : 'text-slate-300'
@@ -625,9 +639,7 @@ export function MeteorDefenseGame({
               <Shield
                 key={idx}
                 className={`w-4 h-4 ${
-                  idx < shields
-                    ? 'fill-emerald-400 text-emerald-300'
-                    : 'text-slate-600'
+                  idx < shields ? 'fill-emerald-400 text-emerald-300' : 'text-slate-600'
                 }`}
               />
             ))}
@@ -639,7 +651,11 @@ export function MeteorDefenseGame({
             onClick={() => setGameState((s) => (s === 'PLAYING' ? 'PAUSED' : 'PLAYING'))}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold min-h-[36px]"
           >
-            {gameState === 'PAUSED' ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+            {gameState === 'PAUSED' ? (
+              <Play className="w-3.5 h-3.5" />
+            ) : (
+              <Pause className="w-3.5 h-3.5" />
+            )}
             <span>{gameState === 'PAUSED' ? t.resumeBtn : t.pauseBtn}</span>
           </button>
         </div>
@@ -731,10 +747,10 @@ export function MeteorDefenseGame({
                 isShotHere && item.isCorrect
                   ? 'bg-emerald-500 border-emerald-200 text-slate-950 scale-105 shadow-[0_0_24px_rgba(52,211,153,0.65)]'
                   : isShotHere && !item.isCorrect
-                  ? 'bg-rose-600 border-rose-200 text-white shadow-[0_0_20px_rgba(244,63,94,0.6)]'
-                  : isDangerZone
-                  ? 'bg-slate-900/95 border-rose-400 text-white shadow-[0_0_22px_rgba(251,113,133,0.45)] cursor-pointer'
-                  : 'bg-slate-800/95 border-amber-400/85 hover:border-emerald-300 hover:bg-slate-700 text-white shadow-[0_8px_20px_rgba(245,158,11,0.22)] cursor-pointer'
+                    ? 'bg-rose-600 border-rose-200 text-white shadow-[0_0_20px_rgba(244,63,94,0.6)]'
+                    : isDangerZone
+                      ? 'bg-slate-900/95 border-rose-400 text-white shadow-[0_0_22px_rgba(251,113,133,0.45)] cursor-pointer'
+                      : 'bg-slate-800/95 border-amber-400/85 hover:border-emerald-300 hover:bg-slate-700 text-white shadow-[0_8px_20px_rgba(245,158,11,0.22)] cursor-pointer'
               }`}
             >
               {/* Atmospheric reentry plasma comet tail */}
@@ -745,8 +761,16 @@ export function MeteorDefenseGame({
               >
                 <defs>
                   <linearGradient id={`flame-${item.lane}`} x1="0" y1="1" x2="0" y2="0">
-                    <stop offset="0%" stopColor={isDangerZone ? '#fb7185' : '#fbbf24'} stopOpacity="0.95" />
-                    <stop offset="55%" stopColor={isDangerZone ? '#f43f5e' : '#f97316'} stopOpacity="0.45" />
+                    <stop
+                      offset="0%"
+                      stopColor={isDangerZone ? '#fb7185' : '#fbbf24'}
+                      stopOpacity="0.95"
+                    />
+                    <stop
+                      offset="55%"
+                      stopColor={isDangerZone ? '#f43f5e' : '#f97316'}
+                      stopOpacity="0.45"
+                    />
                     <stop offset="100%" stopColor="#f97316" stopOpacity="0" />
                   </linearGradient>
                 </defs>
@@ -830,9 +854,7 @@ export function MeteorDefenseGame({
             <div className="opacity-90 mt-0.5">{banner.detail}</div>
           </div>
         ) : (
-          <div className="text-xs font-mono text-slate-400 w-full text-center">
-            {t.controlsHint}
-          </div>
+          <div className="text-xs font-mono text-slate-400 w-full text-center">{t.controlsHint}</div>
         )}
       </div>
     </section>

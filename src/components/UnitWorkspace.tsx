@@ -9,7 +9,6 @@ import {
   Eye,
   Lightbulb,
   Search,
-  Star,
 } from 'lucide-react';
 import type {
   CourseProgress,
@@ -19,48 +18,18 @@ import type {
   UnitId,
   UnitTabId,
 } from '../types/course';
-import {
-  UNIT1_EXAM_TRAPS,
-  UNIT1_META,
-  UNIT1_MINITEST,
-  UNIT1_THEORY,
-} from '../data/unit1Morphology';
-import {
-  UNIT2_EXAM_TRAPS,
-  UNIT2_META,
-  UNIT2_MINITEST,
-  UNIT2_THEORY,
-} from '../data/unit2Verbs';
-import {
-  UNIT3_EXAM_TRAPS,
-  UNIT3_META,
-  UNIT3_MINITEST,
-  UNIT3_THEORY,
-} from '../data/unit3Syntax';
-import {
-  UNIT4_EXAM_TRAPS,
-  UNIT4_META,
-  UNIT4_MINITEST,
-  UNIT4_THEORY,
-} from '../data/unit4Accentuation';
+import { UNIT1_EXAM_TRAPS, UNIT1_META, UNIT1_MINITEST, UNIT1_THEORY } from '../data/unit1Morphology';
+import { UNIT2_EXAM_TRAPS, UNIT2_META, UNIT2_MINITEST, UNIT2_THEORY } from '../data/unit2Verbs';
+import { UNIT3_EXAM_TRAPS, UNIT3_META, UNIT3_MINITEST, UNIT3_THEORY } from '../data/unit3Syntax';
+import { UNIT4_EXAM_TRAPS, UNIT4_META, UNIT4_MINITEST, UNIT4_THEORY } from '../data/unit4Accentuation';
 import {
   UNIT5_EXAM_TRAPS,
   UNIT5_META,
   UNIT5_MINITEST,
   UNIT5_THEORY,
 } from '../data/unit5LanguagesEuskadi';
-import {
-  UNIT6_EXAM_TRAPS,
-  UNIT6_META,
-  UNIT6_MINITEST,
-  UNIT6_THEORY,
-} from '../data/unit6Communication';
-import {
-  UNIT7_EXAM_TRAPS,
-  UNIT7_META,
-  UNIT7_MINITEST,
-  UNIT7_THEORY,
-} from '../data/unit7Literature';
+import { UNIT6_EXAM_TRAPS, UNIT6_META, UNIT6_MINITEST, UNIT6_THEORY } from '../data/unit6Communication';
+import { UNIT7_EXAM_TRAPS, UNIT7_META, UNIT7_MINITEST, UNIT7_THEORY } from '../data/unit7Literature';
 import { calculateUnitStars } from '../utils/courseEngine';
 import { UnitTables } from './UnitTables';
 import { GuidedWalkthrough } from './GuidedWalkthrough';
@@ -276,10 +245,10 @@ export function UnitWorkspace({
   onFinishMiniTest,
 }: UnitWorkspaceProps) {
   const [studyMode, setStudyMode] = useState<'visual' | 'completo'>(anchor ? 'completo' : 'visual');
-  const [failedHeroImg, setFailedHeroImg] = useState<Record<string, boolean>>({});
-  useEffect(()=>{
-    if(anchor) document.getElementById(anchor)?.scrollIntoView();
-  },[anchor]);
+
+  useEffect(() => {
+    if (anchor) document.getElementById(anchor)?.scrollIntoView();
+  }, [anchor]);
   const data = UNIT_DATA[unitId];
   const accent = UNIT_ACCENT[unitId];
   const unitProg = progress.units[unitId];
@@ -291,7 +260,7 @@ export function UnitWorkspace({
   const nextUnit = currentUnitIdx < UNIT_ORDER.length - 1 ? UNIT_ORDER[currentUnitIdx + 1] : null;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8">
+    <div className="course-space">
       {/* Unit Switcher Strip + Quick Search */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center justify-between sm:justify-start gap-4">
@@ -314,20 +283,15 @@ export function UnitWorkspace({
           </button>
         </div>
 
-        <div
-          role="group"
-          aria-label="Cambiar de unidad"
-          className="flex flex-wrap items-center gap-1 p-1 bg-violet-100/70 rounded-xl"
-        >
+        <div role="group" aria-label="Cambiar de unidad" className="switches">
           {UNIT_ORDER.map((id, i) => (
             <button
               key={id}
               type="button"
+              aria-pressed={id === unitId}
               onClick={() => onSelectUnit(id)}
               className={`px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-colors min-h-[36px] ${
-                id === unitId
-                  ? UNIT_ACCENT[id].activePill
-                  : 'text-slate-600 hover:text-slate-900'
+                id === unitId ? UNIT_ACCENT[id].activePill : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               U{i + 1}
@@ -337,82 +301,17 @@ export function UnitWorkspace({
       </div>
 
       {/* Unit Header (with Custom Gouache Illustration on Euskadi Units 5–7) */}
-      <section className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-        <div className={`h-1.5 w-full ${accent.topStrip}`} aria-hidden="true" />
-        <div className="p-6 sm:p-8 space-y-5">
-          <div
-            className={
-              data.meta.illustration && !failedHeroImg[unitId]
-                ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-center'
-                : 'flex flex-col sm:flex-row sm:items-start justify-between gap-4'
-            }
-          >
-            <div className={data.meta.illustration && !failedHeroImg[unitId] ? 'lg:col-span-8 space-y-2.5' : 'space-y-2'}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-500">
-                  <span className={`font-bold ${accent.text}`}>{data.meta.number}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-medium text-slate-600">{data.meta.blockLabel}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">{data.meta.estimatedMinutes} min</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">{unitProg.visitedTabs.length}/6 apartados</span>
-                </div>
-
-                {data.meta.illustration && !failedHeroImg[unitId] && (
-                  <div
-                    className="flex items-center gap-1 shrink-0"
-                    aria-label={`${stars} de 3 estrellas en ${data.meta.number}`}
-                  >
-                    {[1, 2, 3].map((n) => (
-                      <Star
-                        key={n}
-                        className={`w-5 h-5 ${
-                          n <= stars ? 'fill-amber-400 text-amber-500' : 'text-slate-300'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
-                {data.meta.title}
-              </h1>
-              <p className="text-base sm:text-lg text-slate-600 max-w-3xl leading-relaxed">
-                {data.meta.subtitle}
-              </p>
-            </div>
-
-            {data.meta.illustration && !failedHeroImg[unitId] ? (
-              <div className={`lg:col-span-4 rounded-2xl overflow-hidden border border-slate-200/80 aspect-[4/3] ${accent.softBg}`}>
-                <img
-                  src={data.meta.illustration}
-                  alt={data.meta.illustrationAlt ?? data.meta.title}
-                  referrerPolicy="no-referrer"
-                  onError={() =>
-                    setFailedHeroImg((prev) => ({ ...prev, [unitId]: true }))
-                  }
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            ) : (
-              <div
-                className="flex items-center gap-1 shrink-0 pt-1"
-                aria-label={`${stars} de 3 estrellas en ${data.meta.number}`}
-              >
-                {[1, 2, 3].map((n) => (
-                  <Star
-                    key={n}
-                    className={`w-5 h-5 ${
-                      n <= stars ? 'fill-amber-400 text-amber-500' : 'text-slate-300'
-                    }`}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-
+      <div className="subject-title">
+        <div>
+          <small>
+            Lengua · {data.meta.number} · {data.meta.estimatedMinutes} min · {stars}/3 ★
+          </small>
+          <h1>{data.meta.title}</h1>
+          <p>{data.meta.subtitle}</p>
+        </div>
+      </div>
+      <section className="mode-box">
+        <div>
           {/* 6-Tab Unit Navigation (Zero-Scroll Responsive Grid) */}
           <div
             role="tablist"
@@ -462,9 +361,7 @@ export function UnitWorkspace({
                   type="button"
                   onClick={() => setStudyMode('visual')}
                   className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                    studyMode === 'visual'
-                      ? accent.activePill
-                      : 'text-slate-600 hover:text-slate-900'
+                    studyMode === 'visual' ? accent.activePill : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <Eye className="w-4 h-4" />
@@ -474,9 +371,7 @@ export function UnitWorkspace({
                   type="button"
                   onClick={() => setStudyMode('completo')}
                   className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                    studyMode === 'completo'
-                      ? accent.activePill
-                      : 'text-slate-600 hover:text-slate-900'
+                    studyMode === 'completo' ? accent.activePill : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <BookOpen className="w-4 h-4" />
@@ -499,13 +394,12 @@ export function UnitWorkspace({
             ) : (
               data.theory.map((block) => (
                 <article
-                  key={block.id} id={block.id}
+                  key={block.id}
+                  id={block.id}
                   className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5"
                 >
                   <div className="space-y-2">
-                    <h2 className="font-display text-2xl font-bold text-slate-900">
-                      {block.title}
-                    </h2>
+                    <h2 className="font-display text-2xl font-bold text-slate-900">{block.title}</h2>
                     <p className="text-base sm:text-[17px] text-slate-700 leading-relaxed">
                       {block.summary}
                     </p>
@@ -514,9 +408,7 @@ export function UnitWorkspace({
                   <ul className="space-y-2.5 text-base text-slate-700 leading-relaxed">
                     {block.keyPoints.map((point, idx) => (
                       <li key={idx} className="flex gap-3">
-                        <span className={`font-mono font-bold shrink-0 mt-0.5 ${accent.text}`}>
-                          •
-                        </span>
+                        <span className={`font-mono font-bold shrink-0 mt-0.5 ${accent.text}`}>•</span>
                         <span>{point}</span>
                       </li>
                     ))}
@@ -540,13 +432,9 @@ export function UnitWorkspace({
                   )}
 
                   {block.tip && (
-                    <div
-                      className={`rounded-xl border p-4 flex items-start gap-3 ${accent.tipBox}`}
-                    >
+                    <div className={`rounded-xl border p-4 flex items-start gap-3 ${accent.tipBox}`}>
                       <Lightbulb className={`w-5 h-5 shrink-0 mt-0.5 ${accent.tipIcon}`} />
-                      <p className={`text-sm sm:text-base font-medium ${accent.tipText}`}>
-                        {block.tip}
-                      </p>
+                      <p className={`text-sm sm:text-base font-medium ${accent.tipText}`}>{block.tip}</p>
                     </div>
                   )}
                 </article>
@@ -575,14 +463,15 @@ export function UnitWorkspace({
                 Errores típicos de examen en la {data.meta.number}
               </h2>
               <p className="text-base text-slate-600 mt-1">
-                Estas son las trampas donde suele caer la mayoría de la clase. Si las conoces antes
-                del examen, no caerás en ninguna.
+                Estas son las trampas donde suele caer la mayoría de la clase. Si las conoces antes del
+                examen, no caerás en ninguna.
               </p>
             </div>
 
             {data.traps.map((trap, idx) => (
               <article
-                key={trap.id} id={trap.id}
+                key={trap.id}
+                id={trap.id}
                 className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 space-y-4"
               >
                 <div className="flex items-start gap-3">
@@ -629,11 +518,7 @@ export function UnitWorkspace({
       <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-violet-100">
         <button
           type="button"
-          onClick={
-            currentTabIdx > 0
-              ? () => onSelectTab(TABS[currentTabIdx - 1].id)
-              : onBackHome
-          }
+          onClick={currentTabIdx > 0 ? () => onSelectTab(TABS[currentTabIdx - 1].id) : onBackHome}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50"
         >
           <ArrowLeft className="w-4 h-4" />

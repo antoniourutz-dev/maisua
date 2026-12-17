@@ -5,13 +5,7 @@ export type UnitId = 'u1' | 'u2' | 'u3' | 'u4' | 'u5' | 'u6' | 'u7';
 
 export type CurriculumBlockId = 'bloque1' | 'bloque2' | 'bloque3' | 'bloque4';
 
-export type UnitTabId =
-  | 'explicacion'
-  | 'tablas'
-  | 'guiado'
-  | 'practica'
-  | 'errores'
-  | 'test';
+export type UnitTabId = 'explicacion' | 'tablas' | 'guiado' | 'practica' | 'errores' | 'test';
 
 export type AppView =
   | { type: 'hub' }
@@ -22,8 +16,8 @@ export type AppView =
   | { type: 'subject'; subjectId: NonLenguaSubjectId; tab: SubjectTabId; topic?: string }
   | { type: 'home' }
   | { type: 'unit'; unitId: UnitId; tab: UnitTabId; anchor?: string }
-  | { type: 'games' }
-  | { type: 'studio'; tab?: StudioTabId }
+  | { type: 'games'; subject?: import('./subjects').SubjectId }
+  | { type: 'studio'; tab?: StudioTabId; id?: string; date?: string }
   | { type: 'summary' }
   | { type: 'review'; subject?: import('./subjects').SubjectId }
   | { type: 'exam' };

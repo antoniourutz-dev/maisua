@@ -1,3 +1,5 @@
+import { fromText } from '../utils/presentations';
+import { Presentation } from 'lucide-react';
 import { useState } from 'react';
 import {
   ArrowLeft,
@@ -19,7 +21,7 @@ export const imageFor = (p: Project) =>
     : metaFor(lessonById.get(p.lessons[0])!.subject).illustration;
 
 export function Projects({ id }: { id?: string }) {
-  const { state, update, go } = useLearning();
+  const { state, update, go, present, library } = useLearning();
   const [filter, setFilter] = useState('all');
   const [term, setTerm] = useState(0);
   const lang = state.language;
@@ -171,6 +173,37 @@ export function Projects({ id }: { id?: string }) {
         <p className="fine no-print">
           {eu ? 'Nabigatzaile honetan gordetzen da.' : 'Se guarda en este navegador.'}
         </p>
+        <div className="tool-line no-print">
+          <button
+            className="secondary"
+            onClick={() => {
+              const deck = fromText(
+                brief.title,
+                lessonById.get(p.lessons[0])!.subject,
+                work.text,
+                'project:' + p.id,
+                eu,
+              );
+              deck.slides[0].notes = brief.task;
+              deck.slides[1].notes = brief.criteria.join('\n');
+              present(deck);
+            }}
+          >
+            <Presentation />
+            {eu ? 'Sortu aurkezpena' : 'Crear presentación'}
+          </button>
+          {library.decks
+            .filter((d) => d.source === 'project:' + p.id)
+            .map((d) => (
+              <button
+                key={d.id}
+                className="link"
+                onClick={() => go({ type: 'studio', tab: 'presentaciones', id: d.id })}
+              >
+                {eu ? 'Ireki' : 'Abrir'} · {d.title}
+              </button>
+            ))}
+        </div>
         <h2>{eu ? 'Autoebaluazioa' : 'Revisa tu trabajo'}</h2>
         {brief.criteria.map((c, i) => (
           <label key={i} className="check">

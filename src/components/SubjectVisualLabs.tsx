@@ -1,3 +1,4 @@
+import { LabMission } from './LabMission';
 import { useState } from 'react';
 import {
   ArrowRight,
@@ -48,6 +49,7 @@ export function SubjectVisualLabs({
 
   return (
     <div className="space-y-6">
+      <LabMission id={subjectId} />
       {subjectId === 'matematicas' && <MathVisualLab />}
       {subjectId === 'euskara' && <EuskaraVisualLab showSpanishHelper={showSpanishHelper} />}
       {subjectId === 'natur-zientziak' && (

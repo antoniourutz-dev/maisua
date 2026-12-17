@@ -1,3 +1,4 @@
+import { gameSet } from '../utils/play';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -146,12 +147,11 @@ export function WordDecoderGame({
   onFinish,
   onBackToHub,
 }: WordDecoderGameProps) {
-  const words = getDecoderWordsForFilter(filter);
+  const draw = () => gameSet(filter, getDecoderWordsForFilter, 8);
+  const [words, redeal] = useState(draw);
   const t = LOCALE_COPY[language];
   const rows =
-    language === 'castellano' || language === 'euskera'
-      ? KEYBOARD_ROWS_ES
-      : KEYBOARD_ROWS_INTL;
+    language === 'castellano' || language === 'euskera' ? KEYBOARD_ROWS_ES : KEYBOARD_ROWS_INTL;
 
   const [index, setIndex] = useState(0);
   const [guessed, setGuessed] = useState<string[]>([]);
@@ -168,6 +168,7 @@ export function WordDecoderGame({
   const [finished, setFinished] = useState(false);
 
   const reportedRef = useRef(false);
+  const [previous, remember] = useState(bestScore);
   const current = words[index] ?? words[0];
 
   const wrongCount = countWrongGuesses(current.word, guessed);
@@ -207,13 +208,13 @@ export function WordDecoderGame({
         }
       }
     },
-    [current.word, finished, guessed, roundEnded, soundEnabled, streak, usedHint, wrongCount]
+    [current.word, finished, guessed, roundEnded, soundEnabled, streak, usedHint, wrongCount],
   );
 
   // Physical keyboard support
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"]') || e.metaKey || e.ctrlKey || e.altKey) return;
       const key = e.key;
       if (/^[a-zA-ZñÑ]$/.test(key)) {
         e.preventDefault();
@@ -249,6 +250,8 @@ export function WordDecoderGame({
   };
 
   const handleRestart = () => {
+    redeal(draw());
+    remember(Math.max(previous, score));
     reportedRef.current = false;
     setIndex(0);
     setGuessed([]);
@@ -262,7 +265,7 @@ export function WordDecoderGame({
   };
 
   if (finished) {
-    const isNewRecord = score > bestScore && score > 0;
+    const isNewRecord = score > previous && score > 0;
     return (
       <section className="bg-white rounded-3xl border border-sky-200 p-6 sm:p-8 space-y-6 relative overflow-hidden animate-pop-in">
         <ConfettiBurst active />
@@ -341,13 +344,10 @@ export function WordDecoderGame({
           <span>{t.kicker}</span>
         </div>
         <div className="flex items-center gap-4 text-xs sm:text-sm font-mono">
-          <span className="text-slate-600 tabular-nums">
-            {t.roundLabel(index + 1, words.length)}
-          </span>
+          <span className="text-slate-600 tabular-nums">{t.roundLabel(index + 1, words.length)}</span>
           <span className="font-bold text-sky-800 tabular-nums">{score} pts</span>
           <span className="inline-flex items-center gap-1 font-bold text-amber-600 tabular-nums">
-            <Flame className="w-3.5 h-3.5" />
-            x{streak >= 4 ? 2 : streak >= 2 ? 1.5 : 1}
+            <Flame className="w-3.5 h-3.5" />x{streak >= 4 ? 2 : streak >= 2 ? 1.5 : 1}
           </span>
         </div>
       </div>
@@ -430,10 +430,7 @@ export function WordDecoderGame({
           </div>
 
           {/* Secret Word Letter Boxes */}
-          <div
-            aria-label="Palabra secreta"
-            className="flex flex-wrap items-center gap-2 pt-1"
-          >
+          <div aria-label="Palabra secreta" className="flex flex-wrap items-center gap-2 pt-1">
             {current.word.split('').map((ch, idx) => {
               const norm = normalizeDecoderChar(ch);
               const isRevealed = !norm || guessed.includes(norm) || failed;
@@ -445,10 +442,10 @@ export function WordDecoderGame({
                     solved
                       ? 'bg-emerald-50 border-emerald-500 text-emerald-900 animate-pop-in'
                       : failed && !guessed.includes(norm)
-                      ? 'bg-rose-50 border-rose-300 text-rose-800'
-                      : isRevealed
-                      ? 'bg-sky-50 border-sky-400 text-sky-950 animate-pop-in'
-                      : 'bg-slate-50 border-slate-300 text-transparent'
+                        ? 'bg-rose-50 border-rose-300 text-rose-800'
+                        : isRevealed
+                          ? 'bg-sky-50 border-sky-400 text-sky-950 animate-pop-in'
+                          : 'bg-slate-50 border-slate-300 text-transparent'
                   }`}
                 >
                   {isRevealed ? ch : '_'}
@@ -512,8 +509,8 @@ export function WordDecoderGame({
                         hit
                           ? 'bg-emerald-600 border-emerald-700 text-white'
                           : alreadyGuessed
-                          ? 'bg-slate-100 border-slate-200 text-slate-400 line-through'
-                          : 'bg-white border-slate-200 hover:border-sky-500 hover:bg-sky-50 text-slate-900 shadow-[0_2px_0_0_#CBD5E1] active:translate-y-0.5 active:shadow-none'
+                            ? 'bg-slate-100 border-slate-200 text-slate-400 line-through'
+                            : 'bg-white border-slate-200 hover:border-sky-500 hover:bg-sky-50 text-slate-900 shadow-[0_2px_0_0_#CBD5E1] active:translate-y-0.5 active:shadow-none'
                       }`}
                     >
                       {letter}

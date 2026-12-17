@@ -12,6 +12,7 @@ import {
   Lightbulb,
   NotebookPen,
   Palette,
+  Presentation,
   Plus,
   Search,
   Star,
@@ -65,7 +66,7 @@ export function PlatformHub({
   search,
   reset,
 }: Props) {
-  const { state, go, today } = useLearning();
+  const { state, go, today, library } = useLearning();
   const [filter, setFilter] = useState('Todas');
   const [slide, setSlide] = useState(() =>
     Math.max(
@@ -287,7 +288,7 @@ export function PlatformHub({
                 </div>
                 <ChevronRight />
               </button>
-              <button onClick={() => go({ type: 'studio', tab: 'calendario' })}>
+              <button onClick={() => go({ type: 'studio', tab: 'calendario', date: next?.date })}>
                 <i>
                   <CalendarDays />
                 </i>
@@ -301,11 +302,22 @@ export function PlatformHub({
               </button>
             </aside>
           </div>
+          {!!library.decks.length && (
+            <button
+              className="resume-deck"
+              onClick={() => go({ type: 'studio', tab: 'presentaciones', id: library.decks[0].id })}
+            >
+              <Presentation />
+              <span>Seguir editando</span>
+              <strong>{library.decks[0].title || 'Sin título'}</strong>
+              <ArrowRight />
+            </button>
+          )}
           {!!agenda.length && (
             <section className="panel">
               <div className="section-title">
                 <h2>Mi agenda</h2>
-                <button className="link" onClick={() => go({ type: 'studio' })}>
+                <button className="link" onClick={() => go({ type: 'studio', tab: 'calendario' })}>
                   Calendario <ArrowRight />
                 </button>
               </div>
@@ -315,13 +327,19 @@ export function PlatformHub({
                   <button
                     key={e.id}
                     className="progress-row"
-                    onClick={() => go(lesson?.view ?? { type: 'review', subject: e.subjectId })}
+                    onClick={() =>
+                      go(
+                        'deckId' in e && e.deckId
+                          ? { type: 'studio', tab: 'presentaciones', id: e.deckId }
+                          : (lesson?.view ?? { type: 'review', subject: e.subjectId }),
+                      )
+                    }
                   >
                     <strong>
                       {dateText(e.date)} · {metaFor(e.subjectId).shortTitle}
                     </strong>
                     <span>{e.title}</span>
-                    <b>{lesson ? 'Abrir tema' : 'Repasar'}</b>
+                    <b>{lesson ? 'Abrir tema' : 'deckId' in e && e.deckId ? 'Ensayar' : 'Repasar'}</b>
                     <ChevronRight />
                   </button>
                 );
@@ -438,6 +456,10 @@ export function PlatformHub({
         <section className="subjects">
           <h2>Herramientas de estudio</h2>
           <div className="cards shortcuts">
+            <button onClick={() => go({ type: 'studio', tab: 'presentaciones' })}>
+              <Presentation />
+              Presentaciones
+            </button>
             <button onClick={() => go({ type: 'notebook' })}>
               <NotebookPen />
               Mi cuaderno

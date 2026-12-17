@@ -7,7 +7,10 @@ import { buildExamAttempt, getSpanishGradeLabel } from '../utils/courseEngine';
 
 interface FinalExamViewProps {
   bestExam: ExamAttempt | null;
-  onCompleteExam: (attempt: ExamAttempt, missedQuestions: { question: QuizQuestion; wrongIndex: number }[]) => void;
+  onCompleteExam: (
+    attempt: ExamAttempt,
+    missedQuestions: { question: QuizQuestion; wrongIndex: number }[],
+  ) => void;
   onOpenReview: () => void;
   onOpenUnit: (unitId: UnitId) => void;
 }
@@ -28,7 +31,15 @@ export function FinalExamView({
   onOpenReview,
   onOpenUnit,
 }: FinalExamViewProps) {
-  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const { answer, state, update } = useLearning();
+  const [answers, setAnswers] = useState<Record<string, number>>(() =>
+    Object.fromEntries(
+      FINAL_EXAM_QUESTIONS.flatMap((q) => {
+        const n = state.examDraft?.[q.id];
+        return typeof n === 'number' && q.options[n] !== undefined ? [[q.id, n]] : [];
+      }),
+    ),
+  );
   const [result, setResult] = useState<ExamAttempt | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -38,15 +49,18 @@ export function FinalExamView({
   const handleSelect = (questionId: string, optIdx: number) => {
     if (result) return;
     setAnswers((prev) => ({ ...prev, [questionId]: optIdx }));
+    update((s) => ({ ...s, examDraft: { ...answers, [questionId]: optIdx } }));
     setValidationError(null);
   };
 
-  const { answer } = useLearning();
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (answeredCount < total) {
+      const first = FINAL_EXAM_QUESTIONS.find((q) => answers[q.id] === undefined);
+      if (first) document.getElementById('question-' + first.id)?.focus();
+
       setValidationError(
-        `Te faltan ${total - answeredCount} preguntas por responder antes de entregar el examen.`
+        `Te faltan ${total - answeredCount} preguntas por responder antes de entregar el examen.`,
       );
       return;
     }
@@ -54,18 +68,20 @@ export function FinalExamView({
     const attempt = buildExamAttempt(FINAL_EXAM_QUESTIONS, answers);
     const missed: { question: QuizQuestion; wrongIndex: number }[] = [];
     for (const q of FINAL_EXAM_QUESTIONS) {
-      answer('lengua/'+q.id,answers[q.id]);
+      answer('lengua/' + q.id, answers[q.id]);
       if (answers[q.id] !== q.correctIndex) {
         missed.push({ question: q, wrongIndex: answers[q.id] });
       }
     }
 
+    update((s) => ({ ...s, examDraft: {} }));
     setResult(attempt);
     onCompleteExam(attempt, missed);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleRestart = () => {
+    update((s) => ({ ...s, examDraft: {} }));
     setAnswers({});
     setResult(null);
     setValidationError(null);
@@ -75,17 +91,17 @@ export function FinalExamView({
   const descriptor = result ? getSpanishGradeLabel(result.gradeOver10) : null;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+    <div className="course-space">
       <header className="space-y-2 border-b border-violet-100 pb-6">
         <p className="text-sm font-semibold text-violet-700">
-          Evaluación global · Currículo 1º ESO Euskadi · {total} preguntas (4 por unidad)
+          Simulacro · 1.º ESO · Euskadi · {total} preguntas (4 por unidad)
         </p>
         <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
-          Examen final de Lengua Castellana y Literatura 1º ESO
+          Lengua Castellana y Literatura
         </h1>
         <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-3xl">
-          Prueba de práctica sobre 10. Al entregarlo recibirás tu nota, el desglose por las 7
-          unidades del currículo de Euskadi y la corrección explicada de cada pregunta.
+          Prueba de práctica sobre 10. Al entregarlo recibirás tu nota, el desglose por las 7 unidades
+          del currículo de Euskadi y la corrección explicada de cada pregunta.
         </p>
         {bestExam && !result && (
           <p className="text-sm text-slate-500 pt-1 tabular-nums">
@@ -95,6 +111,46 @@ export function FinalExamView({
         )}
       </header>
 
+      <div className="sheet exam-nav">
+        <div className="section-title">
+          <strong>
+            {result ? 'Corrección por pregunta' : 'Respuestas guardadas en este navegador'}
+          </strong>
+          {!result && answeredCount > 0 && (
+            <button
+              className="link"
+              onClick={() => {
+                if (confirm('¿Borrar las respuestas de este intento?')) handleRestart();
+              }}
+            >
+              Borrar borrador
+            </button>
+          )}
+        </div>
+        <div>
+          {FINAL_EXAM_QUESTIONS.map((q, i) => {
+            const value = answers[q.id];
+            const status = result
+              ? value === q.correctIndex
+                ? 'Correcta'
+                : 'Revisar'
+              : value === undefined
+                ? 'Pendiente'
+                : 'Respondida';
+            return (
+              <button
+                key={q.id}
+                data-status={status}
+                aria-label={'Pregunta ' + (i + 1) + ' · ' + status}
+                onClick={() => document.getElementById('question-' + q.id)?.focus()}
+              >
+                {i + 1}
+                {result && (status === 'Revisar' ? ' ×' : ' ✓')}
+              </button>
+            );
+          })}
+        </div>
+      </div>
       {/* Graded Result Summary */}
       {result && descriptor && (
         <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6">
@@ -111,10 +167,10 @@ export function FinalExamView({
                     descriptor.tone === 'emerald'
                       ? 'text-emerald-700'
                       : descriptor.tone === 'blue'
-                      ? 'text-blue-700'
-                      : descriptor.tone === 'amber'
-                      ? 'text-amber-700'
-                      : 'text-rose-700'
+                        ? 'text-blue-700'
+                        : descriptor.tone === 'amber'
+                          ? 'text-amber-700'
+                          : 'text-rose-700'
                   }`}
                 >
                   {descriptor.label}
@@ -204,12 +260,16 @@ export function FinalExamView({
             <article
               key={q.id}
               data-testid="exam-question"
+              tabIndex={-1}
+              id={'question-' + q.id}
               aria-labelledby={`exam-q-${q.id}`}
               className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4"
             >
               <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-500">
                 <span className="font-semibold text-blue-700">{UNIT_SHORT[q.unitId]}</span>
-                <span className="font-mono tabular-nums">Pregunta {idx + 1} / {total}</span>
+                <span className="font-mono tabular-nums">
+                  Pregunta {idx + 1} / {total}
+                </span>
               </div>
 
               <h3
@@ -219,6 +279,7 @@ export function FinalExamView({
                 {idx + 1}. {q.prompt}
               </h3>
 
+              {q.context && <p>{q.context}</p>}
               <div role="group" aria-labelledby={`exam-q-${q.id}`} className="space-y-2 pt-1">
                 {q.options.map((opt, optIdx) => {
                   const selected = picked === optIdx;
@@ -242,6 +303,7 @@ export function FinalExamView({
                     <button
                       key={opt}
                       type="button"
+                      aria-pressed={selected}
                       disabled={isGraded}
                       onClick={() => handleSelect(q.id, optIdx)}
                       className={`w-full text-left px-4 py-3 rounded-xl border text-base transition-colors flex items-center justify-between gap-3 ${style}`}
@@ -266,7 +328,9 @@ export function FinalExamView({
                       : 'bg-rose-50 border-rose-200 text-rose-950'
                   }`}
                 >
-                  <strong>{isRight ? 'Correcta (+0,5 pts):' : 'Incorrecta (guardada en Repaso):'}</strong>{' '}
+                  <strong>
+                    {isRight ? 'Correcta (+0,5 pts):' : 'Incorrecta (guardada en Repaso):'}
+                  </strong>{' '}
                   {q.explanation}
                 </div>
               )}
@@ -283,7 +347,8 @@ export function FinalExamView({
             )}
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="text-sm text-slate-600">
-                Revisa tus respuestas antes de entregar. Recibirás tu nota sobre 10 y todas las explicaciones al instante.
+                Revisa tus respuestas antes de entregar. Recibirás tu nota sobre 10 y todas las
+                explicaciones al instante.
               </p>
               <button
                 type="submit"

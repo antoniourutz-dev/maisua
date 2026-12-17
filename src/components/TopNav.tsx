@@ -7,7 +7,7 @@ import {
   NotebookPen,
   Search,
   Star,
-  CalendarDays,
+  PencilRuler,
 } from 'lucide-react';
 import type { AppView } from '../types/course';
 import { useLearning } from './Learning';
@@ -29,7 +29,7 @@ export function TopNav({
     ['catalog', 'Materias', BookOpen],
     ['projects', 'Proyectos', Compass],
     ['review', 'Repaso', Layers],
-    ['studio', 'Mi taller', CalendarDays],
+    ['studio', 'Mi taller', PencilRuler],
     ['games', 'Juegos', Gamepad2],
   ] as const;
   const active = ['subject', 'home', 'unit', 'summary', 'exam'].includes(view.type)
