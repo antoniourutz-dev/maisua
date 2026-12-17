@@ -1,0 +1,458 @@
+export interface LessonVisualMeta {
+  topicId: string;
+  image: string;
+  imageAlt: string;
+  figureTitle: string;
+  observationPrompt: string;
+  visualPoints: string[];
+}
+
+const IMG = {
+  cell: '/src/assets/images/lesson_cell_anatomy_1797501710203.jpg',
+  earth: '/src/assets/images/lesson_earth_coordinates_1797501710529.jpg',
+  prehistory: '/src/assets/images/lesson_prehistory_euskadi_1797501711867.jpg',
+  colorStudio: '/src/assets/images/lesson_color_wheel_studio_1797501711240.jpg',
+  circuit: '/src/assets/images/lesson_electric_circuit_ohm_1797501712548.jpg',
+  basqueMusic: '/src/assets/images/lesson_basque_instruments_1797501713699.jpg',
+  mathBalance: '/src/assets/images/lesson_math_balance_pythagoras_1797502600970.jpg',
+  matterLab: '/src/assets/images/lesson_states_matter_lab_1797502603000.jpg',
+  rockCycle: '/src/assets/images/lesson_rock_cycle_ecosystems_1797502600885.jpg',
+  ancientEn: '/src/assets/images/lesson_ancient_world_euskadi_1797502604830.jpg',
+  musicScore: '/src/assets/images/lesson_music_sound_score_1797502605561.jpg',
+  math: '/src/assets/images/math_geometry_art_1797491712160.jpg',
+  science: '/src/assets/images/science_lab_art_1797491712962.jpg',
+  euskara: '/src/assets/images/euskadi_languages_art_1797490318040.jpg',
+  natur: '/src/assets/images/natur_zientziak_art_1797491711975.jpg',
+  english: '/src/assets/images/english_world_art_1797491714597.jpg',
+  francais: '/src/assets/images/french_paris_art_1797491712253.jpg',
+  geo: '/src/assets/images/geografia_historia_art_1797494204875.jpg',
+  valores: '/src/assets/images/valores_eticos_art_1797494204717.jpg',
+  ef: '/src/assets/images/educacion_fisica_art_1797494209013.jpg',
+  plastica: '/src/assets/images/plastica_visual_art_1797494208654.jpg',
+  musica: '/src/assets/images/musica_art_1797494207785.jpg',
+  tecnologia: '/src/assets/images/tecnologia_digital_art_1797494211249.jpg',
+  communication: '/src/assets/images/communication_media_art_1797490319559.jpg',
+  literature: '/src/assets/images/literature_magic_art_1797490320684.jpg',
+} as const;
+
+export const LESSON_VISUALS_BY_TOPIC_ID: Record<string, LessonVisualMeta> = {
+  // MATEMÁTICAS (Castellano)
+  'mat-t1': {
+    topicId: 'mat-t1',
+    image: IMG.math,
+    imageAlt: 'Instrumentos de matemáticas, números y geometría sobre mesa de estudio',
+    figureTitle: 'Recta entera, regla de signos y jerarquía PEMDAS',
+    observationPrompt: 'Observa en el esquema cómo el cero divide negativos y positivos y cómo PEMDAS marca el orden obligatorio.',
+    visualPoints: ['Hacia la izquierda los números son menores (−8 < −2)', 'Signos iguales → positivo · distintos → negativo', 'Paréntesis → Potencias → × / : → + / −'],
+  },
+  'mat-t2': {
+    topicId: 'mat-t2',
+    image: IMG.mathBalance,
+    imageAlt: 'Balanza algebraica de madera, triángulo geométrico y círculo dividido en fracciones de cuartos',
+    figureTitle: 'Fracción, decimal y porcentaje: tres caras del mismo número',
+    observationPrompt: 'Compara la barra dividida en 4 partes con el círculo y verás que 3/4, 0,75 y 75 % ocupan exactamente la misma superficie.',
+    visualPoints: ['3/4 = 3 ÷ 4 = 0,75 = 75 %', 'Multiplicar en cruz comprueba equivalencia', 'Descuento del 20 % = pagar el 80 % (× 0,80)'],
+  },
+  'mat-t3': {
+    topicId: 'mat-t3',
+    image: IMG.mathBalance,
+    imageAlt: 'Balanza matemática de madera equilibrando bloques geométricos de colores',
+    figureTitle: 'La ecuación como una balanza siempre en equilibrio',
+    observationPrompt: 'Imagina cada ecuación como dos platillos equilibrados: lo que quitas o divides en un lado debes hacerlo igual en el otro.',
+    visualPoints: ['Incógnita x = peso desconocido', 'Quitar +3 en ambos lados mantiene la igualdad', 'Dividir entre 2 despeja x = 4 exacto'],
+  },
+  'mat-t4': {
+    topicId: 'mat-t4',
+    image: IMG.colorStudio,
+    imageAlt: 'Compás, escuadra y figuras geométricas planas sobre papel de dibujo',
+    figureTitle: 'Teorema de Pitágoras (a² + b² = c²) y áreas planas',
+    observationPrompt: 'Fíjate en los cuadrados construidos sobre los catetos 3 y 4: sus áreas (9 + 16 = 25) llenan exactamente el cuadrado de la hipotenusa 5.',
+    visualPoints: ['La hipotenusa siempre está frente al ángulo de 90°', 'Perímetro = contorno (cm) · Área = interior (cm²)', 'Triángulo = mitad del rectángulo: (b · h) / 2'],
+  },
+  'mat-t5': {
+    topicId: 'mat-t5',
+    image: IMG.math,
+    imageAlt: 'Ejes cartesianos, estadística y gráficos de probabilidad',
+    figureTitle: 'Ejes cartesianos (x, y), media estadística y Regla de Laplace',
+    observationPrompt: 'Recuerda siempre el orden de un ascensor al leer coordenadas: primero caminas en horizontal (eje X) y luego subes o bajas (eje Y).',
+    visualPoints: ['Eje X = abscisas (horizontal) · Eje Y = ordenadas (vertical)', 'Media = suma total ÷ número de datos', 'Probabilidad = casos favorables ÷ casos posibles'],
+  },
+
+  // SCIENCE CLIL (100% English)
+  'sci-t1': {
+    topicId: 'sci-t1',
+    image: IMG.science,
+    imageAlt: 'School science laboratory bench with graduated cylinder, flasks, and measuring tools',
+    figureTitle: 'The 5-Step Scientific Method & Fair-Test Variables',
+    observationPrompt: 'Follow the cycle from Observation to Conclusion and spot how only ONE independent variable changes in a fair test.',
+    visualPoints: ['Independent = what you change', 'Dependent = what you measure', 'Controlled = kept identical for fairness'],
+  },
+  'sci-t2': {
+    topicId: 'sci-t2',
+    image: IMG.matterLab,
+    imageAlt: 'Three laboratory glass beakers showing ice, liquid water, rising steam, and a density cylinder with floating cork and sunken cube',
+    figureTitle: 'Particle Arrangement & Density Buoyancy (d = m / V)',
+    observationPrompt: 'Compare particle spacing in Solid, Liquid, and Gas, and notice why the cork floats while the metal cube sinks in the graduated cylinder.',
+    visualPoints: ['Solid: tightly packed · Gas: fast & spread out', 'Water density reference = 1.0 g/cm³', 'd < 1 floats (cork/wood) · d > 1 sinks (iron)'],
+  },
+  'sci-t3': {
+    topicId: 'sci-t3',
+    image: IMG.circuit,
+    imageAlt: 'Physics laboratory apparatus demonstrating energy transfer and forces',
+    figureTitle: 'Net Force Vectors & Three Modes of Heat Transfer',
+    observationPrompt: 'Notice how opposite forces subtract while same-direction forces add up, and compare conduction, convection, and radiation.',
+    visualPoints: ['Mass (kg) stays constant · Weight (N) depends on gravity', 'Speed formula: v = d / t (m/s)', 'Radiation travels even through empty space'],
+  },
+  'sci-t4': {
+    topicId: 'sci-t4',
+    image: IMG.earth,
+    imageAlt: 'Tilted 23.5-degree Earth globe with glowing Equator and sunlight rays',
+    figureTitle: 'Earth’s 23.5° Axial Tilt & Opposite Hemisphere Seasons',
+    observationPrompt: 'Look closely at how sunlight strikes the tilted Northern Hemisphere directly in June (summer in Euskadi) while tilting away in December.',
+    visualPoints: ['Rotation (24 h) causes day and night', 'Revolution (365.25 d) + 23.5° tilt cause seasons', 'Seasons are NOT caused by distance to the Sun'],
+  },
+
+  // EUSKARA ETA LITERATURA (100% Euskera)
+  'eus-t1': {
+    topicId: 'eus-t1',
+    image: IMG.euskara,
+    imageAlt: 'Euskal kultura, hizkuntza eta gramatika irudia',
+    figureTitle: 'Euskal aditz-sistemak: NOR, NOR-NORK eta ergatiboaren (-K) gezia',
+    observationPrompt: 'Begiratu eskeman nola subjektuak -K marka hartzen duen aditzak ekintza beste norbaitengana zuzentzen duenean (NOR-NORK).',
+    visualPoints: ['NOR (izan): ni naiz · zu zara (ez dago -K markarik)', 'NOR-NORK (ukan): nik dut · lagunak du (-K nahitaezkoa)', 'NOR-NORI-NORK: nork nori zer eman dio'],
+  },
+  'eus-t2': {
+    topicId: 'eus-t2',
+    image: IMG.euskara,
+    imageAlt: 'Euskararen deklinabide kasuen eta esaldien ilustrazioa',
+    figureTitle: 'Deklinabidearen gurpila: kasu gramatikalak eta leku-denborazkoak',
+    observationPrompt: 'Ikusi nola hitz berari (mendi / etxe) atzizki ezberdinak lotuta esaldiaren zentzu osoa aldatzen den.',
+    visualPoints: ['NON (-n): etxean · NONDIK (-tik): etxetik · NORA (-ra): etxera', 'NOREKIN (-ekin): lagunarekin · NOREN (-en): amaren', 'Mugagabea zenbatzaileekin: hiru menditan'],
+  },
+  'eus-t3': {
+    topicId: 'eus-t3',
+    image: IMG.communication,
+    imageAlt: 'Testu-motak, komunikazioa eta idazketa egitura ilustrazioa',
+    figureTitle: 'Testu-egitura eta antolatzaile logikoak (Sarrera → Garapena → Ondorioa)',
+    observationPrompt: 'Erreparatu hiru atalen orekari eta antolatzaileek paragrafo batetik bestera egiten duten zubiari.',
+    visualPoints: ['Sarrera: gaia aurkeztu (hasteko, lehenik)', 'Garapena: argudioak eta adibideak (gainera, hala ere)', 'Ondorioa: laburpena (azkenik, beraz)'],
+  },
+  'eus-t4': {
+    topicId: 'eus-t4',
+    image: IMG.basqueMusic,
+    imageAlt: 'Euskal kultura tradizionala, bertsolaritza eta musika tresnak',
+    figureTitle: 'Bertsolaritzaren neurria (Zortziko Txikia 7/6) eta errima-eskema',
+    observationPrompt: 'Kontatu silabak lerroz lerro eskeman: lerro bakoitiek 7 silaba dituzte eta bikoitiek 6 silaba errimarekin.',
+    visualPoints: ['Doinua + Neurria + Errima = bertsoaren hiru zutabeak', 'Potoa saihestu: ez errepikatu hitz bera erriman', 'Euskal mitologia: Mari, Basajaun, Lamiak, Olentzero'],
+  },
+
+  // NATUR ZIENTZIAK (100% Euskera)
+  'nat-t1': {
+    topicId: 'nat-t1',
+    image: IMG.cell,
+    imageAlt: 'Animalia-zelula eukariotoa (ezkerrean) eta landare-zelula eukariotoa (eskuinean) alderatuta',
+    figureTitle: 'Animalia-zelula vs. Landare-zelula: 3 egitura bereizgarriak',
+    observationPrompt: 'Begiratu eskuineko landare-zelula berdeari: horma zurruna, kloroplasto berdeak eta erdiko bakuolo handia bereizten dira argi.',
+    visualPoints: ['Nukleoa: DNA gordetzen duen kontrol-zentroa', 'Mitokondrioak: zelularen energia-zentralak', 'Landarean bakarrik: zelula-pareta, kloroplastoak, bakuolo handia'],
+  },
+  'nat-t2': {
+    topicId: 'nat-t2',
+    image: IMG.natur,
+    imageAlt: 'Biodibertsitatea eta izaki bizidunen sei erreinuak naturan',
+    figureTitle: 'Izaki bizidunen 6 Erreinuen zuhaitz taxonomikoa',
+    observationPrompt: 'Jarraitu zuhaitzaren adarrak oinarritik gora: lehen banaketa zelula prokariotoen (Bakterioak/Arkeoak) eta eukariotoen artekoa da.',
+    visualPoints: ['Prokariotoak (nukleorik ez): Bakterioak eta Arkeoak', 'Eukarioto autotrofoak: Landareak (eta alga protistak)', 'Eukarioto heterotrofoak: Onddoak eta Animaliak'],
+  },
+  'nat-t3': {
+    topicId: 'nat-t3',
+    image: IMG.rockCycle,
+    imageAlt: 'Euskadiko kosta eta flysch geruzen ebaketa geologikoa: fosilak, arroka metamorfikoak eta magma-ganbera',
+    figureTitle: 'Harrien Zikloa: Magmatikoak, Sedimentarioak eta Metamorfikoak',
+    observationPrompt: 'Begiratu lurreko geruzei: goian fosilak dituzten arroka sedimentarioak, erdian geruza tolestu metamorfikoak eta behean magma beroa.',
+    visualPoints: ['Magma hoztean → Harri magmatikoak (granitoa, basaltoa)', 'Higadura + pilaketa → Harri sedimentarioak (kareharria, fosilak)', 'Presioa + beroa (urtu gabe) → Harri metamorfikoak (arbela, marmola)'],
+  },
+  'nat-t4': {
+    topicId: 'nat-t4',
+    image: IMG.rockCycle,
+    imageAlt: 'Euskadiko mendi-baso atlantikoa, ibaia eta flysch kostaldeko ekosistema',
+    figureTitle: 'Piramide trofikoa eta Euskadiko ekosistemak (Urdaibai, Gorbeia, Irati)',
+    observationPrompt: 'Ikusi piramidearen oinarria zabalena dela: ekoizleek (landareek) eguzki-energia sartzen dute kate osoa elikatzeko.',
+    visualPoints: ['Ekoizleak (haritzak, pagoak, algak) → fotosintesia', 'Kontsumitzaileak (oreina, azeria, arranoa)', 'Deskonposatzaileak (onddoak, bakterioak) → zikloa ixten dute'],
+  },
+
+  // ENGLISH (100% English)
+  'eng-t1': {
+    topicId: 'eng-t1',
+    image: IMG.english,
+    imageAlt: 'English language learning illustration with clock, notebook, and world landmarks',
+    figureTitle: 'Present Simple (Routine Timeline) vs. Present Continuous (Right Now)',
+    observationPrompt: 'Compare the repeating dots on the habit line (Present Simple) against the single glowing spotlight happening right now (Continuous).',
+    visualPoints: ['Routine / Facts → Present Simple (add -s in he/she/it)', 'Happening NOW → am / is / are + verb-ing', 'DOES takes the -s: "Does she play?" (never plays)'],
+  },
+  'eng-t2': {
+    topicId: 'eng-t2',
+    image: IMG.ancientEn,
+    imageAlt: 'Historical watercolor illustration of a Greek temple colonnade and Roman aqueduct in a sunlit valley',
+    figureTitle: 'Past Simple Finished Timeline & The DID Auxiliary Gate',
+    observationPrompt: 'Notice how DID acts like a past-time gate: once DID or DIDN’T enters the sentence, the main verb returns to its base form.',
+    visualPoints: ['Affirmative: verb-ed or 2nd column (went, saw, bought)', 'Negative & Question: didn’t / Did + BASE verb', 'BE is independent: was / were (never did)'],
+  },
+  'eng-t3': {
+    topicId: 'eng-t3',
+    image: IMG.english,
+    imageAlt: 'Visual comparison objects and everyday English vocabulary items',
+    figureTitle: 'Comparison Stairs (Short vs. Long Adjectives) & Countable Baskets',
+    observationPrompt: 'Check the staircase on the left (short = -er/-est, long = more/most) and the food basket split on the right.',
+    visualPoints: ['1 syllable: taller than / the tallest', '2+ syllables: more expensive / the most expensive', 'How many + countable plural · How much + uncountable'],
+  },
+  'eng-t4': {
+    topicId: 'eng-t4',
+    image: IMG.english,
+    imageAlt: 'Global communication, travel plans, and English signs illustration',
+    figureTitle: 'Future Choices (Going to vs. Will) & Modal Verb Scale',
+    observationPrompt: 'See how modals climb from Ability (can) to Advice (should) to Strict Rule (must / mustn’t) — always followed by a bare verb.',
+    visualPoints: ['Decided plan → be going to + verb', 'Instant decision / promise → will + verb', 'Modals NEVER take "to" or third-person "-s"'],
+  },
+
+  // FRANÇAIS (100% French)
+  'fra-t1': {
+    topicId: 'fra-t1',
+    image: IMG.francais,
+    imageAlt: 'Illustration éducative de la culture française, salutations et Paris',
+    figureTitle: 'Registres (Tu / Vous), présentation en 5 étapes et dizaines 0–60',
+    observationPrompt: 'Observe la différence entre le dialogue amical (Tu / Salut) et le dialogue poli avec un adulte (Vous / Bonjour Madame).',
+    visualPoints: ['Âge avec AVOIR : J’ai douze ans (jamais « je suis »)', 'Élision devant voyelle/h : j’habite à Bilbao', '21 = vingt et un · 22 = vingt-deux'],
+  },
+  'fra-t2': {
+    topicId: 'fra-t2',
+    image: IMG.francais,
+    imageAlt: 'Tableau visuel de conjugaison française des verbes en -ER',
+    figureTitle: 'Roue des verbes en -ER et sandwich de la négation (NE ... PAS)',
+    observationPrompt: 'Repère les 4 terminaisons muettes (-e, -es, -e, -ent) sur la roue et vois comment NE...PAS encadre le verbe conjugué.',
+    visualPoints: ['ÊTRE : suis, es, est, sommes, êtes, sont', 'AVOIR : ai, as, a, avons, avez, ont', 'Négation : Je ne parle pas / Je n’aime pas'],
+  },
+  'fra-t3': {
+    topicId: 'fra-t3',
+    image: IMG.francais,
+    imageAlt: 'Illustration scolaire du collège, de la famille et de l’horloge en français',
+    figureTitle: 'L’horloge parlante en français & tableau Mon / Ma / Mes',
+    observationPrompt: 'Regarde les quatre quarts de l’horloge (pile, et quart, et demie, moins le quart) pour dire n’importe quelle heure sans hésiter.',
+    visualPoints: ['12h00 = midi · 00h00 = minuit', 'Devant voyelle féminine : mon amie, ton école', 'Articles pluriels obligatoires : les / des'],
+  },
+  'fra-t4': {
+    topicId: 'fra-t4',
+    image: IMG.francais,
+    imageAlt: 'Plan de ville francophone avec loisirs, cinéma et parc',
+    figureTitle: 'Pont des articles contractés : ALLER (au/aux) et FAIRE (du/des)',
+    observationPrompt: 'Suis les flèches de fusion : dès que « à » rencontre « le », ils fusionnent immédiatement en AU (et « de + le » devient DU).',
+    visualPoints: ['à + le = au (au cinéma) · à + les = aux', 'de + le = du (du vélo) · de + la = de la natation', 'Formes clés : nous allons · vous faites · ils vont/font'],
+  },
+
+  // GEOGRAFÍA E HISTORIA (Castellano)
+  'gh-t1': {
+    topicId: 'gh-t1',
+    image: IMG.earth,
+    imageAlt: 'Globo terráqueo inclinado 23,5 grados mostrando el Ecuador, paralelos y meridianos',
+    figureTitle: 'Red geográfica (Latitud / Longitud) y regla de escalas cartográficas',
+    observationPrompt: 'Observa en el globo el Ecuador dorado horizontal (latitud N/S) cruzándose con los meridianos verticales (longitud E/O).',
+    visualPoints: ['Paralelos = horizontales → Latitud (0°–90° N/S)', 'Meridianos = polo a polo → Longitud (0°–180° E/O)', 'Escala 1:100.000 → quita 5 ceros: 1 cm = 1 km'],
+  },
+  'gh-t2': {
+    topicId: 'gh-t2',
+    image: IMG.rockCycle,
+    imageAlt: 'Relieve y costa de Euskadi con montañas verdes, río cantábrico y acantilados del flysch',
+    figureTitle: 'Corte Norte→Sur de Euskadi: 3 climas y 2 vertientes hidrográficas',
+    observationPrompt: 'Fíjate cómo los Montes Vascos frenan las nubes del Cantábrico: lluvia abundante al norte (oceánico) y verano seco al sur (Rioja Alavesa).',
+    visualPoints: ['Norte (Bizkaia/Gipuzkoa): oceánico >1.000 mm · ríos cortos', 'Centro (Llanada Alavesa): transición, inviernos fríos', 'Sur (Rioja Alavesa): mediterráneo interior · cuenca del Ebro'],
+  },
+  'gh-t3': {
+    topicId: 'gh-t3',
+    image: IMG.prehistory,
+    imageAlt: 'Pintura rupestre de caballos inspirada en la cueva de Ekain y dolmen neolítico en montes vascos',
+    figureTitle: 'Línea visual de la Prehistoria y patrimonio de Euskadi (Ekain · Sorginetxe)',
+    observationPrompt: 'Compara ambas mitades de la lámina: el arte rupestre paleolítico en cuevas (cazadores nómadas) frente al dolmen megalítico sedentario.',
+    visualPoints: ['Paleolítico: piedra tallada, fuego, nómadas (Ekain, Santimamiñe)', 'Neolítico: agricultura, ganadería, sedentarios, cerámica', 'Edad de los Metales: cobre/bronce/hierro + dólmenes (Sorginetxe)'],
+  },
+  'gh-t4': {
+    topicId: 'gh-t4',
+    image: IMG.geo,
+    imageAlt: 'Civilizaciones de la Edad Antigua, templos clásicos y mapas históricos',
+    figureTitle: 'Mapa conceptual de la Edad Antigua: Ríos, Polis y Roma en Euskadi',
+    observationPrompt: 'Observa la secuencia temporal a. C. → d. C. y los cuatro grandes focos culturales del Mediterráneo hasta Oiasso e Iruña-Veleia.',
+    visualPoints: ['Mesopotamia (Tigris-Éufrates) y Egipto (Nilo): primeras escrituras', 'Grecia: polis, democracia ateniense, teatro y filosofía', 'Roma en Euskadi: puerto de Oiasso (Irun) y ciudad de Iruña-Veleia'],
+  },
+
+  // VALORES CÍVICOS Y ÉTICOS (Castellano)
+  've-t1': {
+    topicId: 've-t1',
+    image: IMG.valores,
+    imageAlt: 'Ilustración sobre empatía, diálogo, emociones y convivencia respetuosa',
+    figureTitle: 'Termómetro de estilos de comunicación: Pasivo ↔ Asertivo ↔ Agresivo',
+    observationPrompt: 'Sitúa la asertividad en el punto de equilibrio exacto: defiendes tus derechos con calma sin pisar a nadie.',
+    visualPoints: ['Autonomía moral: decidir lo justo sin ceder a presiones', 'Mensaje "Yo": hecho + emoción + petición respetuosa', 'Las emociones informan; tú eliges cómo responder'],
+  },
+  've-t2': {
+    topicId: 've-t2',
+    image: IMG.valores,
+    imageAlt: 'Convivencia democrática, igualdad de derechos y participación escolar',
+    figureTitle: 'Escalera de la discriminación y pilares de los Derechos Humanos (1948)',
+    observationPrompt: 'Observa cómo cortar el primer peldaño (el estereotipo) impide que aparezcan el prejuicio y la discriminación injusta.',
+    visualPoints: ['Estereotipo (idea fija) → Prejuicio (juicio) → Discriminación (acto)', 'Derechos Humanos: universales, inalienables e indivisibles', 'Todo derecho conlleva corresponsabilidad y respeto'],
+  },
+  've-t3': {
+    topicId: 've-t3',
+    image: IMG.communication,
+    imageAlt: 'Ciudadanía digital segura, verificación de bulos y convivencia online',
+    figureTitle: 'Escudo STOP de 4 pasos ante el ciberacoso y filtro anti-bulos',
+    observationPrompt: 'Sigue los 4 escudos en orden: nunca respondas con insultos ni reenvíes; guarda pruebas, bloquea y avisa a un adulto.',
+    visualPoints: ['Huella digital: lo que publicas permanece en red', 'Pedir consentimiento antes de subir fotos de otros', 'Contrastar autor, fecha y dos fuentes serias antes de compartir'],
+  },
+  've-t4': {
+    topicId: 've-t4',
+    image: IMG.natur,
+    imageAlt: 'Sostenibilidad ambiental, naturaleza cuidada y economía circular',
+    figureTitle: 'Bucle de la Economía Circular (3R) y guía de 5 contenedores',
+    observationPrompt: 'Fíjate en la flecha principal del bucle: Reducir y Reutilizar están por encima de Reciclar porque evitan crear el residuo.',
+    visualPoints: ['1. Reducir → 2. Reutilizar/Reparar → 3. Reciclar', 'Amarillo (envases) · Azul (papel) · Verde (vidrio) · Marrón (orgánico)', 'Garbigune (punto limpio): pilas, móviles viejos, aceite usado'],
+  },
+
+  // EDUCACIÓN FÍSICA (Castellano)
+  'ef-t1': {
+    topicId: 'ef-t1',
+    image: IMG.ef,
+    imageAlt: 'Deporte saludable, calentamiento y actividad física juvenil',
+    figureTitle: 'Zona Cardíaca Saludable (12 años: FCmáx = 208 ppm) y 3 fases de calentamiento',
+    observationPrompt: 'Mira la banda verde del medidor cardíaco: entre 125 y 166 ppm entrenas resistencia aeróbica de forma segura y eficaz.',
+    visualPoints: ['Calentamiento: movilidad → trote progresivo → estiramientos dinámicos', 'Pulso: dedos índice y corazón (15 s × 4 = ppm)', '4 CFB: Resistencia, Fuerza, Velocidad y Flexibilidad'],
+  },
+  'ef-t2': {
+    topicId: 'ef-t2',
+    image: IMG.ef,
+    imageAlt: 'Higiene postural, hidratación deportiva y primeros auxilios',
+    figureTitle: 'Secuencia PAS (112) y regla postural de la mochila escolar',
+    observationPrompt: 'Memoriza las tres etapas PAS en orden estricto y observa el peso máximo recomendado para proteger tu columna.',
+    visualPoints: ['P (Proteger el lugar) → A (Avisar al 112) → S (Socorrer sin mover)', 'Mochila con 2 asas ajustadas y peso ≤ 10–15 % de tu peso', 'Beber agua antes, durante y después sin esperar a tener sed'],
+  },
+  'ef-t3': {
+    topicId: 'ef-t3',
+    image: IMG.ef,
+    imageAlt: 'Deportes de equipo, juego limpio y cultura deportiva en Euskadi',
+    figureTitle: 'Matriz de los 4 Dominios Motrices y Cultura Vasca (Jolasa vs. Jokoa)',
+    observationPrompt: 'Cruza las columnas "Con compañeros" y "Con rivales" para clasificar al instante cualquier deporte o Herri Kirolak.',
+    visualPoints: ['Jolasa = juego lúdico recreativo · Jokoa = competición con tanteo', 'Cooperación-oposición: baloncesto, sokatira, pelota parejas', 'Fair play: respeto a reglas, árbitro, equipo y rival'],
+  },
+  'ef-t4': {
+    topicId: 'ef-t4',
+    image: IMG.ef,
+    imageAlt: 'Orientación en la naturaleza con brújula, mapa y expresión corporal',
+    figureTitle: 'Curvas de nivel (pendiente fuerte vs. llano) y código de colores de orientación',
+    observationPrompt: 'Compara el perfil de montaña con sus curvas de nivel vistas desde arriba: líneas pegadas = subida muy empinada.',
+    visualPoints: ['Regla 1: orientar siempre el norte del mapa con la brújula', 'Blanco = bosque rápido · Verde oscuro = maleza difícil', 'Expresión corporal: Cuerpo + Espacio + Tiempo + Intensidad'],
+  },
+
+  // PLÁSTICA, VISUAL Y AUDIOVISUAL (Castellano)
+  'pl-t1': {
+    topicId: 'pl-t1',
+    image: IMG.plastica,
+    imageAlt: 'Materiales de arte plástico, bocetos, líneas y texturas creativas',
+    figureTitle: 'Dirección expresiva de la línea y volumen mediante luz y sombra',
+    observationPrompt: 'Observa cómo la inclinación de unas simples líneas cambia inmediatamente la sensación de calma (horizontal) a velocidad (diagonal).',
+    visualPoints: ['Horizontal = calma · Vertical = fuerza · Diagonal = acción', 'Textura táctil (relieve físico) vs. visual (plana)', 'Frottage: frotar lápiz sobre papel apoyado en relieve'],
+  },
+  'pl-t2': {
+    topicId: 'pl-t2',
+    image: IMG.colorStudio,
+    imageAlt: 'Círculo cromático de 12 colores, pinceladas CMY y herramientas de estudio gráfico',
+    figureTitle: 'Círculo Cromático CMY (pigmento) vs. RGB (luz) y complementarios',
+    observationPrompt: 'Traza una línea recta por el centro del círculo cromático: los dos colores que quedan frente a frente son complementarios de contraste máximo.',
+    visualPoints: ['Pigmento CMY (sustractivo): Cian + Magenta + Amarillo → Negro', 'Luz RGB (aditivo): Rojo + Verde + Azul → Luz Blanca', 'Cálidos (sol/cercanía) vs. Fríos (calma/profundidad)'],
+  },
+  'pl-t3': {
+    topicId: 'pl-t3',
+    image: IMG.colorStudio,
+    imageAlt: 'Compás de dibujo técnico, escuadra y cartabón sobre lámina geométrica',
+    figureTitle: 'Trazados fundamentales con compás: Mediatriz, Bisectriz y Escuadra/Cartabón',
+    observationPrompt: 'Sigue los dos arcos simétricos de igual radio: en la mediatriz cortan el segmento justo al 50 % formando 90° exactos.',
+    visualPoints: ['Escuadra: 90°–45°–45° · Cartabón: 90°–60°–30°', 'Mediatriz divide un segmento · Bisectriz divide un ángulo', 'Hexágono regular: el lado mide igual que el radio'],
+  },
+  'pl-t4': {
+    topicId: 'pl-t4',
+    image: IMG.plastica,
+    imageAlt: 'Lenguaje visual, encuadres cinematográficos y diseño de cómic',
+    figureTitle: 'Escala de planos de cine (PG → PD) y ángulos Picado / Contrapicado',
+    observationPrompt: 'Fíjate en las líneas de corte sobre la silueta humana para distinguir al instante Plano General, Americano, Medio, Primer Plano y Detalle.',
+    visualPoints: ['PG sitúa · PA (rodillas) / PM (cintura) narran · PP (rostro) emociona', 'Picado (desde arriba) empequeñece · Contrapicado engrandece', 'Cómic: viñeta, bocadillo, cartela, onomatopeya y líneas cinéticas'],
+  },
+
+  // MÚSICA (Castellano)
+  'mu-t1': {
+    topicId: 'mu-t1',
+    image: IMG.musicScore,
+    imageAlt: 'Guitarra acústica, ondas sonoras de colores, metrónomo de madera y cuaderno de partituras',
+    figureTitle: 'Anatomía de una onda sonora (Altura Hz / Intensidad dB) y semáforo auditivo',
+    observationPrompt: 'Compara las dos ondas del esquema: ondas más juntas significan sonido más agudo (Hz); ondas más altas significan mayor volumen (dB).',
+    visualPoints: ['4 cualidades: Altura (Hz), Duración, Intensidad (dB) y Timbre', 'Por encima de 85 dB prolongados hay daño auditivo', 'Regla 60/60 con auriculares: máx. 60 % volumen / 60 min'],
+  },
+  'mu-t2': {
+    topicId: 'mu-t2',
+    image: IMG.musicScore,
+    imageAlt: 'Cuaderno abierto con pentagrama en clave de Sol, metrónomo de madera y guitarra acústica',
+    figureTitle: 'Pentagrama en Clave de Sol y Árbol Proporcional de Figuras (4 → 2 → 1 → ½)',
+    observationPrompt: 'Cuenta las 5 líneas siempre de abajo arriba y observa cómo cada escalón del árbol divide la duración exactamente a la mitad.',
+    visualPoints: ['Redonda (4) = 2 Blancas (2) = 4 Negras (1) = 8 Corcheas (½)', 'Puntillo suma la mitad: blanca con puntillo = 3 pulsos', 'Compás 3/4 = 3 pulsos de negra en cada compás'],
+  },
+  'mu-t3': {
+    topicId: 'mu-t3',
+    image: IMG.basqueMusic,
+    imageAlt: 'Instrumentos tradicionales de Euskadi: txalaparta con makilak, txistu, danbolina, trikitixa y pandero',
+    figureTitle: 'Instrumentos tradicionales de Euskadi y familias de la orquesta',
+    observationPrompt: 'Identifica en la ilustración las 5 piezas vascas: txalaparta (tablones), txistu + danbolina (flauta y tamboril), trikitixa y pandero.',
+    visualPoints: ['Txistu (viento madera, 1 mano) + Danbolina (percusión)', 'Txalaparta: idiófono de madera tocado a dúo con makilak', 'Trikitixa (acordeón diatónico) + Pandero en las romerías'],
+  },
+  'mu-t4': {
+    topicId: 'mu-t4',
+    image: IMG.musica,
+    imageAlt: 'Canto coral, partituras y géneros musicales variados',
+    figureTitle: 'Escalera de las 6 voces humanas y las 3 texturas musicales',
+    observationPrompt: 'Visualiza las texturas como líneas de color: 1 hilo solo (Monodia), varios hilos entrelazados (Polifonía) o 1 hilo grueso sobre bloques (Melodía acompañada).',
+    visualPoints: ['Femeninas: Soprano → Mezzosoprano → Contralto', 'Masculinas: Tenor → Barítono → Bajo · Infantiles: Voces blancas', 'Formas musicales: binaria A-B, ternaria A-B-A, estrofa-estribillo'],
+  },
+
+  // TECNOLOGÍA Y DIGITALIZACIÓN (Castellano)
+  'te-t1': {
+    topicId: 'te-t1',
+    image: IMG.tecnologia,
+    imageAlt: 'Taller tecnológico, estructuras trianguladas y diseño de prototipos',
+    figureTitle: 'Los 5 esfuerzos estructurales y por qué el triángulo es indeformable',
+    observationPrompt: 'Compara el cuadrado (se deforma al empujar de lado) con el cuadrado triangulado (la barra diagonal bloquea cualquier movimiento).',
+    visualPoints: ['Tracción (estira) · Compresión (aplasta) · Flexión (dobla)', 'Torsión (retuerce) · Cortadura (corta/cizalla)', 'Buena estructura = Resistente + Rígida + Estable'],
+  },
+  'te-t2': {
+    topicId: 'te-t2',
+    image: IMG.circuit,
+    imageAlt: 'Dos circuitos eléctricos educativos en serie y en paralelo con pila, interruptor y bombillas encendidas',
+    figureTitle: 'Circuito Serie vs. Paralelo y Triángulo Mágico de la Ley de Ohm',
+    observationPrompt: 'Observa las dos maquetas: a la izquierda un solo camino (serie); a la derecha tres ramas independientes que lucen al máximo (paralelo).',
+    visualPoints: ['Ley de Ohm: V = I · R · I = V / R · R = V / I', 'Unidades SI: Voltio (V), Amperio (A), Ohmio (Ω)', 'Paralelo: si se funde 1 bombilla, las demás siguen luciendo'],
+  },
+  'te-t3': {
+    topicId: 'te-t3',
+    image: IMG.tecnologia,
+    imageAlt: 'Programación por bloques, robótica educativa y pensamiento computacional',
+    figureTitle: 'Diagrama de flujo y bloques clave de programación (Bucle, Si, Variable)',
+    observationPrompt: 'Relaciona cada figura geométrica del diagrama (óvalo, rectángulo, rombo) con su equivalente directo en bloques de Scratch.',
+    visualPoints: ['4 pilares: Descomposición, Patrones, Abstracción, Algoritmo', 'Rombo = Condicional (SI... ENTONCES... SI NO)', 'Polígono regular de n lados: girar 360° ÷ n en un bucle'],
+  },
+  'te-t4': {
+    topicId: 'te-t4',
+    image: IMG.tecnologia,
+    imageAlt: 'Componentes internos de ordenador, hardware, software y seguridad digital',
+    figureTitle: 'Arquitectura del ordenador (CPU ↔ RAM ↔ SSD) y licencias Creative Commons',
+    observationPrompt: 'Sigue el flujo de datos desde los periféricos de entrada hacia la CPU y distingue la RAM temporal del almacenamiento permanente SSD.',
+    visualPoints: ['CPU (cerebro) · RAM (mesa rápida volátil) · SSD (archivo permanente)', 'Seguridad: contraseña 12+ caracteres + 2FA + alerta phishing', 'Creative Commons: BY (citar autor) · NC (no comercial) · SA (igual)'],
+  },
+};
+
+export function getLessonVisualMeta(topicId: string): LessonVisualMeta | undefined {
+  return LESSON_VISUALS_BY_TOPIC_ID[topicId];
+}
