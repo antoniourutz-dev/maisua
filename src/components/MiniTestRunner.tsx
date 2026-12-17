@@ -1,3 +1,4 @@
+import { useLearning } from './Learning';
 import { useState } from 'react';
 import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import type { QuizQuestion, UnitId } from '../types/course';
@@ -27,8 +28,10 @@ export function MiniTestRunner({
 
   const current = questions[currentIdx];
 
+  const { answer } = useLearning();
   const handleSelect = (optIdx: number) => {
     if (selectedOption !== null) return;
+    answer('lengua/' + current.id, optIdx);
     setSelectedOption(optIdx);
     if (optIdx === current.correctIndex) {
       setScore((s) => s + 1);

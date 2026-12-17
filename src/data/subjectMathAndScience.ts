@@ -12,11 +12,11 @@ export const MATEMATICAS_CONTENT: SubjectCourseContent = {
       summary:
         'Los números enteros (ℤ) incluyen los positivos (+1, +2...), el cero y los negativos (-1, -2...). En 1º de ESO dominamos su orden, la regla de signos, el m.c.m., el M.C.D. y la jerarquía PEMDAS.',
       keyPoints: [
-        'Valor absoluto |a|: es la distancia al cero, siempre positivo (|-7| = 7). En los negativos, cuanto más lejos del cero, MÁS pequeño es (-8 < -3).',
-        'Suma y resta de enteros: mismo signo → se suman valores y se deja ese signo (-4 - 5 = -9). Distinto signo → se restan y manda el signo del mayor en valor absoluto (-7 + 3 = -4).',
+        'Valor absoluto |a|: es la distancia al cero, siempre no negativo (|0| = 0 y |−7| = 7). En los negativos, cuanto más lejos del cero, MÁS pequeño es (-8 < -3).',
+        'Para restar, suma el opuesto del segundo número. En una suma con el mismo signo → se suman valores y se deja ese signo (-4 - 5 = -9). Distinto signo → se restan y manda el signo del mayor en valor absoluto (-7 + 3 = -4).',
         'Multiplicación y división (Regla de signos): signos iguales dan + (+·+ = +, -·- = +); signos distintos dan - (+·- = -, -·+ = -).',
         'Jerarquía de operaciones: 1º Paréntesis/corchetes → 2º Potencias y raíces → 3º Multiplicaciones y divisiones (de izquierda a derecha) → 4º Sumas y restas.',
-        'Divisibilidad: M.C.D. (comunes al menor exponente, sirve para repartir en trozos iguales máximos) y m.c.m. (comunes y no comunes al mayor exponente, sirve para cuando coinciden dos horarios).',
+        'Divisibilidad: M.C.D. (comunes al menor exponente, sirve para formar el mayor número de grupos iguales) y m.c.m. (comunes y no comunes al mayor exponente, sirve para cuando coinciden dos horarios).',
       ],
       examples: [
         {

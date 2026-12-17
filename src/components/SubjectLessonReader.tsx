@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { LessonTools, useLearning } from './Learning';
+import { useEffect } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,6 +19,7 @@ import type {
   SubjectLanguage,
   SubjectTopic,
 } from '../types/subjects';
+import { lessonById } from '../utils/learning';
 import { getLessonEnrichment } from '../data/subjectLessonsIndex';
 import { getImmersionStrings } from '../utils/i18nImmersion';
 import { LessonVisualShowcase } from './LessonVisualShowcase';
@@ -25,6 +27,7 @@ import { LessonInteractiveSimulator } from './LessonInteractiveSimulator';
 import { ExamTrapVisualCard, WorkedExampleFlowGraphic } from './TeachingStepGraphics';
 
 interface SubjectLessonReaderProps {
+  initialTopic?: string;
   topics: SubjectTopic[];
   language: SubjectLanguage;
   accent: SubjectAccent;
@@ -111,6 +114,7 @@ const ACCENT_CLASSES: Record<
 };
 
 export function SubjectLessonReader({
+  initialTopic,
   topics,
   language,
   accent,
@@ -118,8 +122,12 @@ export function SubjectLessonReader({
   onGoToMindMap,
   onGoToPractice,
 }: SubjectLessonReaderProps) {
-  const [selectedIdx, setSelectedIdx] = useState(0);
-  const [quickAnswers, setQuickAnswers] = useState<Record<string, number>>({});
+  useEffect(()=>{
+    if(initialTopic) document.getElementById('lesson-tools')?.scrollIntoView();
+  },[initialTopic]);
+  const { answer, state, go } = useLearning();
+  const selectedIdx = Math.max(0, topics.findIndex(t => t.id === initialTopic));
+  const quickAnswers = Object.fromEntries(topics.map(t => [t.id, state.results['check/' + t.id]?.picked]));
   const t = getImmersionStrings(language);
   const palette = ACCENT_CLASSES[accent];
 
@@ -132,13 +140,13 @@ export function SubjectLessonReader({
     enrichment !== undefined && pickedOption === enrichment.quickCheck.correctIndex;
 
   const switchLesson = (nextIdx: number) => {
-    setSelectedIdx(nextIdx);
-    window.scrollTo({ top: 180, behavior: 'smooth' });
+    const next = lessonById.get(topics[nextIdx]?.id);
+    if (next && nextIdx !== selectedIdx) go(next.view);
   };
 
   return (
     <div className="space-y-6">
-      {/* Lesson Selector Strip */}
+      <LessonTools id={topic.id} />
       <nav
         aria-label={t.lessonSelectAria}
         className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 space-y-2.5"
@@ -537,7 +545,7 @@ export function SubjectLessonReader({
                     key={optIdx}
                     type="button"
                     onClick={() =>
-                      setQuickAnswers((prev) => ({ ...prev, [topic.id]: optIdx }))
+                      answer('check/' + topic.id, optIdx)
                     }
                     className={`text-left rounded-xl border-2 p-3.5 text-sm sm:text-base font-semibold transition-colors min-h-[50px] ${btnCls}`}
                   >

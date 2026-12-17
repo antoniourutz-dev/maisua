@@ -106,7 +106,7 @@ const UNIVERSAL_GAMES: GameCatalogItem[] = [
     unitLabel: 'Cohete de vocabulario · 13 materias',
     description:
       'Descubre términos clave de cada asignatura letra a letra antes de quedarte sin energía en el cohete. Teclado táctil o físico, pistas y 4 idiomas.',
-    howToPlay: '39 términos oficiales · Escudo 6 celdas · Comodín letra',
+    howToPlay: '39 términos · Escudo 6 celdas · Comodín letra',
     maxPoints: 650,
     accentText: 'text-cyan-700',
     accentBorder: 'hover:border-cyan-400',
@@ -118,7 +118,7 @@ const UNIVERSAL_GAMES: GameCatalogItem[] = [
     scope: 'all-subjects',
     unitLabel: 'Las 13 asignaturas · Inmersión real',
     description:
-      'Responde preguntas oficiales de la materia que elijas o en Modo Mixto Global. Las materias en euskera, inglés o francés se juegan 100% en su idioma.',
+      'Responde preguntas de práctica de la materia que elijas o en Modo Mixto Global. Las materias en euskera, inglés o francés se juegan 100% en su idioma.',
     howToPlay: '8-13 rondas · 3 vidas · Rachas x3 · Comodín 50/50',
     maxPoints: 500,
     accentText: 'text-violet-700',
@@ -132,7 +132,7 @@ const UNIVERSAL_GAMES: GameCatalogItem[] = [
     unitLabel: '17 mazos · Cartas 3D giratorias',
     description:
       'Tablero 3D de 12 cartas giratorias para emparejar fórmulas, verbos en euskera, ciencias, música, arte, tecnología, inglés y francés.',
-    howToPlay: '17 mazos oficiales · Giro 3D · Pista al acertar',
+    howToPlay: '17 mazos · Giro 3D · Pista al acertar',
     maxPoints: 300,
     accentText: 'text-rose-700',
     accentBorder: 'hover:border-rose-400',
@@ -675,7 +675,7 @@ export function GamesArena({ highScores, onFinishGame }: GamesArenaProps) {
                 : game.id === 'constructor-expres'
                 ? `${currentSequenceCount} retos de orden · Fichas táctiles · Combos x4`
                 : game.id === 'descifra-concepto'
-                ? `${currentDecoderCount} términos oficiales · Escudo 6 celdas · Comodín letra`
+                ? `${currentDecoderCount} términos · Escudo 6 celdas · Comodín letra`
                 : game.id === 'trivial-global'
                 ? `${currentTrivialCount} rondas · 3 vidas · Comodín 50/50`
                 : game.id === 'parejas-relampago'

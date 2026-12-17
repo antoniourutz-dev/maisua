@@ -96,7 +96,8 @@ test('toggleDateSticker adds, toggles off, caps at 3 per day, and clearDateStick
   map = clearDateStickers(map, '2026-12-20');
   assert.equal(map['2026-12-20'], undefined);
 
-  // Starter studio state seeds colorful initial stickers
-  const initial = createInitialStudioState(new Date(2026, 11, 17));
-  assert.ok(Object.keys(initial.dateStickers).length >= 5);
+  const initial = createInitialStudioState();
+  assert.deepEqual(initial.dateStickers, {});
+  assert.deepEqual(initial.exams, []);
+  assert.deepEqual(initial.tasks, []);
 });

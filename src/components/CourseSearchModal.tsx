@@ -75,7 +75,7 @@ export function CourseSearchModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Buscador del curso de Lengua 1º ESO"
+      aria-label="Buscar en Maisua"
       className="fixed inset-0 z-50 flex items-start justify-center p-4 sm:p-6 pt-12 sm:pt-16 bg-slate-950/55 backdrop-blur-xs"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -96,7 +96,7 @@ export function CourseSearchModal({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Busca en cualquier asignatura: ecuaciones, zelula, density, past simple, être, hiato..."
-              className="flex-1 bg-transparent text-base sm:text-lg text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent text-base sm:text-lg text-slate-900 placeholder:text-slate-400 focus:outline-none"
             />
             {query && (
               <button

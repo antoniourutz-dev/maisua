@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { LessonTools } from './Learning';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -68,6 +69,7 @@ import { MiniTestRunner } from './MiniTestRunner';
 import { VisualModeDiagrams } from './VisualModeDiagrams';
 
 interface UnitWorkspaceProps {
+  anchor?: string;
   unitId: UnitId;
   activeTab: UnitTabId;
   progress: CourseProgress;
@@ -258,6 +260,7 @@ const TABS: { id: UnitTabId; label: string; shortLabel: string }[] = [
 const UNIT_ORDER: UnitId[] = ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7'];
 
 export function UnitWorkspace({
+  anchor,
   unitId,
   activeTab,
   progress,
@@ -272,8 +275,11 @@ export function UnitWorkspace({
   onAnswerWrong,
   onFinishMiniTest,
 }: UnitWorkspaceProps) {
-  const [studyMode, setStudyMode] = useState<'visual' | 'completo'>('visual');
+  const [studyMode, setStudyMode] = useState<'visual' | 'completo'>(anchor ? 'completo' : 'visual');
   const [failedHeroImg, setFailedHeroImg] = useState<Record<string, boolean>>({});
+  useEffect(()=>{
+    if(anchor) document.getElementById(anchor)?.scrollIntoView();
+  },[anchor]);
   const data = UNIT_DATA[unitId];
   const accent = UNIT_ACCENT[unitId];
   const unitProg = progress.units[unitId];
@@ -441,7 +447,7 @@ export function UnitWorkspace({
         </div>
       </section>
 
-      {/* Active Tab Body */}
+      <LessonTools id={unitId} />
       <div role="tabpanel">
         {activeTab === 'explicacion' && (
           <div className="space-y-6">
@@ -493,7 +499,7 @@ export function UnitWorkspace({
             ) : (
               data.theory.map((block) => (
                 <article
-                  key={block.id}
+                  key={block.id} id={block.id}
                   className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5"
                 >
                   <div className="space-y-2">
@@ -576,7 +582,7 @@ export function UnitWorkspace({
 
             {data.traps.map((trap, idx) => (
               <article
-                key={trap.id}
+                key={trap.id} id={trap.id}
                 className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 space-y-4"
               >
                 <div className="flex items-start gap-3">

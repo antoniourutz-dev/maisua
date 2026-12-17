@@ -33,12 +33,8 @@ import type {
 } from '../types/subjects';
 import { ALL_SUBJECTS_CATALOG } from '../data/subjectsCatalog';
 import { CURRICULUM_COVERAGE_BY_SUBJECT } from '../data/curriculumCoverage';
-import { MATEMATICAS_CONTENT, SCIENCE_CONTENT } from '../data/subjectMathAndScience';
-import { EUSKARA_CONTENT, NATUR_ZIENTZIAK_CONTENT } from '../data/subjectEuskaraAndNatur';
-import { ENGLISH_CONTENT, FRANCAIS_CONTENT } from '../data/subjectEnglishAndFrench';
-import { GEOGRAFIA_HISTORIA_CONTENT, VALORES_ETICOS_CONTENT } from '../data/subjectGeografiaAndValores';
-import { EDUCACION_FISICA_CONTENT, PLASTICA_CONTENT } from '../data/subjectEfAndPlastica';
-import { MUSICA_CONTENT, TECNOLOGIA_CONTENT } from '../data/subjectMusicaAndTecnologia';
+import { EXTRA_SUBJECT_SOURCES } from '../data/courses';
+import { useLearning } from './Learning';
 import { SUBJECT_VISUAL_BUNDLES } from '../data/subjectVisualExtras';
 import { calculateSubjectStars } from '../utils/subjectsEngine';
 import { calculateExamGrade } from '../utils/courseEngine';
@@ -52,6 +48,7 @@ import { LessonSvgDiagram } from './LessonSvgDiagrams';
 import { FlashcardMasteryRing, PracticeTrailSvg } from './TeachingStepGraphics';
 
 interface SubjectWorkspaceProps {
+  topic?: string;
   subjectId: NonLenguaSubjectId;
   activeTab: SubjectTabId;
   record: SubjectProgressRecord;
@@ -64,21 +61,6 @@ interface SubjectWorkspaceProps {
   onFinishQuiz: (subjectId: NonLenguaSubjectId, gradeOver10: number, correctCount: number) => void;
   onFinishQuickChallenge: (subjectId: NonLenguaSubjectId, score: number) => void;
 }
-
-const CONTENT_BY_SUBJECT: Record<NonLenguaSubjectId, SubjectCourseContent> = {
-  matematicas: MATEMATICAS_CONTENT,
-  euskara: EUSKARA_CONTENT,
-  'natur-zientziak': NATUR_ZIENTZIAK_CONTENT,
-  science: SCIENCE_CONTENT,
-  english: ENGLISH_CONTENT,
-  francais: FRANCAIS_CONTENT,
-  'geografia-historia': GEOGRAFIA_HISTORIA_CONTENT,
-  'valores-eticos': VALORES_ETICOS_CONTENT,
-  'educacion-fisica': EDUCACION_FISICA_CONTENT,
-  plastica: PLASTICA_CONTENT,
-  musica: MUSICA_CONTENT,
-  tecnologia: TECNOLOGIA_CONTENT,
-};
 
 const ACCENT_STYLES: Record<
   SubjectAccent,
@@ -167,6 +149,7 @@ const TAB_ORDER: SubjectTabId[] = [
 ];
 
 export function SubjectWorkspace({
+  topic,
   subjectId,
   activeTab,
   record,
@@ -185,7 +168,7 @@ export function SubjectWorkspace({
   const [imgFailed, setImgFailed] = useState(false);
 
   const meta = ALL_SUBJECTS_CATALOG.find((s) => s.id === subjectId)!;
-  const content = CONTENT_BY_SUBJECT[subjectId];
+  const content = EXTRA_SUBJECT_SOURCES.find(c => c.id === subjectId)!;
   const visualBundle = SUBJECT_VISUAL_BUNDLES[subjectId];
   const coverage = CURRICULUM_COVERAGE_BY_SUBJECT[subjectId];
   const style = ACCENT_STYLES[meta.accent];
@@ -357,7 +340,7 @@ export function SubjectWorkspace({
                   </li>
                 ))}
               </ul>
-              <p className="text-xs font-medium text-emerald-900">{coverage.verifiedNote}</p>
+              <p className="text-xs font-medium text-emerald-900">{coverage.scopeNote}</p>
             </div>
           )}
 
@@ -421,7 +404,8 @@ export function SubjectWorkspace({
 
         {activeTab === 'teoria' && (
           <SubjectLessonReader
-            key={subjectId}
+            key={topic ?? subjectId}
+            initialTopic={topic}
             topics={content.topics}
             language={content.language}
             accent={meta.accent}
@@ -738,8 +722,10 @@ function GuidedPracticeRunner({
     .filter((i) => i >= 0);
   const helperTopicId = topicIds[idx % Math.max(1, topicIds.length)];
 
+  const { answer } = useLearning();
   const handleSelect = (optIdx: number) => {
     if (selected !== null) return;
+    answer(subjectId + '/practice/' + q.id, optIdx);
     setSelected(optIdx);
     if (optIdx === q.correctIndex) {
       onComplete(subjectId, q.id);
@@ -1016,7 +1002,9 @@ function SubjectChallengeAndQuiz({
   const gradeOver10 = calculateExamGrade(correctQuizCount, quizQuestions.length);
   const localizedGrade = getLocalizedEuskadiGrade(language, gradeOver10);
 
+  const { answer } = useLearning();
   const handleSubmitQuiz = () => {
+    for (const q of quizQuestions) answer(subjectId + '/quiz/' + q.id, answers[q.id]);
     setSubmitted(true);
     onFinishQuiz(subjectId, gradeOver10, correctQuizCount);
   };

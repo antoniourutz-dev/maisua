@@ -15,13 +15,17 @@ export type UnitTabId =
 
 export type AppView =
   | { type: 'hub' }
-  | { type: 'subject'; subjectId: NonLenguaSubjectId; tab: SubjectTabId }
+  | { type: 'catalog' }
+  | { type: 'projects'; id?: string }
+  | { type: 'notebook' }
+  | { type: 'achievements' }
+  | { type: 'subject'; subjectId: NonLenguaSubjectId; tab: SubjectTabId; topic?: string }
   | { type: 'home' }
-  | { type: 'unit'; unitId: UnitId; tab: UnitTabId }
+  | { type: 'unit'; unitId: UnitId; tab: UnitTabId; anchor?: string }
   | { type: 'games' }
   | { type: 'studio'; tab?: StudioTabId }
   | { type: 'summary' }
-  | { type: 'review' }
+  | { type: 'review'; subject?: import('./subjects').SubjectId }
   | { type: 'exam' };
 
 export interface TheoryBlock {

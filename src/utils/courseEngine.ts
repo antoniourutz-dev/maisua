@@ -96,12 +96,12 @@ export function loadProgress(): CourseProgress {
   }
 }
 
-export function saveProgress(progress: CourseProgress): void {
-  if (typeof window === 'undefined') return;
+export function saveProgress(progress: CourseProgress): boolean {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    return true;
   } catch {
-    // Ignore storage quota issues safely
+    return false;
   }
 }
 
