@@ -8,7 +8,7 @@ Maisua reúne lecciones, laboratorios, herramientas de estudio, juegos, práctic
 2. En **Materias**, elige una materia o busca un concepto con Ctrl K o ⌘ K. En la lección puedes tomar apuntes, guardar el tema, convertir una nota de hasta 220 caracteres en tarjeta y programar un repaso de 15 minutos. La tarea del inicio vuelve a la lección.
 3. En **Proyectos**, elige trimestre e idioma. Entrega aquí significa escribir una propuesta y autoevaluarla con tres criterios. Puedes consultar un ejemplo, imprimir o descargar el trabajo. No se envía al centro.
 4. En **Repaso**, comprueba tus respuestas en sesiones de 5, 10 o 15 preguntas. Las respuestas incorrectas vuelven a la cola. Los aciertos programan revisiones a 1, 3, 7, 14 y 30 días. Repetir antes de la fecha prevista no adelanta el intervalo.
-5. En **Mi taller** organiza exámenes, tareas, tarjetas, mapas, pizarras y presentaciones. El reloj sigue contando al cambiar de pantalla. La agenda propone hasta tres sesiones en días distintos antes del examen, según el tiempo disponible.
+5. En **Mi taller** organiza exámenes, tareas, tarjetas, mapas, pizarras y diseños. El reloj sigue contando al cambiar de pantalla. La agenda propone hasta tres sesiones en días distintos antes del examen, según el tiempo disponible.
 6. En **Juegos** filtra por materia y elige práctica libre o desafío en Trivial y Verdadero o falso. Las preguntas falladas pasan a Repaso. El sonido empieza desactivado.
 7. En **Mi cuaderno → Mi informe** revisa una materia o el conjunto del curso. Las visitas, las preguntas practicadas y el último intento por pregunta se cuentan por separado. El PDF se genera desde el diálogo de impresión.
 
@@ -16,11 +16,14 @@ Maisua reúne lecciones, laboratorios, herramientas de estudio, juegos, práctic
 
 Una secuencia sugerida para una clase es abrir el laboratorio de Tecnología, predecir la intensidad antes de cambiar la resistencia y comprobar la respuesta en el circuito. El alumno puede guardar una tarjeta, dibujar el montaje en la pizarra y crear una presentación con los resultados.
 
-- Inicia una presentación desde una lección, proyecto, esquema o dibujo. En **Mi taller → Presentaciones** también puedes elegir una portada en blanco, una exposición oral, una investigación o una historia ilustrada.
-- **Editar** permite cambiar el tema, la composición y el contenido. Hay controles para duplicar, ordenar, dividir texto largo, deshacer y rehacer. **Insertar** añade una copia de otros materiales. Los cambios posteriores en el original no se propagan a esa copia.
-- **Revisar** señala diapositivas incompletas, densas o con imágenes sin descripción. El alumno debe comprobar las fuentes y contrastar el contenido con su profesor. Puede programar el ensayo en la agenda.
-- **Ensayar** muestra el tiempo, las notas y el siguiente título. **Presentar** oculta las notas. Usa las flechas, los botones o un gesto horizontal para avanzar. Escape cierra la vista.
-- **PowerPoint** descarga un fichero editable con las notas del ponente. **Imprimir** permite guardar las diapositivas sin notas como PDF. El formato **.maisua** conserva la presentación y sus notas para editarla en otro navegador. Al abrirlo se crea una copia independiente. No importa archivos PPTX.
+- En **Mi taller → Diseños** elige la materia y empieza en blanco o desde una de las 13 plantillas. Puedes crear presentaciones 16:9, carteles A4, publicaciones cuadradas, historias verticales e infografías. Desde **Página** puedes cambiar el formato del documento completo. Revisa la colocación tras cambiar las proporciones.
+- Toca un elemento para moverlo. Las esquinas conservan la proporción. Los lados modifican el encuadre. Toca dos veces para escribir o pulsa **Editar** para trabajar con medidas exactas. Usa dos dedos para ampliar el lienzo. En móviles, desliza las barras de herramientas para acceder a las demás opciones.
+- **Capas** permite ordenar, ocultar y bloquear objetos. Activa **Selección múltiple** para agruparlos o alinear varios a la vez. En ordenador también puedes usar Mayús y clic, Ctrl o ⌘ junto con G para agrupar, D para duplicar y Z para deshacer. El historial de edición abarca los 50 últimos cambios de la sesión.
+- **Elementos** incluye formas y gráficos con datos editables. Cada fila del gráfico lleva una etiqueta y una cantidad separadas por punto y coma. **Imágenes** contiene ilustraciones de las materias y admite imágenes PNG, JPEG o WebP de hasta 12 MB. **Dibujo** permite editar cada trazo.
+- En **Mis cosas** puedes añadir material de tus apuntes, proyectos, esquemas, tarjetas, pizarras y otros diseños. Se añade una copia independiente. Abre un esquema y pulsa **Crear presentación** para convertirlo en un diagrama y páginas de detalle. En la pizarra, **Editar como diseño** conserva como fondo el papel y los trazos hasta el último uso de la goma. Los trazos posteriores se pueden mover por separado.
+- **Notas** señala páginas vacías, texto denso y fotos sin descripción. Desde allí también puedes programar un ensayo. **Ensayar** muestra el tiempo, las notas y el siguiente título. **Presentar** oculta las notas. Usa las flechas, los botones o un gesto horizontal para avanzar. Escape cierra la vista.
+- **Descargar** ofrece una imagen PNG o JPG de la página actual, un PDF de todas las páginas sin notas y una presentación PowerPoint con notas. El PDF conserva el aspecto como imagen. El PowerPoint permite editar el texto y las formas básicas. Las fotos, los trazos, los gráficos y las formas complejas se insertan como objetos de imagen independientes. Las transiciones solo se reproducen dentro de Maisua.
+- La **copia .maisua** conserva las capas y las notas para continuar en otro navegador. En **Diseños → Abrir archivo .maisua** se crea una copia independiente. Se admiten también las presentaciones .maisua anteriores. El editor no importa archivos PPTX.
 - Para la tutoría, pide una idea central, una evidencia concreta y una fuente identificable. Tras la exposición, conviene anotar una pregunta del público y una mejora para el siguiente ensayo.
 
 ## Auditoría y alcance educativo
@@ -58,7 +61,7 @@ La distribución en tres trimestres es orientativa. Cada tema enlaza con al meno
 
 ## Datos y límites técnicos
 
-El progreso, el borrador del simulacro de Lengua, las notas, la agenda, las tarjetas y los esquemas se guardan en localStorage. Las presentaciones, el borrador de pizarra y sus copias nuevas usan IndexedDB. El reloj usa sessionStorage. Las pizarras antiguas se mantienen en el almacenamiento original y se abren como fondo sobre el que se puede dibujar. Las nuevas conservan los trazos. Los datos se limitan al navegador, perfil y origen actuales. En un equipo compartido usa perfiles separados. Evita información personal en los textos. Eliminar los datos del sitio o cambiar de dispositivo puede hacer inaccesible el trabajo. Descarga los apuntes, los proyectos y las presentaciones antes de borrarlos. No se envían imágenes ni documentos a un servicio de conversión. El archivo de texto no es una copia restaurable de la agenda ni de las pizarras.
+El progreso, el borrador del simulacro de Lengua, las notas, la agenda, las tarjetas y los esquemas se guardan en localStorage. Los diseños, el borrador de pizarra y sus copias nuevas usan IndexedDB. El reloj usa sessionStorage. Las pizarras antiguas se mantienen en el almacenamiento original y se abren como fondo sobre el que se puede dibujar. Las nuevas conservan los trazos. Los datos se limitan al navegador, perfil y origen actuales. En un equipo compartido usa perfiles separados. Evita información personal en los textos. Eliminar los datos del sitio o cambiar de dispositivo puede hacer inaccesible el trabajo. Descarga los apuntes, los proyectos y los diseños antes de borrarlos. No se envían imágenes ni documentos a un servicio de conversión. El archivo de texto no es una copia restaurable de la agenda ni de las pizarras.
 
 La aplicación carece de cuentas, sincronización entre dispositivos, envío de tareas y evaluación docente centralizada. El reinicio de progreso pide confirmación y conserva cuaderno, proyectos y taller. Si el almacenamiento falla, se muestra un aviso. Las fuentes y las ilustraciones se sirven localmente.
 
@@ -75,6 +78,8 @@ npm run build
 npm run preview
 ```
 
+Para las pruebas de interfaz ejecuta `npx playwright install chromium` y `npm run test:ui`. Para probar los tres motores instala también Firefox y WebKit con Playwright y usa `MAISUA_TEST_ALL=1 npm run test:ui`. La suite comprueba seis tamaños de ventana entre 320 × 568 y 3840 × 2160, edición con ratón, uso táctil, cambio de orientación y reapertura de una copia local.
+
 Sirve `dist/` en la raíz del dominio. Hay recursos con rutas absolutas desde la raíz. El proceso de compilación comprime los JPEG en la salida y conserva los originales. Las pantallas grandes se cargan bajo demanda.
 
 - `src/data/courses.ts` reúne las fuentes de las materias y unidades.
@@ -85,6 +90,8 @@ Sirve `dist/` en la raíz del dominio. Hay recursos con rutas absolutas desde la
 
 - `src/data/labMissions.ts` contiene las predicciones y explicaciones para los laboratorios.
 - `src/utils/workshop.test.ts` comprueba la agenda, los retos, la selección de juegos y las copias portátiles.
-- `src/utils/presentations.ts` define las diapositivas y el formato portátil. La generación de PPTX se carga bajo demanda desde `src/utils/exportDeck.ts`.
+- `src/utils/presentations.ts` mantiene la compatibilidad con el formato portátil anterior. `src/design/model.ts` y `src/design/templates.ts` definen el documento, sus capas y las plantillas.
+- `src/design/Artwork.tsx` comparte el dibujo SVG entre el lienzo, las miniaturas, la presentación y la exportación. Las bibliotecas de PDF y PowerPoint se cargan al descargar.
+- `src/design/design.test.ts` comprueba geometría, conversión, validación de archivos y conservación del trabajo escolar.
 
 Como prueba de aceptación, recorre los pasos iniciales a 390 y 1380 píxeles. Recarga después de crear una nota, una tarea, un proyecto y una sesión de repaso. Comprueba que se recuperan los datos, que la búsqueda abre el tema exacto y que el botón Atrás vuelve a la lección anterior.

@@ -1,3 +1,5 @@
+import { formats, readArt, uid, type Art, type Format } from '../design/model';
+export { uid } from '../design/model';
 import { ALL_SUBJECTS_CATALOG } from '../data/subjectsCatalog';
 import type { SubjectId } from '../types/subjects';
 import type { CustomMindMap } from '../types/studio';
@@ -18,6 +20,7 @@ export const layouts = {
 };
 export type Layout = keyof typeof layouts;
 export interface Slide {
+  art?: Art;
   id: string;
   layout: Layout;
   title: string;
@@ -27,6 +30,9 @@ export interface Slide {
   alt?: string;
 }
 export interface Deck {
+  format?: Format;
+  favorite?: boolean;
+  transition?: 'none' | 'fade' | 'slide' | 'rise';
   id: string;
   title: string;
   subject: SubjectId;
@@ -35,8 +41,6 @@ export interface Deck {
   updated: number;
   source?: string;
 }
-export const uid = () =>
-  globalThis.crypto?.randomUUID?.() ?? Date.now() + '-' + Math.random().toString(36).slice(2);
 export function slide(layout: Layout = 'text', title = '', body = '', notes = ''): Slide {
   return { id: uid(), layout, title, body, notes };
 }
@@ -185,13 +189,25 @@ export function fontScale(s: Slide) {
 // A portable copy contains only this presentation. Imported copies always get new IDs.
 export function serializeDeck(d: Deck) {
   const { title, theme, subject, slides } = d;
-  return JSON.stringify({ format: 'maisua-slides-v1', title, theme, subject, slides });
+  return JSON.stringify({
+    format: d.format ? 'maisua-design-v2' : 'maisua-slides-v1',
+    size: d.format,
+    transition: d.transition,
+    title,
+    theme,
+    subject,
+    slides,
+  });
 }
 
 export function deserializeDeck(raw: string) {
   const data = JSON.parse(raw);
   if (
-    data?.format !== 'maisua-slides-v1' ||
+    (data?.format !== 'maisua-slides-v1' &&
+      (data?.format !== 'maisua-design-v2' ||
+        typeof data.size !== 'string' ||
+        !Object.hasOwn(formats, data.size))) ||
+    (data.transition !== undefined && !['none', 'fade', 'slide', 'rise'].includes(data.transition)) ||
     typeof data.title !== 'string' ||
     !ALL_SUBJECTS_CATALOG.some((c) => c.id === data.subject) ||
     typeof data.theme !== 'string' ||
@@ -211,6 +227,7 @@ export function deserializeDeck(raw: string) {
     )
       throw Error('Diapositiva incorrecta');
     const item = slide(s.layout, s.title, s.body, s.notes);
+    if (s.art !== undefined) item.art = readArt(s.art);
     if (s.image !== undefined) {
       if (
         typeof s.image !== 'string' ||
@@ -222,7 +239,12 @@ export function deserializeDeck(raw: string) {
     }
     return item;
   });
-  return { ...deck(data.title, data.subject, slides), theme: data.theme as Theme };
+  return {
+    ...deck(data.title, data.subject, slides),
+    theme: data.theme as Theme,
+    format: data.format === 'maisua-design-v2' ? data.size : undefined,
+    transition: data.transition,
+  };
 }
 
 export function divide(s: Slide) {

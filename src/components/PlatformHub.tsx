@@ -458,7 +458,7 @@ export function PlatformHub({
           <div className="cards shortcuts">
             <button onClick={() => go({ type: 'studio', tab: 'presentaciones' })}>
               <Presentation />
-              Presentaciones
+              Mis diseños
             </button>
             <button onClick={() => go({ type: 'notebook' })}>
               <NotebookPen />

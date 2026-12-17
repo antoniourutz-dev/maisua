@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "node --import tsx --test src/**/*.test.ts"
+    "test": "node --import tsx --test src/**/*.test.ts",
+    "test:ui": "npm run build && playwright test"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.2.0",
@@ -18,12 +19,14 @@
     "@vitejs/plugin-react": "^6.1.1",
     "idb-keyval": "^6.3.0",
     "lucide-react": "^0.546.0",
+    "pdf-lib": "^1.17.1",
     "pptxgenjs": "^4.0.1",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "vite": "^8.3.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

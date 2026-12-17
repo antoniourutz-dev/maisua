@@ -5,5 +5,6 @@ import App from './App.tsx';
 import './index.css';
 import './maisua.css';
 import './workshop.css';
+import './design/design.css';
 
 createRoot(document.getElementById('root')!).render(<App />);

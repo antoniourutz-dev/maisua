@@ -502,7 +502,7 @@ function Portfolio({ close }: { close: () => void }) {
               </button>
             ))}
           {!completed.length && !library.decks.some((d) => !subject || d.subject === subject) && (
-            <p>Aquí aparecerán tus proyectos terminados y presentaciones.</p>
+            <p>Aquí aparecerán tus proyectos terminados y diseños.</p>
           )}
         </section>
       </div>
@@ -554,7 +554,7 @@ export function Notebook() {
       <label className="search-field">
         <Search />
         <input
-          placeholder="Buscar apuntes, proyectos y presentaciones"
+          placeholder="Buscar apuntes, proyectos y diseños"
           aria-label="Buscar apuntes"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -593,7 +593,7 @@ export function Notebook() {
       ))}
       {!!decks.length && (
         <section className="sheet">
-          <h2>Mis presentaciones</h2>
+          <h2>Mis diseños</h2>
           {decks.map((d) => (
             <button
               key={d.id}

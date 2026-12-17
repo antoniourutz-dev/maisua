@@ -13,19 +13,12 @@ import {
 import { ALL_SUBJECTS_CATALOG } from '../data/subjectsCatalog';
 import type { SubjectId } from '../types/subjects';
 import type { CustomMindMap, MindMapBranch, CustomFlashcard } from '../types/studio';
-import { fromMap, move, uid } from '../utils/presentations';
+import { branchColors as colors, mapDesign } from '../design/classwork';
+import { move, uid } from '../utils/presentations';
 import { exportMindMapAsOutline } from '../utils/studioEngine';
 import { lessonById } from '../utils/learning';
 import { exportText, useLearning } from './Learning';
 
-const colors = {
-  violet: '#8255cf',
-  emerald: '#13856a',
-  sky: '#1676af',
-  amber: '#ce8026',
-  rose: '#cf5077',
-  indigo: '#5568d1',
-};
 const names = ['Violeta', 'Verde', 'Azul', 'Naranja', 'Rosa', 'Índigo'];
 function branch(title = '', color: MindMapBranch['color'] = 'emerald'): MindMapBranch {
   return { id: uid(), title, color, items: [] };
@@ -294,7 +287,7 @@ export function StudioMindMapCreator({ id }: { id?: string }) {
             </div>
           )}
           <div className="actions">
-            <button className="primary" onClick={() => present(fromMap(m))}>
+            <button className="primary" onClick={() => present(mapDesign(m))}>
               <Presentation />
               Crear presentación
             </button>
