@@ -1,5 +1,5 @@
 import { LessonTools, useLearning } from './Learning';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,11 +14,7 @@ import {
   Target,
   XCircle,
 } from 'lucide-react';
-import type {
-  SubjectAccent,
-  SubjectLanguage,
-  SubjectTopic,
-} from '../types/subjects';
+import type { SubjectAccent, SubjectLanguage, SubjectTopic } from '../types/subjects';
 import { lessonById } from '../utils/learning';
 import { getLessonEnrichment } from '../data/subjectLessonsIndex';
 import { getImmersionStrings } from '../utils/i18nImmersion';
@@ -122,22 +118,32 @@ export function SubjectLessonReader({
   onGoToMindMap,
   onGoToPractice,
 }: SubjectLessonReaderProps) {
-  useEffect(()=>{
-    if(initialTopic) document.getElementById('lesson-tools')?.scrollIntoView();
-  },[initialTopic]);
+  useEffect(() => {
+    if (initialTopic) document.getElementById('lesson-tools')?.scrollIntoView();
+  }, [initialTopic]);
   const { answer, state, go } = useLearning();
-  const selectedIdx = Math.max(0, topics.findIndex(t => t.id === initialTopic));
-  const quickAnswers = Object.fromEntries(topics.map(t => [t.id, state.results['check/' + t.id]?.picked]));
+  const selectedIdx = Math.max(
+    0,
+    topics.findIndex((t) => t.id === initialTopic),
+  );
+  const quickAnswers = Object.fromEntries(
+    topics.map((t) => [t.id, state.results['check/' + t.id]?.picked]),
+  );
   const t = getImmersionStrings(language);
   const palette = ACCENT_CLASSES[accent];
 
   const safeIdx = Math.min(selectedIdx, Math.max(0, topics.length - 1));
   const topic = topics[safeIdx];
   const enrichment = getLessonEnrichment(topic.id);
-  const pickedOption = quickAnswers[topic.id];
+  const [retry, again] = useState(false);
+  const [steps, show] = useState(0);
+  useEffect(() => {
+    again(false);
+    show(0);
+  }, [topic.id]);
+  const pickedOption = retry ? undefined : quickAnswers[topic.id];
   const hasAnsweredCheck = pickedOption !== undefined;
-  const checkCorrect =
-    enrichment !== undefined && pickedOption === enrichment.quickCheck.correctIndex;
+  const checkCorrect = enrichment !== undefined && pickedOption === enrichment.quickCheck.correctIndex;
 
   const switchLesson = (nextIdx: number) => {
     const next = lessonById.get(topics[nextIdx]?.id);
@@ -146,9 +152,10 @@ export function SubjectLessonReader({
 
   return (
     <div className="space-y-6">
-      <LessonTools id={topic.id} />
+      <LessonTools key={topic.id} id={topic.id} />
       <nav
         aria-label={t.lessonSelectAria}
+        data-count={topics.length}
         className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 space-y-2.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500">
@@ -156,10 +163,12 @@ export function SubjectLessonReader({
             {t.lessonCounterLabel(safeIdx + 1, topics.length)}
           </span>
           <span className="tabular-nums">
-            {topics.filter((tp) => {
-              const en = getLessonEnrichment(tp.id);
-              return en && quickAnswers[tp.id] === en.quickCheck.correctIndex;
-            }).length}
+            {
+              topics.filter((tp) => {
+                const en = getLessonEnrichment(tp.id);
+                return en && quickAnswers[tp.id] === en.quickCheck.correctIndex;
+              }).length
+            }
             /{topics.length} ✓
           </span>
         </div>
@@ -173,12 +182,12 @@ export function SubjectLessonReader({
             const active = idx === safeIdx;
             const itemEnrich = getLessonEnrichment(item.id);
             const itemDone =
-              itemEnrich !== undefined &&
-              quickAnswers[item.id] === itemEnrich.quickCheck.correctIndex;
+              itemEnrich !== undefined && quickAnswers[item.id] === itemEnrich.quickCheck.correctIndex;
 
             return (
               <button
                 key={item.id}
+                title={item.title}
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => switchLesson(idx)}
@@ -196,15 +205,13 @@ export function SubjectLessonReader({
                   >
                     {item.number}
                   </div>
-                  <div className="text-xs sm:text-sm font-semibold leading-snug line-clamp-2 mt-0.5">
+                  <div className="topic-name text-xs sm:text-sm font-semibold leading-snug line-clamp-2 mt-0.5">
                     {item.title}
                   </div>
                 </div>
                 {itemDone && (
                   <CheckCircle2
-                    className={`w-4 h-4 shrink-0 mt-0.5 ${
-                      active ? 'text-white' : 'text-emerald-600'
-                    }`}
+                    className={`w-4 h-4 shrink-0 mt-0.5 ${active ? 'text-white' : 'text-emerald-600'}`}
                   />
                 )}
               </button>
@@ -222,9 +229,7 @@ export function SubjectLessonReader({
             <span className="text-slate-300" aria-hidden="true">
               ·
             </span>
-            <span className="text-slate-500">
-              {t.lessonCounterLabel(safeIdx + 1, topics.length)}
-            </span>
+            <span className="text-slate-500">{t.lessonCounterLabel(safeIdx + 1, topics.length)}</span>
           </div>
 
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
@@ -232,9 +237,7 @@ export function SubjectLessonReader({
           </h2>
 
           {showSpanishHelper && topic.spanishTitle && (
-            <p className="text-sm sm:text-base font-medium text-violet-700">
-              ({topic.spanishTitle})
-            </p>
+            <p className="text-sm sm:text-base font-medium text-violet-700">({topic.spanishTitle})</p>
           )}
 
           <p className="text-base sm:text-lg text-slate-700 leading-relaxed max-w-4xl">
@@ -267,12 +270,7 @@ export function SubjectLessonReader({
         )}
 
         {/* Dual-Coding Visual Guide: Illustration + Custom Labeled SVG Diagram */}
-        <LessonVisualShowcase
-          key={topic.id}
-          topicId={topic.id}
-          language={language}
-          accent={accent}
-        />
+        <LessonVisualShowcase key={topic.id} topicId={topic.id} language={language} accent={accent} />
 
         {/* Complete Step-by-Step Textbook Sections */}
         {enrichment && (
@@ -354,10 +352,7 @@ export function SubjectLessonReader({
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
                   {enrichment.referenceTable.rows.map((row, rIdx) => (
-                    <tr
-                      key={rIdx}
-                      className={rIdx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'}
-                    >
+                    <tr key={rIdx} className={rIdx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'}>
                       {row.map((cell, cIdx) => (
                         <td
                           key={cIdx}
@@ -403,7 +398,7 @@ export function SubjectLessonReader({
             </div>
 
             <ol className="space-y-3">
-              {enrichment.workedExample.steps.map((step, sIdx) => (
+              {enrichment.workedExample.steps.slice(0, steps).map((step, sIdx) => (
                 <li
                   key={sIdx}
                   className="rounded-xl bg-white border border-slate-200 p-4 flex items-start gap-3.5"
@@ -417,9 +412,7 @@ export function SubjectLessonReader({
                     <div className="font-display font-bold text-sm sm:text-base text-slate-900">
                       {step.label}
                     </div>
-                    <p className="text-sm text-slate-700 leading-relaxed">
-                      {step.explanation}
-                    </p>
+                    <p className="text-sm text-slate-700 leading-relaxed">{step.explanation}</p>
                     {step.result && (
                       <div className="inline-block rounded-lg bg-slate-100 border border-slate-200 px-3 py-1 font-mono text-xs sm:text-sm font-semibold text-slate-900">
                         {step.result}
@@ -430,10 +423,37 @@ export function SubjectLessonReader({
               ))}
             </ol>
 
-            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm sm:text-base text-emerald-950">
-              <strong className="text-emerald-900">{t.finalResultLabel}</strong>{' '}
-              {enrichment.workedExample.finalAnswer}
+            <div className="actions">
+              {steps < enrichment.workedExample.steps.length && (
+                <button className="primary" onClick={() => show((n) => n + 1)}>
+                  {t.next} · {steps + 1} / {enrichment.workedExample.steps.length}
+                  <ArrowRight />
+                </button>
+              )}
+              {steps > 0 && (
+                <button onClick={() => show(0)}>
+                  {
+                    {
+                      castellano: 'Volver al enunciado',
+                      english: 'Start over',
+                      euskera: 'Hasi berriro',
+                      francais: 'Recommencer',
+                    }[language]
+                  }
+                </button>
+              )}
+              {steps < enrichment.workedExample.steps.length && (
+                <button onClick={() => show(enrichment.workedExample.steps.length)}>
+                  {t.finalResultLabel}
+                </button>
+              )}
             </div>
+            {steps >= enrichment.workedExample.steps.length && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm sm:text-base text-emerald-950">
+                <strong className="text-emerald-900">{t.finalResultLabel}</strong>{' '}
+                {enrichment.workedExample.finalAnswer}
+              </div>
+            )}
           </section>
         )}
 
@@ -450,9 +470,7 @@ export function SubjectLessonReader({
                 key={i}
                 className="rounded-xl bg-slate-50 border border-slate-200 p-4 sm:p-5 space-y-1"
               >
-                <div className={`text-xs font-mono font-semibold ${palette.text}`}>
-                  {ex.highlight}
-                </div>
+                <div className={`text-xs font-mono font-semibold ${palette.text}`}>{ex.highlight}</div>
                 <div className="text-base font-semibold text-slate-900">{ex.content}</div>
                 <p className="text-sm text-slate-600 leading-relaxed">{ex.note}</p>
               </div>
@@ -460,9 +478,7 @@ export function SubjectLessonReader({
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-2.5">
-            <div className="text-xs font-mono font-bold text-slate-500">
-              {t.keyPointsHeading}
-            </div>
+            <div className="text-xs font-mono font-bold text-slate-500">{t.keyPointsHeading}</div>
             <ul className="space-y-2 text-sm sm:text-base text-slate-700 leading-relaxed">
               {topic.keyPoints.map((pt, i) => (
                 <li key={i} className="flex gap-2.5">
@@ -519,9 +535,7 @@ export function SubjectLessonReader({
         {enrichment && (
           <section className="rounded-2xl border-2 border-slate-200 bg-slate-50/50 p-5 sm:p-6 space-y-4">
             <div className="space-y-1">
-              <div className={`text-xs font-mono font-bold ${palette.text}`}>
-                {t.quickCheckHeading}
-              </div>
+              <div className={`text-xs font-mono font-bold ${palette.text}`}>{t.quickCheckHeading}</div>
               <h3 className="font-display text-lg sm:text-xl font-bold text-slate-900">
                 {enrichment.quickCheck.question}
               </h3>
@@ -529,8 +543,7 @@ export function SubjectLessonReader({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {enrichment.quickCheck.options.map((opt, optIdx) => {
-                let btnCls =
-                  'border-slate-200 bg-white text-slate-900 hover:border-slate-400';
+                let btnCls = 'border-slate-200 bg-white text-slate-900 hover:border-slate-400';
                 if (hasAnsweredCheck) {
                   if (optIdx === enrichment.quickCheck.correctIndex) {
                     btnCls = 'border-emerald-500 bg-emerald-50 text-emerald-950';
@@ -544,9 +557,11 @@ export function SubjectLessonReader({
                   <button
                     key={optIdx}
                     type="button"
-                    onClick={() =>
-                      answer('check/' + topic.id, optIdx)
-                    }
+                    disabled={hasAnsweredCheck}
+                    onClick={() => {
+                      answer('check/' + topic.id, optIdx);
+                      again(false);
+                    }}
                     className={`text-left rounded-xl border-2 p-3.5 text-sm sm:text-base font-semibold transition-colors min-h-[50px] ${btnCls}`}
                   >
                     {opt}
@@ -577,6 +592,16 @@ export function SubjectLessonReader({
                   )}
                 </div>
                 <p className="leading-relaxed">{enrichment.quickCheck.explanation}</p>
+                <button className="link" onClick={() => again(true)}>
+                  {
+                    {
+                      castellano: 'Intentar de nuevo',
+                      english: 'Try again',
+                      euskera: 'Saiatu berriro',
+                      francais: 'Réessayer',
+                    }[language]
+                  }
+                </button>
               </div>
             )}
           </section>

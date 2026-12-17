@@ -1,3 +1,6 @@
+import { useLearning } from './Learning';
+import { lessonById } from '../utils/learning';
+import { uid } from '../utils/presentations';
 import { useState } from 'react';
 import { Eye, EyeOff, FlaskConical, HelpCircle, Sparkles, Zap } from 'lucide-react';
 import type { SubjectAccent, SubjectLanguage } from '../types/subjects';
@@ -185,10 +188,54 @@ export function LessonInteractiveSimulator({
   accent,
 }: LessonInteractiveSimulatorProps) {
   const [showAnswer, setShowAnswer] = useState(false);
+  const { state, update, studio, updateStudio } = useLearning();
+  const [run, reset] = useState(0);
+  const [guessLabel, reflectionLabel, saveLabel, savedLabel, cardLabel, resetLabel] = {
+    castellano: [
+      'Mi primera respuesta',
+      '¿Qué cambiarías al comparar las respuestas? Explica por qué.',
+      'Añadir al cuaderno',
+      'En el cuaderno',
+      'Crear tarjeta',
+      'Reiniciar simulador',
+    ],
+    euskera: [
+      'Nire lehen erantzuna',
+      'Zer aldatuko zenuke erantzunak alderatuta? Zergatik?',
+      'Gehitu koadernoan',
+      'Koadernoan',
+      'Sortu txartela',
+      'Berrabiarazi simulagailua',
+    ],
+    english: [
+      'My first answer',
+      'What would you change after comparing the answers? Why?',
+      'Add to notebook',
+      'In notebook',
+      'Create flashcard',
+      'Reset simulator',
+    ],
+    francais: [
+      'Ma première réponse',
+      'Que changerais-tu après avoir comparé les réponses ? Pourquoi ?',
+      'Ajouter au cahier',
+      'Dans le cahier',
+      'Créer une fiche',
+      'Réinitialiser le simulateur',
+    ],
+  }[language];
+  const draft = state.observations?.[topicId] ?? { guess: '', reflection: '' };
+  const edit = (patch: Partial<typeof draft>) =>
+    update((s) => ({ ...s, observations: { ...s.observations, [topicId]: { ...draft, ...patch } } }));
   const kind = getSimulatorForTopic(topicId);
   const curiosity = getLessonCuriosity(topicId);
   const copy = LOCALIZED_SIM_COPY[language];
   const theme = ACCENT_RING[accent];
+  const front = curiosity?.miniChallengeQuestion || '';
+  const lines = [front, draft.guess.trim(), draft.reflection.trim()].filter(Boolean).join('\n');
+  const note = state.notes[topicId] || '';
+  const saved = note.includes(lines);
+  const card = studio.flashcards.some((c) => c.front === front);
 
   return (
     <div className="space-y-5">
@@ -207,14 +254,15 @@ export function LessonInteractiveSimulator({
             <div className={`text-[11px] font-mono font-bold tracking-wide ${theme.kicker}`}>
               {copy.kicker}
             </div>
-            <h3 className="font-display text-lg sm:text-xl font-bold text-slate-900">
-              {copy.heading}
-            </h3>
+            <h3 className="font-display text-lg sm:text-xl font-bold text-slate-900">{copy.heading}</h3>
             <p className="text-xs sm:text-sm text-slate-600 mt-0.5">{copy.subtitle}</p>
           </div>
         </div>
 
-        {renderSimulator(kind)}
+        <div key={run}>{renderSimulator(kind)}</div>
+        <button className="link" onClick={() => reset((n) => n + 1)}>
+          {resetLabel}
+        </button>
       </section>
 
       {/* Teen-Friendly Curiosity + Everyday Connection + Interactive Mini-Challenge */}
@@ -245,9 +293,16 @@ export function LessonInteractiveSimulator({
                   <HelpCircle className="w-4 h-4 shrink-0 text-amber-600" />
                   <span>{copy.miniChallengeLabel}</span>
                 </div>
-                <p className="text-sm sm:text-base font-semibold text-slate-900">
-                  {curiosity.miniChallengeQuestion}
-                </p>
+                <p className="text-sm sm:text-base font-semibold text-slate-900">{front}</p>
+                <label>
+                  {guessLabel}
+                  <textarea
+                    className="field mt-2"
+                    value={draft.guess}
+                    maxLength={700}
+                    onChange={(e) => edit({ guess: e.target.value })}
+                  />
+                </label>
               </div>
 
               <button
@@ -263,6 +318,51 @@ export function LessonInteractiveSimulator({
             {showAnswer && (
               <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-sm text-emerald-950 font-medium leading-relaxed">
                 {curiosity.miniChallengeAnswer}
+                <label className="block mt-4">
+                  {reflectionLabel}
+                  <textarea
+                    className="field mt-2"
+                    maxLength={700}
+                    value={draft.reflection}
+                    onChange={(e) => edit({ reflection: e.target.value })}
+                  />
+                </label>
+                <div className="actions mt-3">
+                  <button
+                    className="primary"
+                    disabled={saved || !draft.reflection.trim() || note.length + lines.length > 7998}
+                    onClick={() =>
+                      update((s) => ({
+                        ...s,
+                        notes: { ...s.notes, [topicId]: [note, lines].filter(Boolean).join('\n\n') },
+                      }))
+                    }
+                  >
+                    {saved ? savedLabel : saveLabel}
+                  </button>
+                  <button
+                    disabled={card}
+                    onClick={() =>
+                      updateStudio((s) => ({
+                        ...s,
+                        flashcards: [
+                          {
+                            id: uid(),
+                            front,
+                            back: curiosity.miniChallengeAnswer,
+                            subjectId: lessonById.get(topicId)!.subject,
+                            box: 1 as const,
+                            createdAt: Date.now(),
+                          },
+                          ...s.flashcards,
+                        ],
+                      }))
+                    }
+                  >
+                    {card ? '✓ ' : ''}
+                    {cardLabel}
+                  </button>
+                </div>
               </div>
             )}
           </div>

@@ -15,6 +15,8 @@ import {
   Layers,
   ChevronRight,
   Download,
+  Presentation,
+  Gamepad2,
   FilePenLine,
   RotateCcw,
   Search,
@@ -37,7 +39,12 @@ import { normalizeForSearch } from '../utils/searchEngine';
 import { projects } from '../data/projects';
 
 export type Go = (view: AppView) => void;
+import { shuffled } from '../utils/play';
+import { fromText, uid, type Deck } from '../utils/presentations';
+import type { useWorkshop } from '../utils/useWorkshop';
 interface Learning {
+  library: ReturnType<typeof useWorkshop>;
+  present: (deck: Deck) => void;
   studio: StudyStudioState;
   updateStudio: Dispatch<SetStateAction<StudyStudioState>>;
   state: LearningState;
@@ -50,7 +57,9 @@ export const LearningContext = createContext<Learning | null>(null);
 export const useLearning = () => useContext(LearningContext)!;
 
 export function LessonTools({ id }: { id: string }) {
-  const { state, update, go, studio, updateStudio, today } = useLearning();
+  const { state, update, go, studio, updateStudio, today, present } = useLearning();
+  const [more, expand] = useState(false);
+  const [drill, toggle] = useState(false);
   const [planner, setPlanner] = useState(false);
   const [date, setDate] = useState(today);
   const lesson = lessonById.get(id)!;
@@ -88,7 +97,7 @@ export function LessonTools({ id }: { id: string }) {
   }, [id, update]);
   return (
     <section id="lesson-tools" className="lesson-tools">
-      <div className="tool-line">
+      <div className="tool-line lesson-shortcuts" data-more={more}>
         <button
           aria-pressed={saved}
           onClick={() =>
@@ -105,13 +114,31 @@ export function LessonTools({ id }: { id: string }) {
           <FilePenLine />
           {state.notes[id] ? 'Mis apuntes' : 'Tomar apuntes'}
         </button>
-        <button onClick={() => go({ type: 'review', subject: lessonById.get(id)?.subject })}>
-          <RotateCcw />
-          Repasar materia
-        </button>
         <button aria-expanded={planner} onClick={() => setPlanner(!planner)}>
           <CalendarPlus />
           Planificar
+        </button>
+        <button aria-expanded={drill} onClick={() => toggle(!drill)}>
+          <Gamepad2 />
+          Reto del tema
+        </button>
+        <button className="more-tools" aria-expanded={more} onClick={() => expand(!more)}>
+          {more ? 'Menos opciones' : 'Más opciones'}
+        </button>
+        <button onClick={() => go({ type: 'review', subject: lesson.subject })}>
+          <RotateCcw />
+          Repasar materia
+        </button>
+        <button onClick={() => go({ type: 'games', subject: lesson.subject })}>Más juegos</button>
+        <button
+          onClick={() =>
+            present(
+              fromText(lesson.title, lesson.subject, note, 'lesson:' + id, state.language === 'eu'),
+            )
+          }
+        >
+          <Presentation />
+          Crear presentación
         </button>
         {related.map((p) => (
           <button key={p.id} onClick={() => go({ type: 'projects', id: p.id })}>
@@ -120,6 +147,7 @@ export function LessonTools({ id }: { id: string }) {
           </button>
         ))}
       </div>
+      {drill && <LessonDrill key={id} lesson={id} />}
       {planner && (
         <form
           className="tool-line mt-3"
@@ -155,7 +183,7 @@ export function LessonTools({ id }: { id: string }) {
             />
           </label>
           {scheduled ? (
-            <button type="button" onClick={() => go({ type: 'studio' })}>
+            <button type="button" onClick={() => go({ type: 'studio', tab: 'calendario', date })}>
               <Check />
               En la agenda · Ver tareas
             </button>
@@ -205,6 +233,111 @@ export function LessonTools({ id }: { id: string }) {
   );
 }
 
+function LessonDrill({ lesson }: { lesson: string }) {
+  const { answer, state, updateStudio, studio } = useLearning();
+  const draw = () =>
+    shuffled(
+      bank.filter((q) => q.lesson === lesson && (q.key.startsWith('term/') || q.subject === 'lengua')),
+    )
+      .sort((a, b) => (state.results[a.key]?.streak ?? 0) - (state.results[b.key]?.streak ?? 0))
+      .slice(0, 4);
+  const [items, setItems] = useState(draw);
+  const [i, advance] = useState(0);
+  const [picked, pick] = useState<number>();
+  const [errors, miss] = useState<Question[]>([]);
+  const q = items[i];
+  function restart(list: Question[]) {
+    setItems(list);
+    advance(0);
+    miss([]);
+  }
+  if (!q)
+    return (
+      <div className="feedback mt-3">
+        <strong>
+          {items.length - errors.length} aciertos de {items.length}
+        </strong>
+        <div className="actions">
+          {!!errors.length && (
+            <button onClick={() => restart(shuffled(errors))}>Volver a intentar los fallos</button>
+          )}
+          <button onClick={() => restart(draw())}>Otro reto</button>
+        </div>
+      </div>
+    );
+  const front = [q.context, q.prompt].filter(Boolean).join('\n');
+  const saved = studio.flashcards.some((c) => c.front === front && c.subjectId === q.subject);
+  return (
+    <div className="micro-quiz mt-3">
+      <small>
+        Reto · {i + 1} / {items.length}
+      </small>
+      {q.context && <p>{q.context}</p>}
+      <strong>{q.prompt}</strong>
+      <div className="answers">
+        {q.options.map((o, n) => (
+          <button
+            key={n}
+            disabled={picked !== undefined}
+            className={
+              picked === undefined ? '' : q.correctIndex === n ? 'correct' : picked === n ? 'miss' : ''
+            }
+            onClick={() => {
+              if (picked !== undefined) return;
+              pick(n);
+              answer(q.key, n);
+              if (n !== q.correctIndex) miss([...errors, q]);
+            }}
+          >
+            {o}
+            {picked !== undefined && n === q.correctIndex && <Check />}
+          </button>
+        ))}
+      </div>
+      {picked !== undefined && (
+        <div role="status" className="feedback">
+          <strong>
+            {picked === q.correctIndex ? 'Acierto' : 'Solución'} · {q.options[q.correctIndex]}
+          </strong>
+          <p>{q.explanation}</p>
+          <div className="actions">
+            <button
+              onClick={() => {
+                advance(i + 1);
+                pick(undefined);
+              }}
+            >
+              {i === items.length - 1 ? 'Ver resultado' : 'Siguiente'}
+              <ArrowRight />
+            </button>
+            <button
+              disabled={saved}
+              onClick={() =>
+                updateStudio((s) => ({
+                  ...s,
+                  flashcards: [
+                    {
+                      id: uid(),
+                      box: 1 as const,
+                      subjectId: q.subject,
+                      front,
+                      back: q.options[q.correctIndex] + '\n' + q.explanation,
+                      createdAt: Date.now(),
+                    },
+                    ...s.flashcards,
+                  ],
+                }))
+              }
+            >
+              {saved ? 'En mis tarjetas' : 'Crear tarjeta'}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function exportText(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
   const link = document.createElement('a');
@@ -214,9 +347,178 @@ export function exportText(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+function Portfolio({ close }: { close: () => void }) {
+  const { studio, library, state, go, today } = useLearning();
+  const [subject, filter] = useState<SubjectId | ''>('');
+  const selected = ALL_SUBJECTS_CATALOG.filter((m) => !subject || m.id === subject);
+  const completed = projects.filter(
+    (p) =>
+      state.work[p.id]?.done &&
+      (!subject || p.lessons.some((l) => lessonById.get(l)?.subject === subject)),
+  );
+  const due = dueQuestions(state.results, today, subject || undefined);
+  const agenda = studio.tasks.filter((t) => !subject || t.subjectId === subject);
+  const active = bank.filter((q) => state.results[q.key] && (!subject || q.subject === subject));
+  const next = [...agenda].filter((t) => !t.done).sort((a, b) => a.date.localeCompare(b.date))[0];
+  return (
+    <article className="page portfolio">
+      <div className="section-title no-print">
+        <button className="link" onClick={close}>
+          ← Mi cuaderno
+        </button>
+        <div className="actions">
+          <select
+            className="compact"
+            value={subject}
+            onChange={(e) => filter(e.target.value as SubjectId)}
+            aria-label="Materia del informe"
+          >
+            <option value="">Todas las materias</option>
+            {ALL_SUBJECTS_CATALOG.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.shortTitle}
+              </option>
+            ))}
+          </select>
+          <button className="primary" onClick={() => window.print()}>
+            Imprimir o guardar PDF
+          </button>
+        </div>
+      </div>
+      <div>
+        <small>
+          1.º ESO · {subject ? metaFor(subject).shortTitle : 'Todas las materias'} ·{' '}
+          {new Date(today + 'T12:00:00').toLocaleDateString('es-ES')}
+        </small>
+        <h1>Mi informe de aprendizaje</h1>
+        <p>
+          Resumen de la actividad en este navegador. Los aciertos se refieren al último intento de cada
+          pregunta distinta. Los proyectos se autoevalúan.
+        </p>
+      </div>
+      <div className="cards">
+        {[
+          [active.length, 'Preguntas practicadas'],
+          [due.length, 'Para repasar'],
+          [completed.length, 'Proyectos terminados'],
+          [agenda.filter((t) => t.done).length, 'Tareas hechas'],
+        ].map(([n, label]) => (
+          <div key={label} className="sheet">
+            <h2>{n}</h2>
+            <p>{label}</p>
+          </div>
+        ))}
+      </div>
+      <div className="sheet">
+        <h2>Progreso por materia</h2>
+        <p>Elige una fila para practicar. Abrir una lección cuenta como visita.</p>
+        {selected.map((m) => {
+          const list = active.filter((q) => q.subject === m.id);
+          const hits = list.filter((q) => state.results[q.key].picked === q.correctIndex);
+          const topics = lessons.filter((l) => l.subject === m.id);
+          return (
+            <button
+              key={m.id}
+              className="report-row"
+              onClick={() => go({ type: 'review', subject: m.id })}
+            >
+              <strong>{m.shortTitle}</strong>
+              <span>
+                {topics.filter((l) => state.recent.includes(l.id)).length} / {topics.length} visitas a
+                temas
+              </span>
+              <span>
+                {list.length ? hits.length + ' / ' + list.length + ' aciertos' : 'Sin practicar'}
+              </span>
+              <span>{due.filter((q) => q.subject === m.id).length} pendientes</span>
+              <ChevronRight />
+            </button>
+          );
+        })}
+      </div>
+      <div className="pair">
+        <section className="sheet">
+          <h2>Qué puedo mejorar</h2>
+          {due.slice(0, 4).map((q) => (
+            <button
+              className="work-row"
+              key={q.key}
+              onClick={() =>
+                go(
+                  (q.lesson ? lessonById.get(q.lesson)?.view : undefined) ?? {
+                    type: 'review',
+                    subject: q.subject,
+                  },
+                )
+              }
+            >
+              <span>
+                <small>
+                  {metaFor(q.subject).shortTitle} ·{' '}
+                  {state.results[q.key].streak ? 'Repasar' : 'Corregir'}
+                </small>
+                {q.prompt}
+              </span>
+              <ChevronRight />
+            </button>
+          ))}
+          {!due.length && (
+            <p>
+              No hay preguntas vencidas. Prueba a explicar una idea de memoria y contrástala con tus
+              apuntes.
+            </p>
+          )}
+          {next && (
+            <button
+              className="work-row"
+              onClick={() => go({ type: 'studio', tab: 'calendario', date: next.date })}
+            >
+              <span>
+                <small>Próxima tarea · {next.date}</small>
+                {next.title}
+              </span>
+              <ChevronRight />
+            </button>
+          )}
+        </section>
+        <section className="sheet">
+          <h2>Trabajos para enseñar</h2>
+          {completed.map((p) => (
+            <button key={p.id} className="work-row" onClick={() => go({ type: 'projects', id: p.id })}>
+              <BookOpen />
+              {p[state.language].title}
+            </button>
+          ))}
+          {library.decks
+            .filter((d) => !subject || d.subject === subject)
+            .map((d) => (
+              <button
+                key={d.id}
+                className="work-row"
+                onClick={() => go({ type: 'studio', tab: 'presentaciones', id: d.id })}
+              >
+                <Presentation />
+                {d.title || 'Sin título'}
+              </button>
+            ))}
+          {!completed.length && !library.decks.some((d) => !subject || d.subject === subject) && (
+            <p>Aquí aparecerán tus proyectos terminados y presentaciones.</p>
+          )}
+        </section>
+      </div>
+      <footer>
+        Para comentar en tutoría · ¿Qué puedo hacer ahora sin ayuda? ¿Qué ejemplo lo demuestra? ¿Qué paso
+        me sigue costando?
+      </footer>
+    </article>
+  );
+}
+
 export function Notebook() {
-  const { state, go } = useLearning();
+  const [report, showReport] = useState(false);
+  const { state, go, present, library } = useLearning();
   const [query, setQuery] = useState('');
+  if (report) return <Portfolio close={() => showReport(false)} />;
   const all = lessons.filter((l) => state.bookmarks.includes(l.id) || state.notes[l.id]?.trim());
   const shown = all.filter((l) =>
     normalizeForSearch([l.title, metaFor(l.subject).title, state.notes[l.id]].join(' ')).includes(
@@ -224,6 +526,11 @@ export function Notebook() {
     ),
   );
   const work = projects.filter((p) => state.work[p.id]?.text.trim());
+  const matches = (s: string) => normalizeForSearch(s).includes(normalizeForSearch(query));
+  const shownWork = work.filter((p) => matches(p[state.language].title + ' ' + state.work[p.id].text));
+  const decks = library.decks.filter((d) =>
+    matches(d.title + ' ' + d.slides.map((s) => s.title + ' ' + s.body).join(' ')),
+  );
   const text = [
     ...all.map((l) => metaFor(l.subject).title + ' · ' + l.title + '\n' + (state.notes[l.id] || '')),
     ...work.map((p) => p[state.language].title + '\n' + state.work[p.id].text),
@@ -232,10 +539,13 @@ export function Notebook() {
     <div className="page narrow">
       <div className="section-title">
         <h1>Mi cuaderno</h1>
-        <button className="primary" disabled={!text} onClick={() => exportText('Maisua', text)}>
-          <Download />
-          Descargar todo
-        </button>
+        <div className="actions">
+          <button onClick={() => showReport(true)}>Mi informe</button>
+          <button className="primary" disabled={!text} onClick={() => exportText('Maisua', text)}>
+            <Download />
+            Descargar textos
+          </button>
+        </div>
       </div>
       <p>
         Los apuntes y proyectos se guardan en este navegador. Descárgalos antes de cambiar de
@@ -244,16 +554,16 @@ export function Notebook() {
       <label className="search-field">
         <Search />
         <input
-          placeholder="Buscar en apuntes y temas guardados"
+          placeholder="Buscar apuntes, proyectos y presentaciones"
           aria-label="Buscar apuntes"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       </label>
-      {!shown.length && (
+      {!shown.length && !shownWork.length && !decks.length && (
         <div className="panel">
           <p>
-            {all.length
+            {all.length || work.length || library.decks.length
               ? 'No hay coincidencias.'
               : 'Abre una lección para guardar el tema o escribir apuntes.'}
           </p>
@@ -270,12 +580,37 @@ export function Notebook() {
           <button className="link" onClick={() => go(l.view)}>
             Abrir lección <ChevronRight />
           </button>
+          <button
+            className="link"
+            onClick={() =>
+              present(fromText(l.title, l.subject, state.notes[l.id] || '', 'lesson:' + l.id))
+            }
+          >
+            <Presentation />
+            Crear presentación
+          </button>
         </article>
       ))}
-      {!!work.length && (
+      {!!decks.length && (
+        <section className="sheet">
+          <h2>Mis presentaciones</h2>
+          {decks.map((d) => (
+            <button
+              key={d.id}
+              className="work-row"
+              onClick={() => go({ type: 'studio', tab: 'presentaciones', id: d.id })}
+            >
+              <Presentation />
+              <span>{d.title}</span>
+              <ChevronRight />
+            </button>
+          ))}
+        </section>
+      )}
+      {!!shownWork.length && (
         <>
           <h2>Mis proyectos</h2>
-          {work.map((p) => (
+          {shownWork.map((p) => (
             <button
               key={p.id}
               className="panel row-button"

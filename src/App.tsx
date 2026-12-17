@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useWorkshop } from './utils/useWorkshop';
+import { FocusClock } from './components/FocusClock';
+import { Component, type ReactNode, lazy, Suspense, useEffect, useState } from 'react';
 import type {
   AppView,
   CourseProgress,
@@ -70,7 +72,34 @@ import { loadStudioState, saveStudioState } from './utils/studioEngine';
 import type { StudyStudioState } from './types/studio';
 import type { GameId } from './utils/gamesEngine';
 
+// A stale tab may request an old chunk after a release. Keep navigation and saved work available.
+class ScreenBoundary extends Component<{ children: ReactNode; leave: () => void }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="alert" className="page narrow">
+        <h2>No se ha podido abrir este apartado</h2>
+        <p>
+          Comprueba la conexión. Si hay una nueva versión de Maisua, recarga la página para usarla.
+          Guarda las tareas que tengas abiertas antes de recargar.
+        </p>
+        <div className="actions">
+          <button onClick={this.props.leave}>Volver</button>
+          <button className="primary" onClick={() => window.location.reload()}>
+            Recargar Maisua
+          </button>
+        </div>
+      </div>
+    );
+  }
+}
+
 export default function App() {
+  const library = useWorkshop();
   const [progress, setProgress] = useState<CourseProgress>(() => loadProgress());
   const [subjectsProgress, setSubjectsProgress] = useState<PlatformSubjectsProgress>(() =>
     loadSubjectsProgress(),
@@ -154,6 +183,10 @@ export default function App() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector('dialog[open]')) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') e.preventDefault();
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchInitialQuery('');
@@ -473,7 +506,7 @@ export default function App() {
       )
     )
       return;
-    setLearning((s) => ({ ...s, results: {}, recent: [] }));
+    setLearning((s) => ({ ...s, results: {}, examDraft: {}, recent: [] }));
     const freshLengua = createInitialProgress();
     const freshSubjects = createInitialSubjectsProgress();
     const freshEngagement = createInitialEngagementState();
@@ -489,6 +522,11 @@ export default function App() {
   return (
     <LearningContext.Provider
       value={{
+        library,
+        present: (deck) => {
+          library.save(deck);
+          navigate({ type: 'studio', tab: 'presentaciones', id: deck.id });
+        },
         state: learning,
         update: setLearning,
         answer,
@@ -505,6 +543,22 @@ export default function App() {
           due={dueQuestions(learning.results, today).length}
           search={() => openSearch()}
         />
+        <FocusClock
+          studioOpen={view.type === 'studio'}
+          onComplete={() => {
+            setStudioState((s) => ({
+              ...s,
+              pomodoroSessionsCompleted: s.pomodoroSessionsCompleted + 1,
+            }));
+            setSubjectsProgress((s) => ({ ...s, points: s.points + 25 }));
+          }}
+        />
+        {library.failed && (
+          <div role="alert" className="storage-warning">
+            El navegador no ha podido acceder a todos tus archivos. Exporta el trabajo antes de salir.{' '}
+            <button onClick={library.retry}>Reintentar guardado</button>
+          </div>
+        )}
         {storageError && (
           <p role="alert" className="sticky top-16 z-40 bg-amber-100 p-3 text-center">
             No se han podido guardar todos los cambios. Descarga tu cuaderno antes de salir y comprueba
@@ -512,128 +566,137 @@ export default function App() {
           </p>
         )}
         <main className="flex-1 pb-24 lg:pb-0">
-          <Suspense
-            fallback={
-              <p role="status" className="page">
-                Cargando…
-              </p>
-            }
-          >
-            {view.type === 'notebook' && <Notebook />}
-            {view.type === 'projects' && <Projects id={view.id} key={view.id} />}
-            {(view.type === 'hub' || view.type === 'catalog' || view.type === 'achievements') && (
-              <PlatformHub
-                key={view.type}
-                page={view.type}
-                studio={studioState}
-                search={() => openSearch()}
-                reset={handleResetProgress}
-                lenguaProgress={progress}
-                subjectsProgress={subjectsProgress}
-                dailyEngagement={dailyEngagement}
-                onClaimMission={handleClaimMission}
-                onOpenSubject={openSubject}
-              />
-            )}
+          <ScreenBoundary key={view.type} leave={() => navigate({ type: 'hub' })}>
+            <Suspense
+              fallback={
+                <p role="status" className="page">
+                  Cargando…
+                </p>
+              }
+            >
+              {view.type === 'notebook' && <Notebook />}
+              {view.type === 'projects' && <Projects id={view.id} key={view.id} />}
+              {(view.type === 'hub' || view.type === 'catalog' || view.type === 'achievements') && (
+                <PlatformHub
+                  key={view.type}
+                  page={view.type}
+                  studio={studioState}
+                  search={() => openSearch()}
+                  reset={handleResetProgress}
+                  lenguaProgress={progress}
+                  subjectsProgress={subjectsProgress}
+                  dailyEngagement={dailyEngagement}
+                  onClaimMission={handleClaimMission}
+                  onOpenSubject={openSubject}
+                />
+              )}
 
-            {view.type === 'home' && (
-              <HomeDashboard
-                progress={progress}
-                onOpenUnit={(uid) => openUnit(uid)}
-                onOpenSubject={openSubject}
-                onNavigate={navigate}
-                onBackToHub={() => navigate({ type: 'catalog' })}
-                onOpenSearch={openSearch}
-                onResetProgress={handleResetProgress}
-              />
-            )}
+              {view.type === 'home' && (
+                <HomeDashboard
+                  progress={progress}
+                  onOpenUnit={(uid) => openUnit(uid)}
+                  onOpenSubject={openSubject}
+                  onNavigate={navigate}
+                  onBackToHub={() => navigate({ type: 'catalog' })}
+                  onOpenSearch={openSearch}
+                  onResetProgress={handleResetProgress}
+                />
+              )}
 
-            {view.type === 'subject' && (
-              <SubjectWorkspace
-                key={view.subjectId}
-                topic={view.topic}
-                subjectId={view.subjectId}
-                activeTab={view.tab}
-                record={subjectsProgress.subjects[view.subjectId]}
-                onSelectSubject={(sid) => openSubject(sid)}
-                onSelectTab={(tab) => openSubject(view.subjectId, tab)}
-                onBackToHub={() => navigate({ type: 'catalog' })}
-                onOpenSearch={openSearch}
-                onMasterFlashcard={handleMasterFlashcard}
-                onCompletePractice={handleCompleteSubjectPractice}
-                onFinishQuiz={handleFinishSubjectQuiz}
-                onFinishQuickChallenge={handleFinishSubjectQuick}
-              />
-            )}
+              {view.type === 'subject' && (
+                <SubjectWorkspace
+                  key={view.subjectId}
+                  topic={view.topic}
+                  subjectId={view.subjectId}
+                  activeTab={view.tab}
+                  record={subjectsProgress.subjects[view.subjectId]}
+                  onSelectSubject={(sid) => openSubject(sid)}
+                  onSelectTab={(tab) => openSubject(view.subjectId, tab)}
+                  onBackToHub={() => navigate({ type: 'catalog' })}
+                  onOpenSearch={openSearch}
+                  onMasterFlashcard={handleMasterFlashcard}
+                  onCompletePractice={handleCompleteSubjectPractice}
+                  onFinishQuiz={handleFinishSubjectQuiz}
+                  onFinishQuickChallenge={handleFinishSubjectQuick}
+                />
+              )}
 
-            {view.type === 'unit' && (
-              <UnitWorkspace
-                key={view.unitId + (view.anchor ?? '')}
-                anchor={view.anchor}
-                unitId={view.unitId}
-                activeTab={view.tab}
-                progress={progress}
-                onSelectUnit={(uid) => openUnit(uid, 'explicacion')}
-                onSelectTab={(tab) => openUnit(view.unitId, tab)}
-                onBackHome={() => navigate({ type: 'home' })}
-                onOpenGames={() => navigate({ type: 'games' })}
-                onOpenReview={() => navigate({ type: 'review' })}
-                onOpenExam={() => navigate({ type: 'exam' })}
-                onOpenSearch={openSearch}
-                onCompletePractice={handleCompletePractice}
-                onAnswerWrong={handleRecordMistake}
-                onFinishMiniTest={handleFinishMiniTest}
-              />
-            )}
+              {view.type === 'unit' && (
+                <UnitWorkspace
+                  key={view.unitId + (view.anchor ?? '')}
+                  anchor={view.anchor}
+                  unitId={view.unitId}
+                  activeTab={view.tab}
+                  progress={progress}
+                  onSelectUnit={(uid) => openUnit(uid, 'explicacion')}
+                  onSelectTab={(tab) => openUnit(view.unitId, tab)}
+                  onBackHome={() => navigate({ type: 'home' })}
+                  onOpenGames={() => navigate({ type: 'games', subject: 'lengua' })}
+                  onOpenReview={() => navigate({ type: 'review', subject: 'lengua' })}
+                  onOpenExam={() => navigate({ type: 'exam' })}
+                  onOpenSearch={openSearch}
+                  onCompletePractice={handleCompletePractice}
+                  onAnswerWrong={handleRecordMistake}
+                  onFinishMiniTest={handleFinishMiniTest}
+                />
+              )}
 
-            {view.type === 'games' && (
-              <GamesArena highScores={progress.gameHighScores} onFinishGame={handleFinishGame} />
-            )}
+              {view.type === 'games' && (
+                <GamesArena
+                  key={view.subject}
+                  initialSubject={view.subject}
+                  highScores={progress.gameHighScores}
+                  onFinishGame={handleFinishGame}
+                />
+              )}
 
-            {view.type === 'studio' && (
-              <StudyStudioWorkspace
-                initialTab={view.tab ?? 'calendario'}
-                studio={studioState}
-                onUpdateStudio={(updater) => setStudioState((prev) => updater(prev))}
-                onRewardPoints={(pts) =>
-                  setSubjectsProgress((prev) => ({ ...prev, points: prev.points + pts }))
-                }
-              />
-            )}
+              {view.type === 'studio' && (
+                <StudyStudioWorkspace
+                  tab={view.tab ?? 'inicio'}
+                  id={view.id}
+                  date={view.date}
+                  onRewardPoints={(pts) =>
+                    setSubjectsProgress((prev) => ({ ...prev, points: prev.points + pts }))
+                  }
+                />
+              )}
 
-            {view.type === 'review' && (
-              <ReviewBank
-                key={view.subject}
-                subject={view.subject}
-                onActivity={() => setDailyEngagement((s) => recordEngagementActivity(s, 'practice'))}
-              />
-            )}
+              {view.type === 'review' && (
+                <ReviewBank
+                  key={view.subject}
+                  subject={view.subject}
+                  onActivity={() => setDailyEngagement((s) => recordEngagementActivity(s, 'practice'))}
+                />
+              )}
 
-            {view.type === 'summary' && (
-              <CourseSummary
-                onOpenUnit={(uid) => openUnit(uid)}
-                onOpenExam={() => navigate({ type: 'exam' })}
-              />
-            )}
+              {view.type === 'summary' && (
+                <CourseSummary
+                  onOpenUnit={(uid) => openUnit(uid)}
+                  onOpenExam={() => navigate({ type: 'exam' })}
+                />
+              )}
 
-            {view.type === 'exam' && (
-              <FinalExamView
-                bestExam={progress.bestExam}
-                onCompleteExam={handleCompleteExam}
-                onOpenReview={() => navigate({ type: 'review' })}
-                onOpenUnit={(uid) => openUnit(uid)}
-              />
-            )}
-          </Suspense>
+              {view.type === 'exam' && (
+                <FinalExamView
+                  bestExam={progress.bestExam}
+                  onCompleteExam={handleCompleteExam}
+                  onOpenReview={() => navigate({ type: 'review', subject: 'lengua' })}
+                  onOpenUnit={(uid) => openUnit(uid)}
+                />
+              )}
+            </Suspense>
+          </ScreenBoundary>
         </main>
         <Suspense fallback={null}>
           {searchOpen && (
-            <CourseSearchModal
-              open={searchOpen}
-              initialQuery={searchInitialQuery}
-              onClose={() => setSearchOpen(false)}
-              onSelectResult={handleSelectSearchResult}
-            />
+            <ScreenBoundary leave={() => setSearchOpen(false)}>
+              <CourseSearchModal
+                open={searchOpen}
+                initialQuery={searchInitialQuery}
+                onClose={() => setSearchOpen(false)}
+                onSelectResult={handleSelectSearchResult}
+              />
+            </ScreenBoundary>
           )}
         </Suspense>
       </div>

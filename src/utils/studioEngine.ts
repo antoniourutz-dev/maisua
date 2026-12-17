@@ -115,7 +115,7 @@ export function toggleDateSticker(
   currentMap: Record<string, CalendarStickerId[]>,
   dateKey: string,
   stickerId: CalendarStickerId,
-  maxPerDay = 3
+  maxPerDay = 3,
 ): Record<string, CalendarStickerId[]> {
   const existing = currentMap[dateKey] ?? [];
   let nextList: CalendarStickerId[];
@@ -139,7 +139,7 @@ export function toggleDateSticker(
 /** Remove all stickers from a given calendar date */
 export function clearDateStickers(
   currentMap: Record<string, CalendarStickerId[]>,
-  dateKey: string
+  dateKey: string,
 ): Record<string, CalendarStickerId[]> {
   if (!(dateKey in currentMap)) return currentMap;
   const nextMap = { ...currentMap };
@@ -197,52 +197,31 @@ export function buildMonthCalendarGrid(year: number, monthIndex: number): Calend
   return cells;
 }
 
-/** Generate 3 spaced-repetition study tasks leading up to an exam */
-export function generateExamStudyPlan(
-  exam: ExamEvent,
-  todayKey: string
-): StudyTask[] {
+/** Generate up to 3 spaced-repetition study tasks leading up to an exam */
+export function generateExamStudyPlan(exam: ExamEvent, todayKey: string): StudyTask[] {
   const daysLeft = getDaysUntilDate(exam.date, todayKey);
-  const clampToToday = (candidate: string) =>
-    getDaysUntilDate(candidate, todayKey) < 0 ? todayKey : candidate;
-
-  const d1 = clampToToday(shiftDateKey(exam.date, daysLeft >= 4 ? -3 : -2));
-  const d2 = clampToToday(shiftDateKey(exam.date, -1));
-  const d3 = daysLeft >= 6 ? clampToToday(shiftDateKey(exam.date, -5)) : d1;
-
-  const topicSuffix = exam.topics.trim() ? `: ${exam.topics.trim()}` : '';
-
-  const rawTasks: StudyTask[] = [
-    {
-      id: `plan-${exam.id}-1`,
-      date: d3,
-      subjectId: exam.subjectId,
-      title: `Leer lección y hacer esquema (${exam.title}${topicSuffix})`,
-      minutes: 25,
-      done: false,
-      linkedExamId: exam.id,
-    },
-    {
-      id: `plan-${exam.id}-2`,
-      date: d1 === d3 && daysLeft >= 2 ? clampToToday(shiftDateKey(exam.date, -2)) : d1,
-      subjectId: exam.subjectId,
-      title: `Practicar ejercicios y tarjetas 3D (${exam.title})`,
-      minutes: 20,
-      done: false,
-      linkedExamId: exam.id,
-    },
-    {
-      id: `plan-${exam.id}-3`,
-      date: d2,
-      subjectId: exam.subjectId,
-      title: `Repaso final + test rápido antes del examen (${exam.title})`,
-      minutes: 20,
-      done: false,
-      linkedExamId: exam.id,
-    },
-  ];
-
-  return rawTasks;
+  if (daysLeft <= 0) return [];
+  const offsets = daysLeft >= 6 ? [5, 3, 1] : daysLeft >= 3 ? [3, 2, 1] : daysLeft === 2 ? [2, 1] : [1];
+  const topics = exam.topics.trim() ? ' · ' + exam.topics.trim() : '';
+  const steps =
+    offsets.length === 1
+      ? ['Recordar sin mirar, practicar y corregir']
+      : offsets.length === 2
+        ? ['Hacer un esquema y explicarlo', 'Practicar y corregir los errores']
+        : [
+            'Leer y hacer un esquema',
+            'Practicar con ejercicios y tarjetas',
+            'Hacer una prueba y revisar los errores',
+          ];
+  return offsets.map((days, i) => ({
+    id: 'plan-' + exam.id + '-' + (i + 4 - offsets.length),
+    date: shiftDateKey(exam.date, -days),
+    subjectId: exam.subjectId,
+    title: steps[i] + ' · ' + exam.title + topics,
+    minutes: i === 0 ? 25 : 20,
+    done: false,
+    linkedExamId: exam.id,
+  }));
 }
 
 /** Format seconds into MM:SS for the Pomodoro focus timer */
@@ -254,15 +233,8 @@ export function formatTimerSeconds(totalSeconds: number): string {
 }
 
 /** Leitner mastery promotion/demotion helper */
-export function updateFlashcardBox(
-  card: CustomFlashcard,
-  knewIt: boolean
-): CustomFlashcard {
-  const nextBox: 1 | 2 | 3 = knewIt
-    ? card.box === 1
-      ? 2
-      : 3
-    : 1;
+export function updateFlashcardBox(card: CustomFlashcard, knewIt: boolean): CustomFlashcard {
+  const nextBox: 1 | 2 | 3 = knewIt ? (card.box === 1 ? 2 : 3) : 1;
   return { ...card, box: nextBox };
 }
 
@@ -444,9 +416,7 @@ export function loadStudioState(): StudyStudioState {
       mindMaps: Array.isArray(parsed.mindMaps) ? parsed.mindMaps : fallback.mindMaps,
       whiteboards: Array.isArray(parsed.whiteboards) ? parsed.whiteboards : [],
       pomodoroSessionsCompleted:
-        typeof parsed.pomodoroSessionsCompleted === 'number'
-          ? parsed.pomodoroSessionsCompleted
-          : 0,
+        typeof parsed.pomodoroSessionsCompleted === 'number' ? parsed.pomodoroSessionsCompleted : 0,
     };
   } catch {
     return createInitialStudioState();

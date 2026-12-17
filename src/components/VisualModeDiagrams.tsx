@@ -1,3 +1,4 @@
+import { LabMission } from './LabMission';
 import { useState } from 'react';
 import {
   ArrowLeftRight,
@@ -24,6 +25,7 @@ export function VisualModeDiagrams({
 }: VisualModeDiagramsProps) {
   return (
     <div className="space-y-6">
+      <LabMission id={unitId} />
       {unitId === 'u1' && <VisualUnit1 />}
       {unitId === 'u2' && <VisualUnit2 />}
       {unitId === 'u3' && <VisualUnit3 />}

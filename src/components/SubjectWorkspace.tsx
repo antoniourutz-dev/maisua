@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { uid } from '../utils/presentations';
+import { shuffled } from '../utils/play';
+import { useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Eye,
   Flame,
   Heart,
@@ -17,7 +17,6 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
-  Star,
   Trophy,
   XCircle,
 } from 'lucide-react';
@@ -165,10 +164,10 @@ export function SubjectWorkspace({
   // Default false for true full-language immersion in Euskera, English, and Français!
   const [showSpanishHelper, setShowSpanishHelper] = useState(false);
   const [showCurriculum, setShowCurriculum] = useState(false);
-  const [imgFailed, setImgFailed] = useState(false);
+  const { updateStudio, go } = useLearning();
 
   const meta = ALL_SUBJECTS_CATALOG.find((s) => s.id === subjectId)!;
-  const content = EXTRA_SUBJECT_SOURCES.find(c => c.id === subjectId)!;
+  const content = EXTRA_SUBJECT_SOURCES.find((c) => c.id === subjectId)!;
   const visualBundle = SUBJECT_VISUAL_BUNDLES[subjectId];
   const coverage = CURRICULUM_COVERAGE_BY_SUBJECT[subjectId];
   const style = ACCENT_STYLES[meta.accent];
@@ -180,147 +179,46 @@ export function SubjectWorkspace({
   const prevTabId = tabIdx > 0 ? TAB_ORDER[tabIdx - 1] : null;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-9 space-y-6 sm:space-y-8">
-      {/* Top Switcher Bar (Zero Horizontal Scroll) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-          <button
-            type="button"
-            onClick={onBackToHub}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 whitespace-nowrap min-h-[40px]"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{t.allSubjectsShort}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onOpenSearch()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-violet-200 bg-white text-xs font-semibold text-violet-700 hover:bg-violet-50 whitespace-nowrap min-h-[40px]"
-          >
-            <Search className="w-3.5 h-3.5" />
-            <span>{t.searchTopic}</span>
-          </button>
+    <div className="course-space">
+      <div className="section-title">
+        <button className="link" onClick={onBackToHub}>
+          <ArrowLeft />
+          {t.allSubjectsShort}
+        </button>
+        <SubjectSwitcherPopover
+          currentSubjectId={subjectId}
+          language={content.language}
+          onSelectSubject={onSelectSubject}
+        />
+      </div>
+      <div className="subject-title">
+        <div>
+          <small>
+            {meta.languageLabel} · {meta.curriculumTag} · {stars}/3 ★
+          </small>
+          <h1>{meta.title}</h1>
+          {content.language === 'castellano' && <p>{meta.basqueName}</p>}
         </div>
-
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-mono text-slate-500 hidden lg:inline">
-            {t.decreeRibbon}
-          </span>
-          <SubjectSwitcherPopover
-            currentSubjectId={subjectId}
-            language={content.language}
-            onSelectSubject={(id) => {
-              setImgFailed(false);
-              onSelectSubject(id);
-            }}
-          />
+        <div className="actions">
+          {content.supportsSpanishHelper && (
+            <button aria-pressed={showSpanishHelper} onClick={() => setShowSpanishHelper((v) => !v)}>
+              <Languages />
+              {content.helperToggleLabel ?? t.helperToggleDefault} ·{' '}
+              {showSpanishHelper ? t.helperOn : t.helperOff}
+            </button>
+          )}
+          <button onClick={() => onOpenSearch()}>
+            <Search />
+            {t.searchTopic}
+          </button>
+          <button aria-expanded={showCurriculum} onClick={() => setShowCurriculum((v) => !v)}>
+            <ShieldCheck />
+            {showCurriculum ? t.curriculumBtnHide : t.curriculumBtnShow}
+          </button>
         </div>
       </div>
-
-      {/* Illustrated Subject Header */}
-      <section className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-        <div className={`h-1.5 w-full ${style.topStrip}`} aria-hidden="true" />
-        <div className="p-5 sm:p-8 space-y-5">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-center">
-            <div className="lg:col-span-8 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-500">
-                  <span className={`font-bold ${style.text}`}>{meta.languageLabel}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{meta.curriculumTag}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">
-                    {record.bestQuizGrade !== null
-                      ? `${t.bestTestPrefix}: ${record.bestQuizGrade.toFixed(1)}/10`
-                      : t.testPending}
-                  </span>
-                </div>
-
-                <div
-                  className="flex items-center gap-1 shrink-0"
-                  aria-label={t.starsAria(stars, meta.title)}
-                >
-                  {[1, 2, 3].map((n) => (
-                    <Star
-                      key={n}
-                      className={`w-5 h-5 ${
-                        n <= stars ? 'fill-amber-400 text-amber-500' : 'text-slate-300'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <h1 className="font-display text-2xl sm:text-4xl font-bold text-slate-900 leading-tight">
-                  {meta.title}
-                </h1>
-                {content.language === 'castellano' &&
-                  meta.basqueName.toLowerCase() !== meta.title.toLowerCase() && (
-                    <p className="text-xs sm:text-sm font-medium text-slate-500 mt-0.5">
-                      {t.officialBasqueNameLabel}{' '}
-                      <strong className="text-slate-700">{meta.basqueName}</strong>
-                    </p>
-                  )}
-              </div>
-
-              <p className="text-sm sm:text-lg text-slate-600 leading-relaxed max-w-3xl">
-                {meta.subtitle}
-              </p>
-
-              {/* Immersion Support + Official Decree Coverage Controls */}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                {content.supportsSpanishHelper && (
-                  <button
-                    type="button"
-                    onClick={() => setShowSpanishHelper((v) => !v)}
-                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-colors ${
-                      showSpanishHelper
-                        ? 'bg-violet-50 border-violet-200 text-violet-800'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Languages className="w-4 h-4 shrink-0" />
-                    <span>
-                      {content.helperToggleLabel ?? t.helperToggleDefault}:{' '}
-                      {showSpanishHelper ? t.helperOn : t.helperOff}
-                    </span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  aria-expanded={showCurriculum}
-                  onClick={() => setShowCurriculum((v) => !v)}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50/90 text-xs sm:text-sm font-bold text-emerald-900 hover:bg-emerald-100/80 transition-colors"
-                >
-                  <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
-                  <span>{showCurriculum ? t.curriculumBtnHide : t.curriculumBtnShow}</span>
-                  {showCurriculum ? (
-                    <ChevronUp className="w-4 h-4 text-emerald-700 shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-emerald-700 shrink-0" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {!imgFailed && (
-              <div
-                className={`lg:col-span-4 rounded-2xl overflow-hidden border border-slate-200/80 aspect-[16/9] lg:aspect-[4/3] ${style.softBg}`}
-              >
-                <img
-                  src={meta.illustration}
-                  alt={meta.illustrationAlt}
-                  referrerPolicy="no-referrer"
-                  onError={() => setImgFailed(true)}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
-          </div>
-
+      <section className="mode-box">
+        <div>
           {/* Collapsible Official Decree 77/2023 Verification Panel */}
           {showCurriculum && (
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 sm:p-5 space-y-3">
@@ -334,7 +232,10 @@ export function SubjectWorkspace({
               </div>
               <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs sm:text-sm text-emerald-950">
                 {coverage.blocks.map((block, i) => (
-                  <li key={i} className="flex items-start gap-2 bg-white/80 rounded-xl p-3 border border-emerald-200/70">
+                  <li
+                    key={i}
+                    className="flex items-start gap-2 bg-white/80 rounded-xl p-3 border border-emerald-200/70"
+                  >
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                     <span>{block}</span>
                   </li>
@@ -382,14 +283,53 @@ export function SubjectWorkspace({
       {/* Active Mode Content */}
       <div role="tabpanel">
         {activeTab === 'mapa-mental' && (
-          <SubjectMindMap
-            key={subjectId}
-            bundle={visualBundle}
-            language={content.language}
-            topicIds={content.topics.map((tp) => tp.id)}
-            onGoToLab={() => onSelectTab('laboratorio')}
-            onGoToGames={() => onSelectTab('reto')}
-          />
+          <div className="space-y-4">
+            <div className="actions">
+              <button
+                onClick={() => {
+                  const id = uid();
+                  updateStudio((s) => ({
+                    ...s,
+                    mindMaps: [
+                      {
+                        id,
+                        subjectId,
+                        title: visualBundle.mindMapCenter,
+                        centerTopic: visualBundle.mindMapCenter,
+                        updatedAt: Date.now(),
+                        branches: visualBundle.branches.map((b) => ({
+                          id: uid(),
+                          title: b.label,
+                          items: [b.shortHook, b.visualFormula, ...b.examples].filter(Boolean),
+                          color: b.tone === 'teal' ? ('emerald' as const) : b.tone,
+                        })),
+                      },
+                      ...s.mindMaps,
+                    ],
+                  }));
+                  go({ type: 'studio', tab: 'esquemas', id });
+                }}
+              >
+                <Layers />
+                {
+                  {
+                    castellano: 'Editar una copia en mi taller',
+                    euskera: 'Editatu kopia bat tailerrean',
+                    english: 'Edit a copy in my workshop',
+                    francais: 'Modifier une copie dans mon atelier',
+                  }[content.language]
+                }
+              </button>
+            </div>
+            <SubjectMindMap
+              key={subjectId}
+              bundle={visualBundle}
+              language={content.language}
+              topicIds={content.topics.map((tp) => tp.id)}
+              onGoToLab={() => onSelectTab('laboratorio')}
+              onGoToGames={() => onSelectTab('reto')}
+            />
+          </div>
         )}
 
         {activeTab === 'laboratorio' && (
@@ -559,16 +499,10 @@ function FlashcardsDeck({
             <Layers className="w-4 h-4" />
             <span>{t.flashcardsKicker}</span>
           </div>
-          <h2 className="font-display text-2xl font-bold text-slate-900 mt-1">
-            {t.flashcardsHeading}
-          </h2>
+          <h2 className="font-display text-2xl font-bold text-slate-900 mt-1">{t.flashcardsHeading}</h2>
         </div>
         <div className="flex items-center gap-3">
-          <FlashcardMasteryRing
-            mastered={masteredIds.length}
-            total={cards.length}
-            accent={accent}
-          />
+          <FlashcardMasteryRing mastered={masteredIds.length} total={cards.length} accent={accent} />
           <span className="text-sm font-semibold text-slate-600 tabular-nums">
             {t.masteredLabel} {masteredIds.length}/{cards.length}
           </span>
@@ -753,9 +687,7 @@ function GuidedPracticeRunner({
         <div className={`text-xs font-mono font-bold ${accentText}`}>
           {t.practiceCounter(idx + 1, questions.length, q.topicTitle)}
         </div>
-        <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 mt-1">
-          {q.prompt}
-        </h2>
+        <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 mt-1">{q.prompt}</h2>
       </div>
 
       {selected === null && (
@@ -913,10 +845,8 @@ function SubjectChallengeAndQuiz({
   const [matchScore, setMatchScore] = useState(0);
   const [matchFeedback, setMatchFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const rightOrder = useMemo(() => {
-    const copy = [...matchPairs];
-    return copy.sort((a, b) => a.rightMatch.localeCompare(b.rightMatch));
-  }, [matchPairs]);
+  const [rightOrder, reorder] = useState(() => shuffled(matchPairs));
+  const [quick, shuffleQuick] = useState(() => shuffled(quickRounds));
 
   // Lightning Challenge state
   const [rIdx, setRIdx] = useState(0);
@@ -954,16 +884,18 @@ function SubjectChallengeAndQuiz({
   };
 
   const resetMatchGame = () => {
+    reorder(shuffled(matchPairs));
     setSelectedLeftId(null);
     setMatchedIds([]);
     setMatchScore(0);
     setMatchFeedback(null);
   };
 
-  const currentRound = quickRounds[rIdx];
+  const currentRound = quick[rIdx];
 
   const handleQuickAnswer = (pickedTrue: boolean) => {
     if (rFeedback) return;
+    answer('tf/' + subjectId + '/' + currentRound.id, pickedTrue ? 0 : 1);
     const ok = pickedTrue === currentRound.isTrue;
     if (ok) {
       const nextStreak = streak + 1;
@@ -989,6 +921,7 @@ function SubjectChallengeAndQuiz({
   };
 
   const restartQuick = () => {
+    shuffleQuick(shuffled(quickRounds));
     setRIdx(0);
     setLives(3);
     setStreak(0);
@@ -1114,8 +1047,8 @@ function SubjectChallengeAndQuiz({
                         matched
                           ? 'bg-emerald-50 border-emerald-300 text-emerald-800 opacity-75'
                           : active
-                          ? 'bg-violet-700 border-violet-700 text-white shadow-xs'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 hover:border-violet-300'
+                            ? 'bg-violet-700 border-violet-700 text-white shadow-xs'
+                            : 'bg-slate-50 border-slate-200 text-slate-900 hover:border-violet-300'
                       }`}
                     >
                       <span className="font-semibold text-sm sm:text-base">{pair.leftTitle}</span>
@@ -1125,8 +1058,8 @@ function SubjectChallengeAndQuiz({
                             active
                               ? 'bg-white/20 text-white'
                               : matched
-                              ? 'bg-emerald-200/70 text-emerald-900'
-                              : 'bg-white text-slate-500 border border-slate-200'
+                                ? 'bg-emerald-200/70 text-emerald-900'
+                                : 'bg-white text-slate-500 border border-slate-200'
                           }`}
                         >
                           {pair.leftBadge}
@@ -1151,8 +1084,8 @@ function SubjectChallengeAndQuiz({
                         matched
                           ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                           : selectedLeftId
-                          ? 'bg-white border-violet-300 text-slate-900 hover:bg-violet-50 cursor-pointer'
-                          : 'bg-white border-slate-200 text-slate-500'
+                            ? 'bg-white border-violet-300 text-slate-900 hover:bg-violet-50 cursor-pointer'
+                            : 'bg-white border-slate-200 text-slate-500'
                       }`}
                     >
                       <span className="font-semibold text-sm sm:text-base">{pair.rightMatch}</span>
@@ -1271,9 +1204,7 @@ function SubjectChallengeAndQuiz({
                   onClick={handleQuickNext}
                   className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-sm font-semibold shrink-0 ${accentBtn}`}
                 >
-                  <span>
-                    {rIdx + 1 >= quickRounds.length || lives <= 0 ? t.seeScoreBtn : t.next}
-                  </span>
+                  <span>{rIdx + 1 >= quickRounds.length || lives <= 0 ? t.seeScoreBtn : t.next}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>

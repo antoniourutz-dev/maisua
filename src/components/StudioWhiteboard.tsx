@@ -18,35 +18,25 @@ import {
 import { ALL_SUBJECTS_CATALOG } from '../data/subjectsCatalog';
 import type { SubjectId } from '../types/subjects';
 import type { SavedWhiteboardNote, WhiteboardPaper } from '../types/studio';
-import { playGameSound } from '../utils/soundFx';
+import type { Stroke, Point, DrawTool } from '../types/studio';
+import { get, set } from 'idb-keyval';
+import { deck, slide } from '../utils/presentations';
+import { useLearning } from './Learning';
+import { Type, Presentation } from 'lucide-react';
+const draftKey = 'maisua.pizarra.v1';
+type Draft = {
+  paper: WhiteboardPaper;
+  strokes: Stroke[];
+  loadedBackdropUrl: string | null;
+  boardTitle: string;
+  boardSubject: SubjectId;
+};
 
 interface StudioWhiteboardProps {
+  targetId?: string;
   savedBoards: SavedWhiteboardNote[];
   onSaveBoard: (board: SavedWhiteboardNote) => void;
   onDeleteBoard: (id: string) => void;
-}
-
-type DrawTool =
-  | 'pen'
-  | 'highlighter'
-  | 'line'
-  | 'rect'
-  | 'eraser'
-  | 'stamp-star'
-  | 'stamp-check'
-  | 'stamp-circle'
-  | 'stamp-triangle';
-
-interface Point {
-  x: number;
-  y: number;
-}
-
-interface Stroke {
-  tool: DrawTool;
-  color: string;
-  width: number;
-  points: Point[];
 }
 
 const PAPER_OPTIONS: { id: WhiteboardPaper; label: string }[] = [
@@ -160,18 +150,14 @@ function drawPaperBackground(ctx: CanvasRenderingContext2D, paper: WhiteboardPap
   ctx.restore();
 }
 
-function drawStrokeOnCtx(
-  ctx: CanvasRenderingContext2D,
-  stroke: Stroke,
-  paper: WhiteboardPaper
-) {
+function drawStrokeOnCtx(ctx: CanvasRenderingContext2D, stroke: Stroke) {
   if (stroke.points.length === 0) return;
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
   if (stroke.tool === 'eraser') {
-    ctx.strokeStyle = paper === 'chalkboard' ? '#143d2c' : '#ffffff';
+    ctx.globalCompositeOperation = 'destination-out';
     ctx.lineWidth = stroke.width * 4.5;
   } else if (stroke.tool === 'highlighter') {
     ctx.strokeStyle = stroke.color;
@@ -183,7 +169,13 @@ function drawStrokeOnCtx(
   }
 
   const pts = stroke.points;
-  if (stroke.tool === 'stamp-star') {
+  if (stroke.tool === 'text') {
+    const c = pts[pts.length - 1];
+    const px = 18 + stroke.width * 3;
+    ctx.font = '600 ' + px + 'px sans-serif';
+    ctx.fillStyle = stroke.color;
+    ctx.fillText(stroke.text ?? '', c.x, Math.max(px, c.y), Math.max(1, CANVAS_W - c.x));
+  } else if (stroke.tool === 'stamp-star') {
     const c = pts[pts.length - 1];
     const outerR = 24 + stroke.width * 2;
     const innerR = outerR * 0.45;
@@ -267,9 +259,13 @@ function drawStrokeOnCtx(
 
 export function StudioWhiteboard({
   savedBoards,
+  targetId,
   onSaveBoard,
   onDeleteBoard,
 }: StudioWhiteboardProps) {
+  useEffect(() => {
+    if (targetId) document.getElementById(targetId)?.scrollIntoView({ block: 'center' });
+  }, [targetId]);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeStrokeRef = useRef<Stroke | null>(null);
   const isDrawingRef = useRef(false);
@@ -285,40 +281,68 @@ export function StudioWhiteboard({
   const [boardSubject, setBoardSubject] = useState<SubjectId>('matematicas');
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
 
-  const renderAll = useCallback(
-    (strokeList: Stroke[], previewStroke: Stroke | null = null) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      const drawVectorLayer = () => {
-        for (const s of strokeList) {
-          drawStrokeOnCtx(ctx, s, paper);
-        }
-        if (previewStroke) {
-          drawStrokeOnCtx(ctx, previewStroke, paper);
-        }
-      };
-
-      drawPaperBackground(ctx, paper);
-      if (loadedBackdropUrl) {
-        const img = new Image();
-        img.onload = () => {
-          ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
-          drawVectorLayer();
-        };
-        img.src = loadedBackdropUrl;
-      } else {
-        drawVectorLayer();
-      }
-    },
-    [loadedBackdropUrl, paper]
-  );
-
+  const { present } = useLearning();
+  const [caption, label] = useState('');
+  const [ready, start] = useState(false);
+  const [error, warn] = useState(false);
+  const [base, setBase] = useState<HTMLImageElement>();
+  const [layer] = useState(() => {
+    const c = document.createElement('canvas');
+    c.width = CANVAS_W;
+    c.height = CANVAS_H;
+    return c;
+  });
   useEffect(() => {
-    renderAll(strokes, null);
-  }, [renderAll, strokes]);
+    let current = true;
+    get<Draft>(draftKey)
+      .then((d) => {
+        if (!current || !d) return;
+        setBoardTitle(d.boardTitle);
+        setBoardSubject(d.boardSubject);
+        setPaper(d.paper);
+        if (d.paper === 'chalkboard') setColor('#ffffff');
+        setLoadedBackdropUrl(d.loadedBackdropUrl);
+        setStrokes(d.strokes);
+      })
+      .catch(() => warn(true))
+      .finally(() => start(true));
+    return () => {
+      current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (ready)
+      set(draftKey, { boardTitle, boardSubject, paper, loadedBackdropUrl, strokes }).catch(() =>
+        warn(true),
+      );
+  }, [ready, boardTitle, boardSubject, paper, loadedBackdropUrl, strokes]);
+  useEffect(() => {
+    setBase(undefined);
+    if (!loadedBackdropUrl) return;
+    const img = new Image();
+    img.onload = () => setBase(img);
+    img.src = loadedBackdropUrl;
+    return () => {
+      img.onload = null;
+    };
+  }, [loadedBackdropUrl]);
+  const renderAll = useCallback(
+    (strokeList: Stroke[], preview?: Stroke) => {
+      const ctx = canvasRef.current?.getContext('2d');
+      if (!ctx) return;
+      const ink = layer.getContext('2d')!;
+      ink.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      for (const s of strokeList) drawStrokeOnCtx(ink, s);
+      if (preview) drawStrokeOnCtx(ink, preview);
+      drawPaperBackground(ctx, paper);
+      if (base) ctx.drawImage(base, 0, 0, CANVAS_W, CANVAS_H);
+      ctx.drawImage(layer, 0, 0);
+    },
+    [base, layer, paper],
+  );
+  useEffect(() => {
+    renderAll(strokes);
+  }, [renderAll, strokes, ready]);
 
   const handlePaperSwitch = (nextPaper: WhiteboardPaper) => {
     setPaper(nextPaper);
@@ -341,6 +365,7 @@ export function StudioWhiteboard({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!e.isPrimary || (tool === 'text' && !caption.trim())) return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -350,6 +375,7 @@ export function StudioWhiteboard({
     isDrawingRef.current = true;
     const newStroke: Stroke = {
       tool,
+      text: tool === 'text' ? caption : undefined,
       color,
       width: strokeWidth,
       points: [pt],
@@ -359,14 +385,14 @@ export function StudioWhiteboard({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!isDrawingRef.current || !activeStrokeRef.current) return;
+    if (!e.isPrimary || !isDrawingRef.current || !activeStrokeRef.current) return;
     const pt = getCanvasPoint(e);
     activeStrokeRef.current.points.push(pt);
     renderAll(strokes, activeStrokeRef.current);
   };
 
-  const handlePointerUp = () => {
-    if (!isDrawingRef.current || !activeStrokeRef.current) return;
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!e.isPrimary || !isDrawingRef.current || !activeStrokeRef.current) return;
     isDrawingRef.current = false;
     const finishedStroke = activeStrokeRef.current;
     activeStrokeRef.current = null;
@@ -389,6 +415,12 @@ export function StudioWhiteboard({
   };
 
   const handleClear = () => {
+    if (
+      (strokes.length || loadedBackdropUrl) &&
+      !confirm('¿Limpiar el borrador? Las copias guardadas se conservarán.')
+    )
+      return;
+    setBoardTitle('');
     setStrokes([]);
     setRedoStack([]);
     setLoadedBackdropUrl(null);
@@ -398,20 +430,20 @@ export function StudioWhiteboard({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const dataUrl = canvas.toDataURL('image/png');
-    const subjName =
-      ALL_SUBJECTS_CATALOG.find((s) => s.id === boardSubject)?.shortTitle ?? 'Apuntes';
+    const subjName = ALL_SUBJECTS_CATALOG.find((s) => s.id === boardSubject)?.shortTitle ?? 'Apuntes';
     const note: SavedWhiteboardNote = {
       id: `wb-${Date.now()}`,
       title: boardTitle.trim() || `Pizarra de ${subjName}`,
       subjectId: boardSubject,
       paper,
       dataUrl,
+      strokes,
+      backdrop: loadedBackdropUrl,
       updatedAt: Date.now(),
     };
     onSaveBoard(note);
-    setBoardTitle('');
-    playGameSound('correct', true);
-    setSaveFeedback(`Guardada como «${note.title}»`);
+
+    setSaveFeedback(`Copia creada · «${note.title}»`);
     window.setTimeout(() => setSaveFeedback(null), 2600);
   };
 
@@ -425,31 +457,43 @@ export function StudioWhiteboard({
   };
 
   const handleLoadSaved = (note: SavedWhiteboardNote) => {
-    setPaper(note.paper);
+    if (
+      (strokes.length || loadedBackdropUrl) &&
+      !confirm('¿Sustituir el borrador actual por esta copia?')
+    )
+      return;
+    handlePaperSwitch(note.paper);
     setBoardSubject(note.subjectId);
     setBoardTitle(note.title);
-    setStrokes([]);
+    setStrokes(note.strokes ?? []);
     setRedoStack([]);
-    setLoadedBackdropUrl(note.dataUrl);
+    setLoadedBackdropUrl(note.strokes ? (note.backdrop ?? null) : note.dataUrl);
+    canvasRef.current?.scrollIntoView({ block: 'center' });
   };
 
   return (
     <div className="space-y-6">
-      {/* Toolbar & Canvas Container with Creative Sky-Indigo Easel Styling */}
-      <section className="bg-gradient-to-br from-sky-50/70 via-white to-indigo-50/60 rounded-3xl border-2 border-sky-200/90 p-4 sm:p-6 space-y-4 shadow-xs">
+      {error && <p role="alert">No se pudo guardar el borrador. Descarga el dibujo en PNG.</p>}
+      <section className="sheet space-y-4 drawing" inert={!ready}>
         {/* Top Row: Tools + Paper Templates */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-sky-100">
           {/* Drawing & Quick-Stamp Tools */}
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Herramientas de dibujo">
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="group"
+            aria-label="Herramientas de dibujo"
+          >
             {[
               { id: 'pen' as const, label: 'Bolígrafo', Icon: PenTool },
               { id: 'highlighter' as const, label: 'Subrayador', Icon: Highlighter },
               { id: 'line' as const, label: 'Línea', Icon: Minus },
+              { id: 'text' as const, label: 'Texto', Icon: Type },
               { id: 'rect' as const, label: 'Cuadro', Icon: Square },
               { id: 'eraser' as const, label: 'Goma', Icon: Eraser },
             ].map(({ id, label, Icon }) => (
               <button
                 key={id}
+                aria-pressed={tool === id}
                 type="button"
                 onClick={() => {
                   setTool(id);
@@ -478,10 +522,10 @@ export function StudioWhiteboard({
             ].map(({ id, label, Icon }) => (
               <button
                 key={id}
+                aria-pressed={tool === id}
                 type="button"
                 onClick={() => {
                   setTool(id);
-                  playGameSound('snap', true);
                 }}
                 className={`inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold border-2 transition-all min-h-[40px] ${
                   tool === id
@@ -496,10 +540,15 @@ export function StudioWhiteboard({
           </div>
 
           {/* Paper Template Switcher */}
-          <div className="flex flex-wrap items-center gap-1 bg-sky-100/70 p-1 rounded-xl border border-sky-200/70" role="group" aria-label="Tipo de hoja">
+          <div
+            className="flex flex-wrap items-center gap-1 bg-sky-100/70 p-1 rounded-xl border border-sky-200/70"
+            role="group"
+            aria-label="Tipo de hoja"
+          >
             {PAPER_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
+                aria-pressed={paper === opt.id}
                 type="button"
                 onClick={() => handlePaperSwitch(opt.id)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
@@ -535,7 +584,11 @@ export function StudioWhiteboard({
               ))}
             </div>
 
-            <div className="flex items-center gap-1 border-l border-slate-200 pl-3" role="group" aria-label="Grosor">
+            <div
+              className="flex items-center gap-1 border-l border-slate-200 pl-3"
+              role="group"
+              aria-label="Grosor"
+            >
               {[
                 { w: 2, label: 'Fino' },
                 { w: 4, label: 'Medio' },
@@ -589,10 +642,25 @@ export function StudioWhiteboard({
           </div>
         </div>
 
-        {/* Interactive HiDPI Drawing Surface with Warm Wooden/Amber Classroom Frame */}
-        <div className="rounded-2xl overflow-hidden border-4 border-amber-300/80 bg-white shadow-sm">
+        {tool === 'text' && (
+          <label>
+            Escribe una etiqueta y toca la pizarra para colocarla
+            <input
+              className="field"
+              placeholder="Texto del dibujo"
+              value={caption}
+              maxLength={70}
+              onChange={(e) => label(e.target.value)}
+            />
+          </label>
+        )}
+        {loadedBackdropUrl && (
+          <p className="fine">Este dibujo antiguo es un fondo fijo. Puedes anotar y borrar encima.</p>
+        )}
+        <div className="rounded-2xl overflow-hidden border border-slate-300 bg-white shadow-sm">
           <canvas
             ref={canvasRef}
+            aria-label="Pizarra para dibujar con ratón, dedo o lápiz"
             width={CANVAS_W}
             height={CANVAS_H}
             data-testid="whiteboard-canvas"
@@ -632,14 +700,16 @@ export function StudioWhiteboard({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              disabled={!!loadedBackdropUrl && !base}
               onClick={handleSaveSnapshot}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-semibold min-h-[42px]"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-semibold min-h-[42px]"
             >
               <Save className="w-4 h-4" />
               <span>Guardar pizarra</span>
             </button>
             <button
               type="button"
+              disabled={!!loadedBackdropUrl && !base}
               onClick={handleDownloadPng}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold min-h-[42px]"
             >
@@ -660,28 +730,32 @@ export function StudioWhiteboard({
           <h3 className="font-display text-lg font-bold text-slate-900">
             Mis pizarras guardadas ({savedBoards.length})
           </h3>
-          <span className="text-xs text-slate-500">Se guardan automáticamente en tu dispositivo</span>
+          <span className="text-xs text-slate-500">
+            Borrador automático · Guarda una copia para añadirla aquí
+          </span>
         </div>
 
         {savedBoards.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-6 text-center text-sm text-slate-500">
-            Dibuja operaciones, geometría o esquemas arriba y pulsa <strong>Guardar pizarra</strong> para conservar tus notas visuales.
+            Dibuja operaciones, geometría o esquemas arriba y pulsa <strong>Guardar pizarra</strong> para
+            conservar tus notas visuales.
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {savedBoards.map((note) => {
               const subjLabel =
-                ALL_SUBJECTS_CATALOG.find((s) => s.id === note.subjectId)?.shortTitle ??
-                note.subjectId;
+                ALL_SUBJECTS_CATALOG.find((s) => s.id === note.subjectId)?.shortTitle ?? note.subjectId;
               return (
                 <article
                   key={note.id}
+                  id={note.id}
+                  style={targetId === note.id ? { outline: '2px solid var(--green)' } : {}}
                   className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col justify-between"
                 >
                   <img
                     src={note.dataUrl}
                     alt={`Pizarra guardada: ${note.title}`}
-                    className="w-full h-36 object-cover border-b border-slate-100"
+                    className="w-full h-36 object-contain border-b border-slate-100"
                   />
                   <div className="p-3.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
@@ -708,6 +782,22 @@ export function StudioWhiteboard({
                       </button>
                     </div>
                   </div>
+                  <button
+                    className="link"
+                    onClick={() =>
+                      present(
+                        deck(
+                          note.title,
+                          note.subjectId,
+                          [{ ...slide('image', note.title), image: note.dataUrl, alt: note.title }],
+                          'board:' + note.id,
+                        ),
+                      )
+                    }
+                  >
+                    <Presentation />
+                    Crear presentación
+                  </button>
                 </article>
               );
             })}
