@@ -15,7 +15,8 @@ import { StudioWhiteboard } from './StudioWhiteboard';
 import { StudioExamPlanner } from './StudioExamPlanner';
 import { StudioFlashcardMaker } from './StudioFlashcardMaker';
 import { StudioMindMapCreator } from './StudioMindMapCreator';
-import { DeckShelf, Presentations } from './Presentations';
+import { Designer } from '../design/Designer';
+import { DeckShelf, Presentations, NewFormats, Gallery } from './Presentations';
 import { useLearning } from './Learning';
 
 export function StudyStudioWorkspace({
@@ -30,13 +31,15 @@ export function StudyStudioWorkspace({
   onRewardPoints: (n: number) => void;
 }) {
   const { studio, library, go, today, state, updateStudio } = useLearning();
+  const doc = tab === 'presentaciones' && library.decks.find((d) => d.id === id);
+  if (doc) return <Designer key={doc.id} initial={doc} />;
   const boards = [...library.boards, ...studio.whiteboards];
   const pending = studio.tasks.filter((t) => !t.done).sort((a, b) => a.date.localeCompare(b.date));
   const due = studio.flashcards.filter((c) => !c.due || c.due <= today);
   const tabs = [
     ['inicio', 'Mi espacio', PanelsTopLeft, ''],
     ['calendario', 'Agenda', CalendarDays, pending.length + ' tareas pendientes'],
-    ['presentaciones', 'Presentaciones', Presentation, library.decks.length + ' presentaciones'],
+    ['presentaciones', 'Diseños', Presentation, library.decks.length + ' diseños'],
     ['esquemas', 'Esquemas', Network, studio.mindMaps.length + ' esquemas'],
     ['tarjetas', 'Tarjetas', Layers, due.length + ' para repasar'],
     ['pizarra', 'Pizarra', PenTool, boards.length + ' dibujos guardados'],
@@ -71,13 +74,11 @@ export function StudyStudioWorkspace({
               }
             >
               <small>Del cuaderno al aula</small>
-              <h2>Prepara tu exposición</h2>
-              <p>
-                Reúne tus apuntes y dibujos, ensaya con un cronómetro y llévate las diapositivas a clase.
-              </p>
+              <h2>Dale forma a tus ideas</h2>
+              <p>Crea presentaciones, carteles e infografías con tus apuntes, fotos y dibujos.</p>
               <button className="primary" onClick={() => open('presentaciones')}>
                 <Plus />
-                Crear presentación
+                Explorar plantillas
               </button>
             </article>
             <section className="sheet">
@@ -123,17 +124,22 @@ export function StudyStudioWorkspace({
               )}
             </section>
           </div>
+          <section className="design-block">
+            <h2>Crear desde cero</h2>
+            <NewFormats />
+          </section>
           {library.decks.length > 0 && (
             <>
               <div className="section-title">
                 <h2>Seguir editando</h2>
                 <button className="link" onClick={() => open('presentaciones')}>
-                  Ver todas <ChevronRight />
+                  Ver todo <ChevronRight />
                 </button>
               </div>
-              <DeckShelf max={3} />
+              <DeckShelf max={4} />
             </>
           )}
+          <Gallery mini />
           <div className="tool-grid">
             {tabs.slice(1).map(([key, title, Icon, hint]) => (
               <button className="sheet" key={key} onClick={() => open(key)}>

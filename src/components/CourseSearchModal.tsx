@@ -60,7 +60,7 @@ export function CourseSearchModal({
   type Personal = { label: string; title: string; text: string; view: AppView };
   const items: Personal[] = [
     ...library.decks.map((d): Personal => ({
-      label: 'Presentación',
+      label: d.format && d.format !== 'wide' ? 'Diseño' : 'Presentación',
       title: d.title || 'Sin título',
       text: d.slides.map((s) => s.title + ' ' + s.body + ' ' + s.notes).join(' '),
       view: { type: 'studio', tab: 'presentaciones', id: d.id },

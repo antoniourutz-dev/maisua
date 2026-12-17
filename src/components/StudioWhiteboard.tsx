@@ -22,7 +22,10 @@ import type { Stroke, Point, DrawTool } from '../types/studio';
 import { get, set } from 'idb-keyval';
 import { deck, slide } from '../utils/presentations';
 import { useLearning } from './Learning';
-import { Type, Presentation } from 'lucide-react';
+import { boardStroke } from '../design/classwork';
+import { layer as makeLayer, type Layer } from '../design/model';
+import { page } from '../design/templates';
+import { Type, Presentation, Maximize2, Minimize2, Shapes } from 'lucide-react';
 const draftKey = 'maisua.pizarra.v1';
 type Draft = {
   paper: WhiteboardPaper;
@@ -270,6 +273,15 @@ export function StudioWhiteboard({
   const activeStrokeRef = useRef<Stroke | null>(null);
   const isDrawingRef = useRef(false);
 
+  const [expanded, expand] = useState(false);
+  useEffect(() => {
+    if (!expanded) return;
+    function close(ev: KeyboardEvent) {
+      if (ev.key === 'Escape') expand(false);
+    }
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [expanded]);
   const [paper, setPaper] = useState<WhiteboardPaper>('grid');
   const [tool, setTool] = useState<DrawTool>('pen');
   const [color, setColor] = useState('#0f172a');
@@ -426,6 +438,26 @@ export function StudioWhiteboard({
     setLoadedBackdropUrl(null);
   };
 
+  function designBoard() {
+    // Freeze only the prefix affected by the last eraser, keeping subsequent strokes editable.
+    const last = strokes.map((s) => s.tool).lastIndexOf('eraser');
+    renderAll(strokes.slice(0, last + 1));
+    const src = canvasRef.current!.toDataURL('image/png');
+    renderAll(strokes);
+    const title = boardTitle.trim() || 'Mi pizarra';
+    const items: Layer[] = [
+      makeLayer('image', 80, 67.5, CANVAS_W, CANVAS_H, '#ffffff', { src, alt: title, locked: true }),
+    ];
+    for (const s of strokes.slice(last + 1)) {
+      const item = boardStroke(s, 80, 67.5);
+      if (item) items.push(item);
+    }
+    expand(false);
+    present({
+      ...deck(title, boardSubject, [page({ background: '#ffffff', layers: items })]),
+      format: 'wide',
+    });
+  }
   const handleSaveSnapshot = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -474,9 +506,19 @@ export function StudioWhiteboard({
   return (
     <div className="space-y-6">
       {error && <p role="alert">No se pudo guardar el borrador. Descarga el dibujo en PNG.</p>}
-      <section className="sheet space-y-4 drawing" inert={!ready}>
+      <section className={'sheet space-y-4 drawing' + (expanded ? ' fullBoard' : '')} inert={!ready}>
+        <div className="actions boardModes">
+          <button onClick={() => expand(!expanded)}>
+            {expanded ? <Minimize2 /> : <Maximize2 />}
+            {expanded ? 'Salir de pantalla completa' : 'Ampliar pizarra'}
+          </button>
+          <button disabled={!!loadedBackdropUrl && !base} onClick={designBoard}>
+            <Shapes />
+            Editar como diseño
+          </button>
+        </div>
         {/* Top Row: Tools + Paper Templates */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-sky-100">
+        <div className="boardTools flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-sky-100">
           {/* Drawing & Quick-Stamp Tools */}
           <div
             className="flex flex-wrap items-center gap-1.5"
@@ -493,6 +535,8 @@ export function StudioWhiteboard({
             ].map(({ id, label, Icon }) => (
               <button
                 key={id}
+                aria-label={label}
+                title={label}
                 aria-pressed={tool === id}
                 type="button"
                 onClick={() => {
@@ -522,6 +566,8 @@ export function StudioWhiteboard({
             ].map(({ id, label, Icon }) => (
               <button
                 key={id}
+                aria-label={label}
+                title={label}
                 aria-pressed={tool === id}
                 type="button"
                 onClick={() => {
@@ -564,7 +610,7 @@ export function StudioWhiteboard({
         </div>
 
         {/* Second Row: Ink Colors, Stroke Thickness, Undo/Redo/Clear */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="boardInk flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5" role="group" aria-label="Color de tinta">
               {INK_COLORS.map((c) => (
@@ -657,7 +703,7 @@ export function StudioWhiteboard({
         {loadedBackdropUrl && (
           <p className="fine">Este dibujo antiguo es un fondo fijo. Puedes anotar y borrar encima.</p>
         )}
-        <div className="rounded-2xl overflow-hidden border border-slate-300 bg-white shadow-sm">
+        <div className="boardPaper rounded-2xl overflow-hidden border border-slate-300 bg-white shadow-sm">
           <canvas
             ref={canvasRef}
             aria-label="Pizarra para dibujar con ratón, dedo o lápiz"
@@ -673,7 +719,7 @@ export function StudioWhiteboard({
         </div>
 
         {/* Save & Export Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="boardFooter flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
             <input
               type="text"
