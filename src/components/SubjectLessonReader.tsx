@@ -1,3 +1,6 @@
+import { OralPractice, ReadLine } from '../oral/OralPractice';
+import { useVoice } from '../oral/useVoice';
+import { topicFor } from '../oral/course';
 import { LessonTools, useLearning } from './Learning';
 import { useEffect, useState } from 'react';
 import {
@@ -135,6 +138,8 @@ export function SubjectLessonReader({
   const safeIdx = Math.min(selectedIdx, Math.max(0, topics.length - 1));
   const topic = topics[safeIdx];
   const enrichment = getLessonEnrichment(topic.id);
+  const oral = topicFor(topic.id);
+  const voice = useVoice(topic.id, oral?.locale);
   const [retry, again] = useState(false);
   const [steps, show] = useState(0);
   useEffect(() => {
@@ -220,6 +225,9 @@ export function SubjectLessonReader({
         </div>
       </nav>
 
+      {oral && (
+        <OralPractice key={topic.id} voice={voice} topicId={topic.id} helper={showSpanishHelper} />
+      )}
       {/* Active Full Textbook Lesson */}
       <article className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-8">
         {/* Lesson Title & Overview */}
@@ -241,6 +249,14 @@ export function SubjectLessonReader({
           )}
 
           <p className="text-base sm:text-lg text-slate-700 leading-relaxed max-w-4xl">
+            {oral && (
+              <ReadLine
+                voice={voice}
+                id={topic.id + '-summary'}
+                name="el resumen"
+                text={topic.summary}
+              />
+            )}
             {topic.summary}
           </p>
 
@@ -286,7 +302,22 @@ export function SubjectLessonReader({
 
                 <div className="space-y-3.5 text-base sm:text-[17px] text-slate-700 leading-relaxed max-w-4xl">
                   {section.paragraphs.map((para, pIdx) => (
-                    <p key={pIdx}>{para}</p>
+                    <p
+                      key={pIdx}
+                      className={
+                        voice.playing === topic.id + '-p-' + idx + '-' + pIdx ? 'readingNow' : undefined
+                      }
+                    >
+                      {oral && (
+                        <ReadLine
+                          voice={voice}
+                          id={topic.id + '-p-' + idx + '-' + pIdx}
+                          name={'el párrafo ' + (pIdx + 1) + ' de la sección ' + (idx + 1)}
+                          text={para}
+                        />
+                      )}
+                      {para}
+                    </p>
                   ))}
                 </div>
 

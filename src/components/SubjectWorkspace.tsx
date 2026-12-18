@@ -9,6 +9,7 @@ import {
   Eye,
   Flame,
   Heart,
+  Headphones,
   HelpCircle,
   Languages,
   Layers,
@@ -200,6 +201,19 @@ export function SubjectWorkspace({
           {content.language === 'castellano' && <p>{meta.basqueName}</p>}
         </div>
         <div className="actions">
+          {(subjectId === 'english' || subjectId === 'francais') && (
+            <button
+              onClick={() => {
+                if (activeTab !== 'teoria') onSelectTab('teoria');
+                requestAnimationFrame(() =>
+                  document.querySelector('.oral')?.scrollIntoView({ block: 'start' }),
+                );
+              }}
+            >
+              <Headphones />
+              Práctica oral
+            </button>
+          )}
           {content.supportsSpanishHelper && (
             <button aria-pressed={showSpanishHelper} onClick={() => setShowSpanishHelper((v) => !v)}>
               <Languages />

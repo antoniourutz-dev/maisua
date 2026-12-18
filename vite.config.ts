@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import sharp from 'sharp';
 import path from 'path';
+import { createSpeech } from './server/speech.ts';
 import { defineConfig } from 'vite';
 
 export default defineConfig(() => {
@@ -21,6 +22,15 @@ export default defineConfig(() => {
       },
     },
     plugins: [
+      {
+        name: 'maisua-oral',
+        configureServer(server) {
+          server.middlewares.use(createSpeech(process.env));
+        },
+        configurePreviewServer(server) {
+          server.middlewares.use(createSpeech(process.env));
+        },
+      },
       react(),
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like

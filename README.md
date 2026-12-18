@@ -12,6 +12,39 @@ Maisua reúne lecciones, laboratorios, herramientas de estudio, juegos, práctic
 6. En **Juegos** filtra por materia y elige práctica libre o desafío en Trivial y Verdadero o falso. Las preguntas falladas pasan a Repaso. El sonido empieza desactivado.
 7. En **Mi cuaderno → Mi informe** revisa una materia o el conjunto del curso. Las visitas, las preguntas practicadas y el último intento por pregunta se cuentan por separado. El PDF se genera desde el diálogo de impresión.
 
+## Inglés y francés con audio
+
+En **Materias → English / Français → Práctica oral** hay cuatro frases por tema. La voz de referencia se puede escuchar a velocidad normal o lenta. El botón junto a la palabra resaltada permite aislar un sonido. Los resúmenes y párrafos de teoría también tienen un botón de lectura.
+
+1. Escucha la frase hasta el final. Si necesitas ayuda, consulta su traducción y prueba la pista de pronunciación.
+2. Pulsa **Grabar mi voz**, permite el uso del micrófono y repite solo la frase. Pulsa **Terminar** o deja que se detenga a los 15 segundos.
+3. Reproduce tu voz y compara. Puedes borrar el intento o repetirlo. La grabación temporal desaparece al cambiar de frase o abandonar la lección. No se guarda en el cuaderno, en el navegador de forma persistente ni en la base de datos.
+4. Si el centro habilita Azure, **Evaluar con Azure** envía ese intento al servidor de Maisua y a Microsoft. El resultado orienta sobre precisión, fluidez y palabras detectadas. Un error de reconocimiento o la ausencia de discurso no equivalen a un cero. La comparación con el intento anterior solo se mantiene en esta frase. El resultado no modifica las calificaciones.
+
+### Configuración opcional de Azure Speech
+
+La publicación estática sigue funcionando sin claves. La lectura en ese modo depende de las voces disponibles en el dispositivo y de su motor de síntesis. Los textos de lectura son del curso. No se utiliza reconocimiento de voz del navegador para puntuar. Para grabar hace falta HTTPS o localhost, acceso al micrófono y soporte de Web Audio y AudioWorklet.
+
+Para habilitar la evaluación se necesita un recurso de Azure Speech con síntesis y evaluación de pronunciación en la región elegida. El servidor de Node 24 sirve tanto `dist/` como `/api/oral/`. La publicación exclusiva de `dist/` no ejecuta el servicio. Configura estas variables en el gestor de secretos del alojamiento. Para desarrollo local con `npm start` se admite `.env.speech`, excluido de Git.
+
+```dotenv
+MAISUA_SPEECH_ENABLED=1
+MAISUA_ORIGIN=https://aula.example.org
+AZURE_SPEECH_REGION=westeurope
+AZURE_SPEECH_KEY=
+MAISUA_SPEECH_DAILY_LIMIT=300
+HOST=127.0.0.1
+PORT=3000
+```
+
+Usa el origen público exacto, sin barra final, y la región real del recurso. La clave solo debe estar en el servidor. No utilices variables `VITE_` para secretos. Tras `npm ci` y `npm run build`, arranca con `npm start`. El proxy HTTPS debe preservar Host y Origin, admitir cuerpos de 480 044 bytes y permitir el micrófono en el mismo origen. Con Vite en desarrollo o vista previa se leen las variables del proceso. `GET /api/oral/status` indica si la configuración está presente para ese host. No comprueba las credenciales ni consume el servicio.
+
+El servidor acepta únicamente identificadores del temario. Almacena en memoria los audios de los modelos, nunca los intentos para reutilizarlos. Convierte la evaluación en un resultado reducido y no registra el audio ni la respuesta completa. La síntesis y la evaluación pueden generar costes. El límite de llamadas por día UTC y el límite de 60 llamadas por minuto son por proceso y se reinician al arrancar. En producción protege el acceso con autenticación del centro, límites externos y alertas de gasto. La comprobación de origen no sustituye la autenticación. Evita registrar cuerpos de peticiones en el proxy. Antes de usar voces reales del alumnado, revisa con el centro las condiciones de tratamiento de datos y la información a las familias. Mantén disponible la práctica sin envío.
+
+La prueba de aceptación con un recurso activo debe realizarse con una persona adulta. Comprueba en ambos idiomas una lectura correcta, otra con una omisión y una en silencio. Verifica que solo se produce un POST por envío explícito. Las pruebas automáticas usan señales sintéticas y respuestas simuladas, sin credenciales de Azure.
+
+[Idiomas admitidos](https://learn.microsoft.com/azure/ai-services/speech-service/language-support?tabs=pronunciation-assessment) · [Evaluación de pronunciación](https://learn.microsoft.com/azure/ai-services/speech-service/rest-speech-to-text-short) · [Síntesis de voz](https://learn.microsoft.com/azure/ai-services/speech-service/rest-text-to-speech)
+
 ## De una pregunta a una exposición
 
 Una secuencia sugerida para una clase es abrir el laboratorio de Tecnología, predecir la intensidad antes de cambiar la resistencia y comprobar la respuesta en el circuito. El alumno puede guardar una tarjeta, dibujar el montaje en la pizarra y crear una presentación con los resultados.
