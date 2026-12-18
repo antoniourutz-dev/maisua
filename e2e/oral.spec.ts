@@ -138,12 +138,16 @@ async function record(page: Page) {
 }
 async function fits(page: Page, width: number) {
   await page.setViewportSize({ width, height: 844 });
-  const sizes = await page.evaluate(() => {
-    const card = document.querySelector('.oral')!;
-    return [document.documentElement.scrollWidth, card.scrollWidth - card.clientWidth];
-  });
-  expect(sizes[0]).toBeLessThanOrEqual(width);
-  expect(sizes[1]).toBeLessThanOrEqual(1);
+  // Wait for font loading and the layout switch after resizing the viewport.
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expect(async () => {
+    const sizes = await page.evaluate(() => {
+      const card = document.querySelector('.oral')!;
+      return [document.documentElement.scrollWidth, card.scrollWidth - card.clientWidth];
+    });
+    expect(sizes[0]).toBeLessThanOrEqual(width);
+    expect(sizes[1]).toBeLessThanOrEqual(1);
+  }).toPass({ timeout: 2000 });
 }
 test.describe('Micrófono y corrección', () => {
   test.skip(
@@ -356,7 +360,7 @@ test.describe('Micrófono y corrección', () => {
     for (const [i, msg] of messages.entries()) {
       await btn(page, 'Grabar mi voz').click();
       await expect(page.locator('.recordMeter')).toBeVisible();
-      await page.waitForTimeout(300);
+      await page.waitForFunction(() => (window as any).mockSource.context.currentTime >= 1.5);
       await btn(page, 'Terminar').click();
       await expect(page.locator('.oral [role="alert"]')).toContainText(msg);
       await expect(btn(page, 'Grabar mi voz')).toBeEnabled();
@@ -364,4 +368,85 @@ test.describe('Micrófono y corrección', () => {
       expect(calls).toBe(i + 1);
     }
   });
+});
+
+test('Retos bilingües de comprensión con pista, segundo intento y sin enviar audio', async ({
+  page,
+}) => {
+  let calls = 0;
+  await page.route(endpoint, (route) => {
+    calls++;
+    return route.abort();
+  });
+  await mockReader(page);
+  await open(page, 'English');
+  await btn(page, 'Reto de lectura').click();
+  await expect(btn(page, 'Grabar mi voz')).toBeEnabled();
+  await expect(page.locator('.oralPhrase')).toContainText('My brother usually walks');
+  await btn(page, 'On foot').click();
+  await expect(page.locator('.oralQuiz')).toContainText('today he is taking the bus');
+  await btn(page, 'By bus').click();
+  await expect(page.locator('.oralQuiz')).toContainText('¡Bien!');
+  await expect(page.locator('.oralQuiz')).toContainText('0 / 4');
+  await btn(page, 'Frase 2').click();
+  await btn(page, 'Friday').click();
+  await btn(page, 'Euskara').click();
+  await expect(page.locator('.oralQuiz')).toContainText('Lehen saiakeran asmatutakoak · 1 / 4');
+  await fits(page, 320);
+  await fits(page, 390);
+  await fits(page, 820);
+  await btn(page, 'Esaldia 1').click();
+  await expect(btn(page, 'By bus')).toBeDisabled();
+  await btn(page, 'Castellano').click();
+  await open(page, 'Français');
+  await btn(page, 'Reto de lectura').click();
+  await btn(page, 'Treize ans').click();
+  await expect(page.locator('.oralQuiz')).toContainText('1 / 4');
+  expect(calls).toBe(0);
+});
+
+test('Un 100 en todo ofrece la prueba de omisión sin sumar otro ejercicio ni reenviar la voz', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName === 'firefox' && process.env.MAISUA_NO_AUDIO === '1',
+    'Sin salida de sonido',
+  );
+  const perfect = {
+    recognizedText: reference,
+    scores: { pronScore: 100, accuracy: 100, fluency: 100, completeness: 100 },
+    words: 'the weather is nice today'
+      .split(' ')
+      .map((word) => ({ word, accuracy: 100, errorType: 'None' })),
+  };
+  let calls = 0;
+  await page.route(endpoint, async (route) => {
+    calls++;
+    await route.fulfill({ json: perfect });
+  });
+  await start(page);
+  test.skip(
+    (await btn(page, 'Práctica libre').getAttribute('aria-pressed')) === 'true',
+    'Necesita configuración de compilación',
+  );
+  await record(page);
+  await btn(page, 'Terminar').click();
+  await expect(page.locator('.scoreLine h4 b')).toHaveText('100 / 100');
+  await expect(page.locator('.oralNotice')).toContainText('esta lectura');
+  await fits(page, 390);
+  await page.locator('.oralNotice').getByText('Comprobar la corrección').click();
+  await expect(page.locator('.oralPhrase')).toHaveText('The weather is nice.');
+  await expect(page.locator('.speechFeedback')).toHaveCount(0);
+  expect(calls).toBe(1);
+  await btn(page, 'Grabar mi voz').click();
+  await expect(page.locator('.recordMeter')).toBeVisible();
+  await page.waitForFunction(() => (window as any).mockSource.context.currentTime >= 2);
+  await btn(page, 'Terminar').click();
+  await expect(page.locator('.oralNotice')).toContainText('no es fiable');
+  await expect(btn(page, 'Escuchar mi voz')).toBeEnabled();
+  await btn(page, 'Volver al ejercicio').click();
+  await expect(page.locator('.oral footer')).toContainText('1 de 5');
+  await expect(page.locator('.speechFeedback')).toHaveCount(0);
+  expect(calls).toBe(2);
 });

@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   coaching,
+  checkOmission,
+  scoreNotice,
   readingWeights,
   isNoSpeech,
   isResult,
@@ -10,6 +12,7 @@ import {
   type Result,
 } from './assessment';
 import { encodeWav, downmix, volume } from './record';
+import { challenges } from './challenges';
 import { oralTopics, topicFor } from './course';
 import { issueFor, assess } from './supabase';
 import { copy } from './i18n';
@@ -168,4 +171,54 @@ test('El consejo atiende a omisiones, claridad, fluidez y frase completa antes d
   assert.deepEqual(coaching(sample), { tip: 'focus', word: 'name' });
   sample.words.push({ word: 'is', accuracy: 0, errorType: 'Omission' });
   assert.deepEqual(coaching(sample), { tip: 'focus', word: 'is' });
+});
+
+test('Cada tema tiene cuatro retos distintos con evidencia, traducción y pistas en ambos idiomas', () => {
+  assert.deepEqual(Object.keys(challenges).sort(), Object.keys(oralTopics).sort());
+  const seen = new Set(
+    Object.values(oralTopics).flatMap((unit) => unit.prompts.map((p) => p.text)),
+  );
+  for (const tasks of Object.values(challenges)) {
+    assert.equal(tasks.length, 4);
+    for (const task of tasks) {
+      assert.ok(!seen.has(task.text));
+      seen.add(task.text);
+      assert.ok(task.text.length <= 300 && task.text.toLowerCase().includes(task.focus), task.text);
+      assert.ok(task.evidence && task.text.includes(task.evidence), task.evidence);
+      assert.ok(
+        task.question.es &&
+          task.question.eu &&
+          task.meaning &&
+          task.eu.meaning &&
+          task.tip &&
+          task.eu.tip,
+      );
+      assert.equal(new Set(task.options).size, 3);
+      assert.ok(task.options[task.answer]);
+    }
+  }
+});
+
+test('El 100 se conserva y se distingue de una nota contradictoria o de una prueba de control', () => {
+  const top: Result = {
+    recognizedText: 'The weather is nice today.',
+    scores: { pronScore: 100, accuracy: 100, fluency: 100, completeness: 100 },
+    words: 'The weather is nice today'
+      .split(' ')
+      .map((word) => ({ word, accuracy: 100, errorType: 'None' })),
+  };
+  assert.equal(scoreNotice(top), 'topScore');
+  assert.equal(checkOmission(top, 'today'), 'notDetected');
+  assert.equal(checkOmission(top, 'demain'), 'unclear');
+  assert.equal(scoreNotice({ ...top, scores: { ...top.scores, accuracy: 75 } }), 'reviewScore');
+  const missed: Result = {
+    ...top,
+    words: [...top.words.slice(0, 4), { word: 'Today', accuracy: 0, errorType: 'Omission' }],
+  };
+  assert.equal(scoreNotice(missed), 'reviewScore');
+  assert.equal(checkOmission(missed, 'today'), 'notDetected');
+  const realistic = { ...missed, scores: response.scores };
+  assert.equal(checkOmission(realistic, 'today'), 'detected');
+  assert.equal(scoreNotice(realistic), undefined);
+  assert.equal(top.scores.pronScore, 100);
 });

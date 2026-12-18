@@ -332,3 +332,9 @@ export function topicFor(id: string) {
 export function promptId(topic: string, i: number) {
   return topic + '-phrase-' + i;
 }
+
+// Separate control exercise. Only the shorter line is read aloud.
+export const controlReading = {
+  'en-GB': { text: 'The weather is nice.', last: 'today' },
+  'fr-FR': { text: 'Je vais au cinéma.', last: 'demain' },
+};

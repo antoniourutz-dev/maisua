@@ -74,3 +74,18 @@ export function coaching({ words, scores }: Result) {
   if (scores.accuracy < 80) return { tip: 'clarity' } as const;
   return { tip: 'praise' } as const;
 }
+
+// A reading score describes a single utterance. Keep the service's exact values.
+export function scoreNotice({ scores, words }: Result) {
+  if (scores.pronScore !== 100) return;
+  if (!readingWeights(scores) || words.some((w) => tone(w) !== 'high')) return 'reviewScore';
+  return 'topScore';
+}
+
+export function checkOmission(result: Result, last: string) {
+  const target = result.words.find((w) => w.word.toLowerCase() === last);
+  if (!target || !result.words.some((w) => w !== target && w.errorType === 'None'))
+    return 'unclear';
+  if (target.errorType === 'Omission' && result.scores.pronScore < 100) return 'detected';
+  return 'notDetected';
+}

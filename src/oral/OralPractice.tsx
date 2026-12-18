@@ -13,8 +13,10 @@ import {
   Check,
   RotateCcw,
 } from 'lucide-react';
-import { promptId, topicFor } from './course';
-import { coaching, readingWeights, tone } from './assessment';
+import { challenges } from './challenges';
+import { ReadingCheck, type Answers } from './ReadingCheck';
+import { controlReading, promptId, topicFor } from './course';
+import { checkOmission, coaching, readingWeights, scoreNotice, tone } from './assessment';
 import { useLearning } from '../components/Learning';
 import type { Voice } from './useVoice';
 import './oral.css';
@@ -94,7 +96,19 @@ function Recording({ voice: v, model }: { voice: Voice; model?: string }) {
   );
 }
 
-function Feedback({ voice: v, model }: { voice: Voice; model: string }) {
+function Feedback({
+  voice: v,
+  model,
+  control,
+  onChallenge,
+  onCheck,
+}: {
+  voice: Voice;
+  model: string;
+  control?: string;
+  onChallenge?: () => void;
+  onCheck: () => void;
+}) {
   const { t, previous, locale } = v;
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -106,10 +120,32 @@ function Feedback({ voice: v, model }: { voice: Voice; model: string }) {
   const points = (n: number) => n.toLocaleString([v.language, 'es']);
   const review = coaching(v.result!);
   const weights = readingWeights(scores);
+  const notice = scoreNotice(v.result!);
+  const referenceWords = words.filter((w) => w.errorType !== 'Insertion');
+  const green = referenceWords.filter((w) => tone(w) === 'high').length;
+  if (control) {
+    const verdict = checkOmission(v.result!, control);
+    return (
+      <div ref={panel} className="speechFeedback">
+        <p role="status" className={'oralNotice ' + verdict}>
+          {t[verdict]}
+        </p>
+        <Recording voice={v} />
+        {v.warning && <p role="alert">{v.warning.message}</p>}
+        <p>
+          {t.recognized} · <strong lang={locale}>{recognizedText || '—'}</strong>
+        </p>
+        <small>
+          {t.source} · {points(scores.pronScore)} / 100
+        </small>
+      </div>
+    );
+  }
   return (
     <div className="speechFeedback" ref={panel}>
       <div className="scoreLine">
         <div role="status">
+          <small>{t.source}</small>
           <h4>
             {t.result} <b>{points(scores.pronScore)} / 100</b>
           </h4>
@@ -128,12 +164,32 @@ function Feedback({ voice: v, model }: { voice: Voice; model: string }) {
           ))}
         </div>
       </div>
+      {notice && (
+        <div className={'oralNotice ' + notice}>
+          <p>{notice === 'topScore' && !onChallenge ? t.estimate : t[notice]}</p>
+          <div className="oralButtons">
+            {onChallenge && (
+              <button className="listen" onClick={onChallenge}>
+                {t.challenge}
+              </button>
+            )}
+            <button onClick={onCheck}>{t.check}</button>
+          </div>
+        </div>
+      )}
       <Recording voice={v} model={model} />
       {v.warning && <p role="alert">{v.warning.message}</p>}
       <p>
         {t.recognized} · <strong lang={locale}>{recognizedText || '—'}</strong>
       </p>
-      <small>{t.wordHint}</small>
+      <div className="oralRow">
+        <small>{t.wordHint}</small>
+        {referenceWords.length > 0 && (
+          <small>
+            {t.countHint} · {green} / {referenceWords.length}
+          </small>
+        )}
+      </div>
       <div className="speechWords">
         {words.map((w, i) => {
           const id = 'feedback-' + i;
@@ -154,21 +210,24 @@ function Feedback({ voice: v, model }: { voice: Voice; model: string }) {
           );
         })}
       </div>
-      <p className="oralHint">
-        <Lightbulb />
-        <span>
-          {t[review.tip]}
-          {review.tip === 'focus' && (
-            <>
-              {' '}
-              <strong lang={locale}>«{review.word}»</strong>.
-            </>
-          )}
-        </span>
-      </p>
+      {!(notice && review.tip === 'praise') && (
+        <p className="oralHint">
+          <Lightbulb />
+          <span>
+            {t[review.tip]}
+            {review.tip === 'focus' && (
+              <>
+                {' '}
+                <strong lang={locale}>«{review.word}»</strong>.
+              </>
+            )}
+          </span>
+        </p>
+      )}
       <details className="scoreGuide">
         <summary>{t.scoring}</summary>
         <p>{t.explanation}</p>
+        <p>{t.wordScore}</p>
         {weights && (
           <>
             <p>{t.weights}</p>
@@ -185,7 +244,7 @@ function Feedback({ voice: v, model }: { voice: Voice; model: string }) {
           </>
         )}
       </details>
-      <small>{t.estimate}</small>
+      {!notice && <small>{t.estimate}</small>}
     </div>
   );
 }
@@ -201,10 +260,32 @@ export function OralPractice({
   const { update } = useLearning();
   const { t, language } = v;
   const [guided, setGuided] = useState(v.configured);
+  const [advanced, setAdvanced] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [answers, setAnswers] = useState<Answers>({});
   const [index, show] = useState(0);
-  const [translated, toggle] = useState(helper);
-  const [done, mark] = useState<number[]>([]);
-  const { locale, prompts } = topicFor(topicId)!;
+  const section = useRef<HTMLElement>(null);
+  const [translated, toggle] = useState(false);
+  const [practised, mark] = useState<string[]>([]);
+  const { locale, prompts: basics } = topicFor(topicId)!;
+  const tasks = challenges[topicId];
+  const prompts = advanced ? tasks : basics;
+  const control = controlReading[locale];
+  const canRecord = checking || advanced || v.canRecord;
+  const instruction =
+    guided && !v.configured
+      ? t.unavailable
+      : checking
+        ? t.controlReady
+        : advanced && !v.heard
+          ? t.noModel
+          : canRecord
+            ? t.ready
+            : t.first;
+  const reference = checking
+    ? control.text.slice(0, -1) + ' ' + control.last + '.'
+    : prompts[index].text;
+  const done = prompts.map((p) => practised.includes(p.text));
   const prompt = prompts[index],
     id = promptId(topicId, index);
 
@@ -218,54 +299,85 @@ export function OralPractice({
     prompt.text.slice(word + prompt.focus.length),
   ];
   function move(i: number) {
-    if (completed && !done.includes(index)) mark([...done, index]);
+    if (!checking && completed && !done[index]) mark([...practised, prompt.text]);
     show(i);
     v.reset();
-    toggle(helper);
+    toggle(false);
   }
   const warning = v.warning;
-  const count = done.length + (completed && !done.includes(index) ? 1 : 0);
+  const count = done.filter(Boolean).length + (completed && !done[index] ? 1 : 0);
+  function switchExercise(isChallenge: boolean, check = false) {
+    move(advanced === isChallenge ? index : 0);
+    setAdvanced(isChallenge);
+    setChecking(check);
+    section.current?.scrollIntoView({ block: 'start' });
+  }
   return (
-    <section lang={language} className="oral" aria-labelledby="oral-title">
+    <section ref={section} lang={language} className="oral" aria-labelledby="oral-title">
       <div className="oralTop">
         <h3 id="oral-title">
           <Headphones /> {t.title}{' '}
           <span lang={locale}>{locale === 'fr-FR' ? 'Écoute et répète' : 'Listen and repeat'}</span>
         </h3>
-        <div className="oralSteps" aria-label={t.phrases}>
-          {prompts.map((_, i) => (
-            <button
-              key={i}
-              disabled={v.busy}
-              aria-label={t.phrase + ' ' + (i + 1)}
-              aria-current={i === index ? 'step' : undefined}
-              onClick={() => {
-                if (index !== i) move(i);
-              }}
-            >
-              {done.includes(i) && i !== index ? <Check /> : i + 1}
-            </button>
-          ))}
-        </div>
+        {!checking && (
+          <div className="oralSteps" aria-label={t.phrases}>
+            {prompts.map((_, i) => (
+              <button
+                key={i}
+                disabled={v.busy}
+                aria-label={t.phrase + ' ' + (i + 1)}
+                aria-current={i === index ? 'step' : undefined}
+                onClick={() => {
+                  if (index !== i) move(i);
+                }}
+              >
+                {done[i] && i !== index ? <Check /> : i + 1}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="oralToolbar">
-        <div className="oralModes">
-          {[true, false].map((flag) => (
-            <button
-              key={String(flag)}
-              disabled={v.busy}
-              aria-pressed={guided === flag}
-              onClick={() => {
-                if (guided !== flag) {
-                  v.reset();
-                  setGuided(flag);
-                }
-              }}
-            >
-              {flag ? t.evaluate : t.practice}
-            </button>
-          ))}
-        </div>
+        {checking ? (
+          <button disabled={v.busy} onClick={() => switchExercise(advanced)}>
+            <ChevronLeft />
+            {t.back}
+          </button>
+        ) : (
+          <>
+            <div className="oralModes" role="group" aria-label={t.select}>
+              {[false, true].map((flag) => (
+                <button
+                  key={String(flag)}
+                  aria-pressed={advanced === flag}
+                  disabled={v.busy}
+                  onClick={() => {
+                    if (advanced !== flag) switchExercise(flag);
+                  }}
+                >
+                  {flag ? t.challenge : t.short}
+                </button>
+              ))}
+            </div>
+            <div className="oralModes">
+              {[true, false].map((flag) => (
+                <button
+                  key={String(flag)}
+                  disabled={v.busy}
+                  aria-pressed={guided === flag}
+                  onClick={() => {
+                    if (guided !== flag) {
+                      move(index);
+                      setGuided(flag);
+                    }
+                  }}
+                >
+                  {flag ? t.evaluate : t.practice}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <div className="oralLanguages" role="group" aria-label={t.language}>
           {(['es', 'eu'] as const).map((l) => (
             <button
@@ -281,60 +393,75 @@ export function OralPractice({
         </div>
       </div>
       <div className="oralBody">
-        <div className="oralModel">
-          <div className="oralRow">
-            <small>1 · {t.model}</small>
-            <button
-              className="oralSlow"
-              disabled={v.busy || !!v.playing}
-              aria-pressed={v.slow}
-              onClick={() => v.setSlow(!v.slow)}
-            >
-              {v.slow ? '0,72× · ' + t.slow : '1× · ' + t.normal}
-            </button>
+        {checking ? (
+          <div className="oralModel">
+            <small>{t.control}</small>
+            <strong className="oralPhrase" lang={locale}>
+              {control.text}
+            </strong>
+            <p>
+              {t.skip} · <em lang={locale}>{control.last}</em>
+            </p>
+            <p className="oralHint">{t.controlGuide}</p>
           </div>
-          <p className="oralPhrase" lang={locale}>
-            {parts[0]}
-            <mark>{parts[1]}</mark>
-            {parts[2]}
-          </p>
-          {(translated || helper) && (
-            <p className="translation">{language === 'eu' ? prompt.eu.meaning : prompt.meaning}</p>
-          )}
-          <div className="oralButtons">
-            <button
-              className="listen"
-              disabled={v.busy}
-              onClick={() => v.play(id, prompt.text, true)}
-            >
-              {v.playing === id ? (
-                <>
-                  <Square /> {t.stop}
-                </>
-              ) : (
-                <>
-                  <Volume2 />
-                  {heard ? t.replay : t.listen}
-                </>
-              )}
-            </button>
-            <button disabled={v.busy} onClick={() => v.play(id + '-word', prompt.focus)}>
-              {v.playing === id + '-word' ? <Square /> : <AudioLines />}
-              <span lang={locale}>{prompt.focus}</span>
-            </button>
-            {!helper && (
-              <button className="oralLink" onClick={() => toggle(!translated)}>
-                {translated ? t.hide : t.translate}
+        ) : (
+          <div className="oralModel">
+            <div className="oralRow">
+              <small>1 · {advanced ? t.read : t.model}</small>
+              <button
+                className="oralSlow"
+                disabled={v.busy || !!v.playing}
+                aria-pressed={v.slow}
+                onClick={() => v.setSlow(!v.slow)}
+              >
+                {v.slow ? '0,72× · ' + t.slow : '1× · ' + t.normal}
               </button>
+            </div>
+            <p className="oralPhrase" lang={locale}>
+              {parts[0]}
+              <mark>{parts[1]}</mark>
+              {parts[2]}
+            </p>
+            {(translated || (helper && !advanced)) && (
+              <p className="translation">
+                {language === 'eu' ? prompt.eu.meaning : prompt.meaning}
+              </p>
             )}
+            <div className="oralButtons">
+              <button
+                className="listen"
+                disabled={v.busy}
+                onClick={() => v.play(id, prompt.text, true)}
+              >
+                {v.playing === id ? (
+                  <>
+                    <Square /> {t.stop}
+                  </>
+                ) : (
+                  <>
+                    <Volume2 />
+                    {heard ? t.replay : t.listen}
+                  </>
+                )}
+              </button>
+              <button disabled={v.busy} onClick={() => v.play(id + '-word', prompt.focus)}>
+                {v.playing === id + '-word' ? <Square /> : <AudioLines />}
+                <span lang={locale}>{prompt.focus}</span>
+              </button>
+              {(!helper || advanced) && (
+                <button className="oralLink" onClick={() => toggle(!translated)}>
+                  {translated ? t.hide : t.translate}
+                </button>
+              )}
+            </div>
+            <p className="oralHint">
+              <Lightbulb />
+              {language === 'eu' ? prompt.eu.tip : prompt.tip}
+            </p>
           </div>
-          <p className="oralHint">
-            <Lightbulb />
-            {language === 'eu' ? prompt.eu.tip : prompt.tip}
-          </p>
-        </div>
+        )}
         <div className="oralTry">
-          <small>2 · {guided ? t.repeat : t.compare}</small>
+          {!checking && <small>2 · {guided ? t.repeat : t.compare}</small>}
           {v.mode === 'recording' ? (
             <>
               <div className="recordMeter">
@@ -361,20 +488,14 @@ export function OralPractice({
             </div>
           ) : (
             <>
-              {own && !guided ? (
-                <Recording voice={v} />
-              ) : (
-                !v.result && (
-                  <p>{guided && !v.configured ? t.unavailable : v.canRecord ? t.ready : t.first}</p>
-                )
-              )}
+              {own && !guided ? <Recording voice={v} /> : !v.result && <p>{instruction}</p>}
               {(!guided || v.configured) && (
                 <>
                   <div className="oralButtons">
                     <button
                       className={!guided && own ? '' : 'listen'}
-                      disabled={!v.canRecord || !!v.playing}
-                      onClick={() => v.record(guided ? prompt.text : undefined)}
+                      disabled={!canRecord || !!v.playing}
+                      onClick={() => v.record(guided ? reference : undefined)}
                     >
                       <Mic />
                       {completed ? t.retry : t.record}
@@ -391,37 +512,70 @@ export function OralPractice({
             !warning.id.endsWith('-summary') && <p role="alert">{warning.message}</p>}
         </div>
       </div>
-      {v.result && <Feedback voice={v} model={prompt.text} />}
-      <footer>
-        <button disabled={v.busy || !index} onClick={() => move(index - 1)}>
-          <ChevronLeft />
-          {t.previous}
-        </button>
-        <span aria-live="polite">
-          {count === prompts.length ? t.complete : t.progress(count, prompts.length)}
-        </span>
-        <button
-          disabled={v.busy}
-          onClick={() => {
-            if (index === prompts.length - 1) {
-              move(0);
-              mark([]);
-            } else move(index + 1);
-          }}
-        >
-          {index === prompts.length - 1 ? (
-            <>
-              <RotateCcw />
-              {t.reset}
-            </>
-          ) : (
-            <>
-              {t.next}
-              <ChevronRight />
-            </>
-          )}
-        </button>
-      </footer>
+      {v.result && (
+        <Feedback
+          voice={v}
+          model={prompt.text}
+          control={checking ? control.last : undefined}
+          onChallenge={advanced ? undefined : () => switchExercise(true)}
+          onCheck={() => switchExercise(advanced, true)}
+        />
+      )}
+      {advanced && !checking && (
+        <ReadingCheck
+          voice={v}
+          tasks={tasks}
+          index={index}
+          answers={answers}
+          choose={(i) =>
+            setAnswers((previous) => ({ ...previous, [index]: [...(previous[index] ?? []), i] }))
+          }
+        />
+      )}
+      {!checking && (
+        <footer>
+          <button disabled={v.busy || !index} onClick={() => move(index - 1)}>
+            <ChevronLeft />
+            {t.previous}
+          </button>
+          <span aria-live="polite">
+            {count === prompts.length ? t.complete : t.progress(count, prompts.length)}
+          </span>
+          <button
+            disabled={v.busy}
+            onClick={() => {
+              if (index === prompts.length - 1) {
+                move(0);
+                mark(practised.filter((text) => !prompts.some((p) => p.text === text)));
+                if (advanced) setAnswers({});
+              } else move(index + 1);
+            }}
+          >
+            {index === prompts.length - 1 ? (
+              <>
+                <RotateCcw />
+                {t.reset}
+              </>
+            ) : (
+              <>
+                {t.next}
+                <ChevronRight />
+              </>
+            )}
+          </button>
+        </footer>
+      )}
+      {guided && v.configured && (checking || v.result?.scores.pronScore !== 100) && (
+        <div className="oralCheckLink">
+          <button
+            className="oralLink"
+            disabled={v.busy}
+            onClick={() => switchExercise(advanced, !checking)}
+          >
+            {checking ? t.back : t.check}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

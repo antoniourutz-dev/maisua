@@ -497,3 +497,54 @@
   padding: 0.4rem 0.65rem;
   border-radius: 0.6rem;
 }
+.oralQuiz,
+.oralNotice {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1rem 1.4rem;
+  background: #f0f7fc;
+  color: #1d415a;
+}
+.oralQuiz {
+  border-block: 1px solid #d5e5f0;
+}
+.oralQuiz [role='status']:empty {
+  display: none;
+}
+.oralQuiz button.right,
+.oralQuiz button.wrong {
+  opacity: 1;
+}
+.oralQuiz button.right,
+.oralNotice.detected {
+  color: #115040;
+  background: #dcf4e7;
+}
+.oralQuiz button.wrong,
+.oralNotice.reviewScore,
+.oralNotice.notDetected,
+.oralNotice.unclear {
+  background: #fff1d2;
+  color: #74420d;
+}
+.oralNotice {
+  border-radius: 0.9rem;
+  font-size: 0.92rem;
+}
+.oralCheckLink {
+  text-align: center;
+  border-top: 1px solid var(--line);
+}
+.oralCheckLink .oralLink {
+  font-size: 0.81rem;
+  font-weight: 600;
+}
+@media (max-width: 580px) {
+  .oralQuiz,
+  .oralNotice {
+    padding: 0.85rem;
+  }
+  .oralToolbar .oralModes:first-child {
+    flex-basis: 100%;
+  }
+}
