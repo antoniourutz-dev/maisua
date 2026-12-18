@@ -14,7 +14,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { promptId, topicFor } from './course';
-import { tone } from './assessment';
+import { coaching, readingWeights, tone } from './assessment';
 import { useLearning } from '../components/Learning';
 import type { Voice } from './useVoice';
 import './oral.css';
@@ -46,20 +46,66 @@ export function ReadLine({
     </span>
   );
 }
-function Feedback({ voice: v }: { voice: Voice }) {
+function Recording({ voice: v, model }: { voice: Voice; model?: string }) {
+  const { t, attempt: own } = v;
+  if (!own) return null;
+  return (
+    <div className="take">
+      <button className="listen" onClick={() => v.play('self', '', false, own.wav)}>
+        {v.playing === 'self' ? <Square /> : <Play />}{' '}
+        {v.playing === 'self' ? t.stopOwn : t.playOwn}
+      </button>
+      {model && (
+        <button onClick={() => v.play('comparison', model)}>
+          {v.playing === 'comparison' ? (
+            <>
+              <Square /> {t.stop}
+            </>
+          ) : (
+            <>
+              <Volume2 /> {t.playModel}
+            </>
+          )}
+        </button>
+      )}
+      <div aria-hidden="true">
+        {Array.from({ length: 32 }, (_, i) => (
+          <i
+            key={i}
+            style={{
+              height:
+                Math.min(100, 9 + (own.peaks[Math.floor((i * own.peaks.length) / 32)] ?? 0) * 600) +
+                '%',
+            }}
+          />
+        ))}
+      </div>
+      <span>
+        {own.seconds.toLocaleString([v.language, 'es'], {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        })}{' '}
+        s
+      </span>
+      <button aria-label={t.erase} title={t.erase} onClick={v.eraseRecording}>
+        <Trash2 />
+      </button>
+    </div>
+  );
+}
+
+function Feedback({ voice: v, model }: { voice: Voice; model: string }) {
   const { t, previous, locale } = v;
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = panel.current;
     if (element && element.getBoundingClientRect().bottom > window.innerHeight - 80)
-      element.scrollIntoView({ block: 'center' });
+      element.scrollIntoView({ block: 'start' });
   }, []);
   const { scores, recognizedText, words } = v.result!;
-  const points = (n: number) => n.toLocaleString(v.language);
-  const review =
-    words.find((w) => w.errorType === 'Omission') ??
-    words.find((w) => w.errorType === 'Mispronunciation') ??
-    words.find((w) => w.errorType === 'None' && tone(w) !== 'high');
+  const points = (n: number) => n.toLocaleString([v.language, 'es']);
+  const review = coaching(v.result!);
+  const weights = readingWeights(scores);
   return (
     <div className="speechFeedback" ref={panel}>
       <div className="scoreLine">
@@ -82,6 +128,8 @@ function Feedback({ voice: v }: { voice: Voice }) {
           ))}
         </div>
       </div>
+      <Recording voice={v} model={model} />
+      {v.warning && <p role="alert">{v.warning.message}</p>}
       <p>
         {t.recognized} · <strong lang={locale}>{recognizedText || '—'}</strong>
       </p>
@@ -109,17 +157,34 @@ function Feedback({ voice: v }: { voice: Voice }) {
       <p className="oralHint">
         <Lightbulb />
         <span>
-          {review ? (
+          {t[review.tip]}
+          {review.tip === 'focus' && (
             <>
-              {t.focus} <strong lang={locale}>«{review.word}»</strong>.
+              {' '}
+              <strong lang={locale}>«{review.word}»</strong>.
             </>
-          ) : words.some((w) => w.errorType === 'Insertion') ? (
-            t.extra
-          ) : (
-            t.praise
           )}
         </span>
       </p>
+      <details className="scoreGuide">
+        <summary>{t.scoring}</summary>
+        <p>{t.explanation}</p>
+        {weights && (
+          <>
+            <p>{t.weights}</p>
+            <ul>
+              {weights.map(({ key, value, weight }) => (
+                <li key={key}>
+                  {t[key]}{' '}
+                  <b>
+                    {points(value)} × {v.language === 'eu' ? '% ' + weight : weight + ' %'}
+                  </b>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </details>
       <small>{t.estimate}</small>
     </div>
   );
@@ -296,41 +361,18 @@ export function OralPractice({
             </div>
           ) : (
             <>
-              {own ? (
-                <div className="take">
-                  <button
-                    aria-label={v.playing === 'self' ? t.stopOwn : t.playOwn}
-                    onClick={() => v.play('self', '', false, own.wav)}
-                  >
-                    {v.playing === 'self' ? <Square /> : <Play />} {t.own}
-                  </button>
-                  <div aria-hidden="true">
-                    {Array.from({ length: 32 }, (_, i) => (
-                      <i
-                        key={i}
-                        style={{
-                          height:
-                            Math.min(
-                              100,
-                              9 + (own.peaks[Math.floor((i * own.peaks.length) / 32)] ?? 0) * 600,
-                            ) + '%',
-                        }}
-                      />
-                    ))}
-                  </div>
-                  <span>{own.seconds.toFixed(1)} s</span>
-                  <button aria-label={t.erase} onClick={v.discard}>
-                    <Trash2 />
-                  </button>
-                </div>
+              {own && !guided ? (
+                <Recording voice={v} />
               ) : (
-                <p>{guided && !v.configured ? t.unavailable : v.canRecord ? t.ready : t.first}</p>
+                !v.result && (
+                  <p>{guided && !v.configured ? t.unavailable : v.canRecord ? t.ready : t.first}</p>
+                )
               )}
               {(!guided || v.configured) && (
                 <>
                   <div className="oralButtons">
                     <button
-                      className={own ? '' : 'listen'}
+                      className={!guided && own ? '' : 'listen'}
                       disabled={!v.canRecord || !!v.playing}
                       onClick={() => v.record(guided ? prompt.text : undefined)}
                     >
@@ -343,12 +385,13 @@ export function OralPractice({
               )}
             </>
           )}
-          {warning && !warning.id.includes('-p-') && !warning.id.endsWith('-summary') && (
-            <p role="alert">{warning.message}</p>
-          )}
+          {warning &&
+            !v.result &&
+            !warning.id.includes('-p-') &&
+            !warning.id.endsWith('-summary') && <p role="alert">{warning.message}</p>}
         </div>
       </div>
-      {v.result && <Feedback voice={v} />}
+      {v.result && <Feedback voice={v} model={prompt.text} />}
       <footer>
         <button disabled={v.busy || !index} onClick={() => move(index - 1)}>
           <ChevronLeft />

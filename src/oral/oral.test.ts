@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isNoSpeech, isResult, tone, type Word, type Result } from './assessment';
+import {
+  coaching,
+  readingWeights,
+  isNoSpeech,
+  isResult,
+  tone,
+  type Word,
+  type Result,
+} from './assessment';
 import { encodeWav, downmix, volume } from './record';
 import { oralTopics, topicFor } from './course';
 import { issueFor, assess } from './supabase';
@@ -117,4 +125,47 @@ test('Silencio con HTTP 200 solo si no hay palabras, todo son omisiones y las cu
   for (const key of Object.keys(silent.scores)) {
     assert.ok(!isNoSpeech({ ...silent, scores: { ...silent.scores, [key]: 1 } }));
   }
+});
+
+test('El desglose reproduce las notas de lectura sin prosodia y no sustituye la nota recibida', () => {
+  for (const [pronScore, accuracy, fluency, completeness, lowest] of [
+    [69.8, 72, 97, 60, 'completeness'],
+    [62.6, 51, 100, 60, 'accuracy'],
+    [95, 96, 93, 100, 'fluency'],
+    [100, 100, 100, 100, 'accuracy'],
+    [0, 0, 0, 0, 'accuracy'],
+  ] as const) {
+    const parts = readingWeights({ pronScore, accuracy, fluency, completeness });
+    assert.equal(parts?.[0].key, lowest);
+    assert.deepEqual(
+      parts?.map((p) => p.weight),
+      [60, 20, 20],
+    );
+  }
+  assert.equal(readingWeights({ ...response.scores, pronScore: 90 }), undefined);
+});
+test('El consejo atiende a omisiones, claridad, fluidez y frase completa antes de felicitar', () => {
+  const sample: Result = {
+    recognizedText: 'Hello',
+    scores: { pronScore: 100, accuracy: 100, fluency: 100, completeness: 100 },
+    words: [{ word: 'hello', accuracy: 100, errorType: 'None' }],
+  };
+  assert.equal(coaching(sample).tip, 'praise');
+  for (const [key, tip] of [
+    ['fluency', 'rhythm'],
+    ['accuracy', 'clarity'],
+    ['completeness', 'whole'],
+  ]) {
+    assert.equal(coaching({ ...sample, scores: { ...sample.scores, [key]: 40 } }).tip, tip);
+  }
+  sample.words.push({ word: 'well', accuracy: 99, errorType: 'Insertion' });
+  assert.equal(coaching(sample).tip, 'extra');
+  assert.equal(tone(sample.words[1]), 'medium');
+  sample.words.push(
+    { word: 'my', accuracy: 55, errorType: 'Mispronunciation' },
+    { word: 'name', accuracy: 20, errorType: 'Mispronunciation' },
+  );
+  assert.deepEqual(coaching(sample), { tip: 'focus', word: 'name' });
+  sample.words.push({ word: 'is', accuracy: 0, errorType: 'Omission' });
+  assert.deepEqual(coaching(sample), { tip: 'focus', word: 'is' });
 });

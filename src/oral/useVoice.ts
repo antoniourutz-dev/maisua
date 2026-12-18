@@ -36,6 +36,11 @@ export function useVoice(topicId: string, language: Language, locale?: Locale) {
     pending.current = null;
     setMode('ready');
   }
+  function eraseRecording() {
+    if (playing === 'self') stop();
+    setAttempt(undefined);
+    if (warning?.id === 'self') warn(undefined);
+  }
   function discard() {
     cancel();
     setAttempt(undefined);
@@ -79,6 +84,7 @@ export function useVoice(topicId: string, language: Language, locale?: Locale) {
       if (!active) return;
       active = false;
       clean();
+      stopPlayback.current = () => {};
       setPlaying('');
       if (full) setUnavailable(error === 'noVoice');
       if (error) warn({ id, message: error });
@@ -159,17 +165,20 @@ export function useVoice(topicId: string, language: Language, locale?: Locale) {
     void player.play().catch(failed);
   }
 
-  async function evaluate(audio: Blob, text: string) {
+  async function evaluate(take: Attempt, text: string) {
     if (!locale || pending.current) return;
     setMode('assessing');
     const controller = new AbortController();
     pending.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 25000);
     try {
-      const response = await assess(audio, text, locale, controller.signal);
+      const response = await assess(take.wav, text, locale, controller.signal);
       if (pending.current !== controller) return;
       if (typeof response === 'string') warn({ id: 'evaluate', message: response });
-      else setResult(response);
+      else {
+        setAttempt(take);
+        setResult(response);
+      }
     } finally {
       clearTimeout(timeout);
       if (pending.current === controller) {
@@ -192,7 +201,7 @@ export function useVoice(topicId: string, language: Language, locale?: Locale) {
       onLevel: (seconds, volume) => setLevel({ seconds, volume }),
       onDone: (a) => {
         recorder.current = null;
-        if (reference) void evaluate(a.wav, reference);
+        if (reference) void evaluate(a, reference);
         else {
           setAttempt(a);
           setMode('ready');
@@ -224,7 +233,7 @@ export function useVoice(topicId: string, language: Language, locale?: Locale) {
     record,
     cancel,
     reset,
-    discard,
+    eraseRecording,
     finish: () => recorder.current?.finish(),
     result,
     slow,

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 async function open(page: Page, lang: string) {
@@ -132,7 +133,8 @@ async function record(page: Page) {
   await btn(page, 'Escuchar frase').click();
   await btn(page, 'Grabar mi voz').click();
   await expect(page.locator('.recordMeter')).toBeVisible();
-  await page.waitForTimeout(600);
+  // Headless WebKit's audio clock can lag behind wall time.
+  await page.waitForFunction(() => (window as any).mockSource.context.currentTime >= 2);
 }
 async function fits(page: Page, width: number) {
   await page.setViewportSize({ width, height: 844 });
@@ -200,6 +202,16 @@ test.describe('Micrófono y corrección', () => {
     const port = (receiver.address() as AddressInfo).port;
     try {
       await page.addInitScript((port) => {
+        const create = URL.createObjectURL;
+        URL.createObjectURL = (blob) => {
+          if (blob instanceof Blob && blob.type === 'audio/wav') {
+            void blob.arrayBuffer().then(async (bytes) => {
+              const hash = await crypto.subtle.digest('SHA-256', bytes);
+              document.body.dataset.playback = btoa(String.fromCharCode(...new Uint8Array(hash)));
+            });
+          }
+          return create(blob);
+        };
         const original = window.fetch;
         window.fetch = (input, init) =>
           typeof input === 'string' && input.endsWith('/functions/v1/maisua-voz-piloto')
@@ -216,8 +228,6 @@ test.describe('Micrófono y corrección', () => {
         return;
       }
       await record(page);
-      // Wait for the synthetic audio clock. It can lag wall time on headless WebKit.
-      await page.waitForFunction(() => (window as any).mockSource.context.currentTime >= 2);
       const stop = Date.now();
       await btn(page, 'Terminar').click();
       await expect(page.locator('.oral')).toContainText('Un segundo');
@@ -241,6 +251,18 @@ test.describe('Micrófono y corrección', () => {
       );
       await expect(page.locator('.speechWords .low').last()).toContainText('Omitida');
       await page.locator('.speechWords .low').first().click();
+      await btn(page, 'Escuchar mi voz').click();
+      await expect(page.locator('body')).toHaveAttribute(
+        'data-playback',
+        createHash('sha256').update(bytes).digest('base64'),
+      );
+      await btn(page, 'Detener mi voz').click();
+      await btn(page, 'Escuchar modelo').click();
+      await expect(btn(page, 'Escuchar mi voz')).toBeEnabled();
+      await page.getByText('¿Cómo se calcula la nota?').click();
+      await expect(page.locator('.scoreGuide li').first()).toHaveText('Completitud 60 × 60 %');
+      await expect(page.locator('.speechFeedback .oralHint')).toContainText('«today»');
+      await fits(page, 320);
       await fits(page, 390);
       await fits(page, 820);
       await btn(page, 'Euskara').click();
@@ -248,6 +270,12 @@ test.describe('Micrófono y corrección', () => {
       await expect(page.locator('.oral')).toContainText('Errepikatu eta zuzendu');
       await fits(page, 390);
       await fits(page, 820);
+      await btn(page, 'Entzun nire ahotsa').click();
+      await expect(btn(page, 'Gelditu nire ahotsa')).toBeVisible();
+      await btn(page, 'Ezabatu grabazioa').click();
+      await expect(page.locator('.speechFeedback .take')).toHaveCount(0);
+      await expect(page.locator('.scoreLine h4 b')).toContainText('69,8 / 100');
+      expect(calls).toBe(1);
       await btn(page, 'Saiatu berriro').click();
       await expect(page.locator('.recordMeter')).toBeVisible();
       await btn(page, 'Amaitu').click();
@@ -258,6 +286,29 @@ test.describe('Micrófono y corrección', () => {
       receiver.close();
       receiver.closeAllConnections();
     }
+  });
+
+  test('Una nueva frase detiene la reproducción y descarta la toma corregida', async ({ page }) => {
+    let calls = 0;
+    await page.route(endpoint, (route) => {
+      calls++;
+      return route.fulfill({ json: result });
+    });
+    await start(page);
+    test.skip(
+      (await btn(page, 'Práctica libre').getAttribute('aria-pressed')) === 'true',
+      'Necesita las variables públicas de compilación',
+    );
+    await record(page);
+    await btn(page, 'Terminar').click();
+    await btn(page, 'Escuchar mi voz').click();
+    await expect(btn(page, 'Detener mi voz')).toBeVisible();
+    await btn(page, 'Frase 2').click();
+    await expect(page.locator('.take, .speechFeedback')).toHaveCount(0);
+    await btn(page, 'Frase 1').click();
+    await expect(page.locator('.take, .speechFeedback')).toHaveCount(0);
+    await expect(btn(page, 'Grabar mi voz')).toBeDisabled();
+    expect(calls).toBe(1);
   });
 
   test('Francés, errores recuperables y sin reintentos automáticos', async ({ page }) => {

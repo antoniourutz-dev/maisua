@@ -32,7 +32,7 @@ export function isResult(value: unknown): value is Result {
 
 export function tone(w: Word) {
   if (w.errorType === 'Omission' || w.accuracy < 60) return 'low';
-  return w.accuracy < 80 ? 'medium' : 'high';
+  return w.accuracy < 80 || w.errorType !== 'None' ? 'medium' : 'high';
 }
 
 // The pilot can return a successful HTTP response with just punctuation for silence.
@@ -46,4 +46,31 @@ export function isNoSpeech({ recognizedText, scores, words }: Result) {
     scores.fluency === 0 &&
     scores.completeness === 0
   );
+}
+
+// Scripted reading without prosody. Explain only reproducible scores.
+// The displayed mark always comes from Azure, even if its weighting changes.
+export function readingWeights(scores: Result['scores']) {
+  const metrics = (['accuracy', 'fluency', 'completeness'] as const)
+    .map((key) => ({ key, value: scores[key] }))
+    .sort((a, b) => a.value - b.value);
+  const parts = metrics.map((item, i) => ({ ...item, weight: i === 0 ? 60 : 20 }));
+  const total = parts.reduce((sum, p) => sum + p.value * p.weight, 0);
+  return Math.round(total / 10) / 10 === scores.pronScore ? parts : undefined;
+}
+
+export function coaching({ words, scores }: Result) {
+  const omitted = words.find((w) => w.errorType === 'Omission');
+  if (omitted) return { tip: 'focus', word: omitted.word } as const;
+  if (scores.fluency < 80 && scores.fluency < Math.min(scores.accuracy, scores.completeness))
+    return { tip: 'rhythm' } as const;
+  const byAccuracy = [...words].sort((a, b) => a.accuracy - b.accuracy);
+  const target =
+    byAccuracy.find((w) => w.errorType === 'Mispronunciation') ??
+    byAccuracy.find((w) => w.errorType === 'None' && w.accuracy < 80);
+  if (target) return { tip: 'focus', word: target.word } as const;
+  if (words.some((w) => w.errorType === 'Insertion')) return { tip: 'extra' } as const;
+  if (scores.completeness < 80) return { tip: 'whole' } as const;
+  if (scores.accuracy < 80) return { tip: 'clarity' } as const;
+  return { tip: 'praise' } as const;
 }
