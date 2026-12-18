@@ -1,11 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { encodeWav } from '../src/oral/record';
-const model = Buffer.from(
-  encodeWav(
-    Float32Array.from({ length: 9600 }, (_, i) => Math.sin(i / 9) * 0.1),
-    16000,
-  ),
-);
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 async function open(page: Page, lang: string) {
   await page.goto('/');
   await page.locator('.mast nav button').filter({ hasText: 'Materias' }).click();
@@ -17,10 +12,6 @@ async function open(page: Page, lang: string) {
   await expect(page.locator('.oral')).toBeVisible();
 }
 const btn = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first();
-async function mock(page: Page) {
-  await page.route('**/api/oral/status', (r) => r.fulfill({ json: { enabled: true } }));
-  await page.route('**/api/oral/listen/*', (r) => r.fulfill({ body: model, contentType: 'audio/wav' }));
-}
 async function microphone(page: Page, denied = false) {
   await page.evaluate((denied) => {
     Object.assign(window, { keepDevices: navigator.mediaDevices });
@@ -86,56 +77,6 @@ test('Lectura en los ocho temas sin enviar grabaciones', async ({ page }) => {
   }
   expect(played).toHaveLength(0);
 });
-test('Grabación temporal, envío manual y consejo por palabra', async ({ page, browserName }) => {
-  test.skip(
-    browserName === 'firefox' && process.env.MAISUA_NO_AUDIO === '1',
-    'Firefox necesita salida de audio para ejecutar Web Audio en esta máquina.',
-  );
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await mock(page);
-  let posts = 0,
-    bytes = 0;
-  await page.route('**/api/oral/assess/*', (route) => {
-    posts++;
-    bytes = route.request().postDataBuffer()?.length ?? 0;
-    return route.fulfill({
-      json: {
-        accuracy: 80,
-        fluency: 74,
-        completeness: 100,
-        score: 81,
-        words: [{ word: 'bonjour', accuracy: 55, error: 'Mispronunciation' }],
-      },
-    });
-  });
-  await open(page, 'Français');
-  await microphone(page, false);
-  await expect(page.locator('.privacy')).toContainText('Azure');
-  await btn(page, 'Escuchar frase').click();
-  await btn(page, 'Grabar mi voz').click();
-  await expect(page.locator('.recordMeter')).toBeVisible();
-  await page.waitForTimeout(1250);
-  await btn(page, 'Terminar').click();
-  await expect(btn(page, 'Escuchar mi voz')).toBeVisible();
-  expect(posts).toBe(0);
-  await btn(page, 'Escuchar mi voz').click();
-  await btn(page, 'Evaluar con Azure').click();
-  await expect(page.locator('.speechFeedback')).toContainText('81 / 100');
-  await expect(page.locator('.reviewSound')).toContainText('bonjour');
-  expect(bytes).toBeGreaterThan(16044);
-  expect(posts).toBe(1);
-  expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(390);
-  await btn(page, 'Borrar grabación').click();
-  await expect(page.locator('.speechFeedback')).toHaveCount(0);
-  await btn(page, 'Grabar mi voz').click();
-  await expect(page.locator('.recordMeter')).toBeVisible();
-  await page.locator('nav[data-count] button').nth(1).click();
-  await expect
-    .poll(() => page.evaluate(() => (window as any).mockStream.getTracks()[0].readyState))
-    .toBe('ended');
-  expect(posts).toBe(1);
-});
 test('Si no hay permiso, se puede seguir practicando', async ({ page }) => {
   await mockReader(page);
   await open(page, 'English');
@@ -152,10 +93,10 @@ test('El silencio se descarta sin generar una nota', async ({ page, browserName 
     'Firefox necesita salida de audio para ejecutar Web Audio en esta máquina.',
   );
 
-  await mock(page);
+  await mockReader(page);
   await open(page, 'English');
   await microphone(page, false);
-  await expect(page.locator('.privacy')).toContainText('Azure');
+  await btn(page, 'Práctica libre').click();
   await page.evaluate(() => {
     OscillatorNode.prototype.start = () => {};
   });
@@ -164,6 +105,212 @@ test('El silencio se descarta sin generar una nota', async ({ page, browserName 
   await expect(page.locator('.recordMeter')).toBeVisible();
   await page.waitForTimeout(1100);
   await btn(page, 'Terminar').click();
-  await expect(page.locator('.oral [role=alert]')).toContainText('no se oye');
-  await expect(btn(page, 'Evaluar con Azure')).toHaveCount(0);
+  await expect(page.locator('.oral [role=alert]')).toContainText('No se ha reconocido voz');
+  await expect(page.locator('.speechFeedback')).toHaveCount(0);
+});
+const endpoint = '**/functions/v1/maisua-voz-piloto';
+const reference = 'The weather is nice today.';
+const result = {
+  recognizedText: 'The weather is nice.',
+  scores: { pronScore: 69.8, accuracy: 72, fluency: 97, completeness: 60 },
+  words: [
+    { word: 'the', accuracy: 100, errorType: 'None' },
+    { word: 'weather', accuracy: 59, errorType: 'Mispronunciation' },
+    { word: 'is', accuracy: 85, errorType: 'None' },
+    { word: 'very', accuracy: 67, errorType: 'Insertion' },
+    { word: 'nice', accuracy: 70, errorType: 'None' },
+    { word: 'today', accuracy: 0, errorType: 'Omission' },
+  ],
+};
+
+async function start(page: Page, lang = 'English') {
+  await mockReader(page);
+  await open(page, lang);
+  await microphone(page);
+}
+async function record(page: Page) {
+  await btn(page, 'Escuchar frase').click();
+  await btn(page, 'Grabar mi voz').click();
+  await expect(page.locator('.recordMeter')).toBeVisible();
+  await page.waitForTimeout(600);
+}
+async function fits(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 844 });
+  const sizes = await page.evaluate(() => {
+    const card = document.querySelector('.oral')!;
+    return [document.documentElement.scrollWidth, card.scrollWidth - card.clientWidth];
+  });
+  expect(sizes[0]).toBeLessThanOrEqual(width);
+  expect(sizes[1]).toBeLessThanOrEqual(1);
+}
+test.describe('Micrófono y corrección', () => {
+  test.skip(
+    ({ browserName }) => browserName === 'firefox' && process.env.MAISUA_NO_AUDIO === '1',
+    'Este equipo no tiene salida de audio en Firefox.',
+  );
+  test('Práctica libre, borrado y cambio de tema sin subir audio', async ({ page }) => {
+    let calls = 0;
+    await page.route(endpoint, (route) => {
+      calls++;
+      return route.abort();
+    });
+    await start(page, 'Français');
+    await btn(page, 'Práctica libre').click();
+    await record(page);
+    await btn(page, 'Terminar').click();
+    await expect(btn(page, 'Escuchar mi voz')).toBeVisible();
+    await btn(page, 'Escuchar mi voz').click();
+    await btn(page, 'Borrar grabación').click();
+    await expect(btn(page, 'Escuchar mi voz')).toHaveCount(0);
+    await btn(page, 'Grabar mi voz').click();
+    await expect(page.locator('.recordMeter')).toBeVisible();
+    await page.locator('nav[data-count] button').nth(1).click();
+    await expect
+      .poll(() => page.evaluate(() => (window as any).mockStream.getTracks()[0].readyState))
+      .toBe('ended');
+    expect(calls).toBe(0);
+  });
+
+  test('Una única petición WAV con margen final, etiquetas, colores y resultados bilingües', async ({
+    page,
+  }) => {
+    let calls = 0,
+      payload: FormData | undefined;
+    let headersMatch = false;
+    // WebKit omits file bytes from Playwright's intercepted postDataBuffer.
+    // Read the real multipart body on loopback instead, with no external requests.
+    const receiver = createServer(async (req, res) => {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Headers', 'authorization, apikey, content-type');
+      res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+      if (req.method === 'OPTIONS') return res.end();
+      calls++;
+      const h = req.headers;
+      headersMatch =
+        !!h.apikey && h.authorization === 'Bearer ' + h.apikey && req.method === 'POST';
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(chunk);
+      payload = await new Response(Buffer.concat(chunks), {
+        headers: { 'Content-Type': h['content-type']! },
+      }).formData();
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify(result));
+    });
+    await new Promise<void>((resolve) => receiver.listen(0, '127.0.0.1', resolve));
+    const port = (receiver.address() as AddressInfo).port;
+    try {
+      await page.addInitScript((port) => {
+        const original = window.fetch;
+        window.fetch = (input, init) =>
+          typeof input === 'string' && input.endsWith('/functions/v1/maisua-voz-piloto')
+            ? original('http://127.0.0.1:' + port + '/voice', init)
+            : original(input, init);
+      }, port);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await start(page);
+      await btn(page, 'Repite y corrige').click();
+      if (!(await page.locator('.privacy').count())) {
+        await expect(page.locator('.oral')).toContainText('aún no está disponible');
+        await expect(btn(page, 'Grabar mi voz')).toHaveCount(0);
+        expect(calls).toBe(0);
+        return;
+      }
+      await record(page);
+      // Wait for the synthetic audio clock. It can lag wall time on headless WebKit.
+      await page.waitForFunction(() => (window as any).mockSource.context.currentTime >= 2);
+      const stop = Date.now();
+      await btn(page, 'Terminar').click();
+      await expect(page.locator('.oral')).toContainText('Un segundo');
+      await expect(page.locator('.speechFeedback')).toContainText('69,8 / 100');
+      expect(Date.now() - stop).toBeGreaterThanOrEqual(950);
+      expect(calls).toBe(1);
+      expect(headersMatch).toBeTruthy();
+      expect(payload?.get('referenceText')).toBe(reference);
+      expect(payload?.get('language')).toBe('en-GB');
+      const wav = payload!.get('audio') as File;
+      expect(wav.type).toBe('audio/wav');
+      const bytes = Buffer.from(await wav.arrayBuffer());
+      expect(bytes.length).toBeGreaterThan(32044);
+      expect(bytes.readUInt32LE(24)).toBe(16000);
+      expect(bytes.readUInt16LE(22)).toBe(1);
+      await expect(page.locator('.speechFeedback')).toContainText(result.recognizedText);
+      await expect(page.locator('.speechWords .high').first()).toContainText('the');
+      await expect(page.locator('.speechWords .medium').first()).toContainText('Añadida');
+      await expect(page.locator('.speechWords .low').first()).toContainText(
+        'Revisa la pronunciación',
+      );
+      await expect(page.locator('.speechWords .low').last()).toContainText('Omitida');
+      await page.locator('.speechWords .low').first().click();
+      await fits(page, 390);
+      await fits(page, 820);
+      await btn(page, 'Euskara').click();
+      await expect(page.locator('.speechWords .low').last()).toContainText('Esan gabe');
+      await expect(page.locator('.oral')).toContainText('Errepikatu eta zuzendu');
+      await fits(page, 390);
+      await fits(page, 820);
+      await btn(page, 'Saiatu berriro').click();
+      await expect(page.locator('.recordMeter')).toBeVisible();
+      await btn(page, 'Amaitu').click();
+      await btn(page, 'Utzi').click();
+      await page.waitForTimeout(1100);
+      expect(calls).toBe(1);
+    } finally {
+      receiver.close();
+      receiver.closeAllConnections();
+    }
+  });
+
+  test('Francés, errores recuperables y sin reintentos automáticos', async ({ page }) => {
+    const codes = [422, 429, 0, 502, 200, 200];
+    const messages = [
+      'No se ha reconocido voz',
+      'Espera unos segundos',
+      'Comprueba tu conexión',
+      'Espera unos segundos',
+      'mostrar la corrección',
+      'No se ha reconocido voz',
+    ];
+    let calls = 0;
+    await page.route(endpoint, async (route) => {
+      const req = route.request();
+      const data = await new Response(new Uint8Array(req.postDataBuffer()!), {
+        headers: { 'Content-Type': req.headers()['content-type'] },
+      }).formData();
+      expect(data.get('language')).toBe('fr-FR');
+      expect(data.get('referenceText')).toBe('Bonjour, comment ça va ?');
+      const status = codes[calls++];
+      if (!status) return route.abort();
+      if (calls === codes.length) {
+        return route.fulfill({
+          status,
+          json: {
+            recognizedText: '.',
+            scores: { pronScore: 0, accuracy: 0, fluency: 0, completeness: 0 },
+            words: ['Bonjour', 'comment', 'ça', 'va'].map((word) => ({
+              word,
+              accuracy: 0,
+              errorType: 'Omission',
+            })),
+          },
+        });
+      }
+      await route.fulfill({ status, json: { error: 'no_recognition' } });
+    });
+    await start(page, 'Français');
+    test.skip(
+      (await btn(page, 'Práctica libre').getAttribute('aria-pressed')) === 'true',
+      'Necesita las variables públicas de compilación',
+    );
+    await btn(page, 'Escuchar frase').click();
+    for (const [i, msg] of messages.entries()) {
+      await btn(page, 'Grabar mi voz').click();
+      await expect(page.locator('.recordMeter')).toBeVisible();
+      await page.waitForTimeout(300);
+      await btn(page, 'Terminar').click();
+      await expect(page.locator('.oral [role="alert"]')).toContainText(msg);
+      await expect(btn(page, 'Grabar mi voz')).toBeEnabled();
+      await expect(page.locator('.speechFeedback')).toHaveCount(0);
+      expect(calls).toBe(i + 1);
+    }
+  });
 });

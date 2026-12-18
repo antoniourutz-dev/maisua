@@ -165,7 +165,7 @@ export function SubjectWorkspace({
   // Default false for true full-language immersion in Euskera, English, and Français!
   const [showSpanishHelper, setShowSpanishHelper] = useState(false);
   const [showCurriculum, setShowCurriculum] = useState(false);
-  const { updateStudio, go } = useLearning();
+  const { updateStudio, go, state } = useLearning();
 
   const meta = ALL_SUBJECTS_CATALOG.find((s) => s.id === subjectId)!;
   const content = EXTRA_SUBJECT_SOURCES.find((c) => c.id === subjectId)!;
@@ -211,7 +211,7 @@ export function SubjectWorkspace({
               }}
             >
               <Headphones />
-              Práctica oral
+              {state.language === 'eu' ? 'Ahozko praktika' : 'Práctica oral'}
             </button>
           )}
           {content.supportsSpanishHelper && (

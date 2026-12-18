@@ -139,7 +139,7 @@ export function SubjectLessonReader({
   const topic = topics[safeIdx];
   const enrichment = getLessonEnrichment(topic.id);
   const oral = topicFor(topic.id);
-  const voice = useVoice(topic.id, oral?.locale);
+  const voice = useVoice(topic.id, state.language, oral?.locale);
   const [retry, again] = useState(false);
   const [steps, show] = useState(0);
   useEffect(() => {
@@ -148,7 +148,8 @@ export function SubjectLessonReader({
   }, [topic.id]);
   const pickedOption = retry ? undefined : quickAnswers[topic.id];
   const hasAnsweredCheck = pickedOption !== undefined;
-  const checkCorrect = enrichment !== undefined && pickedOption === enrichment.quickCheck.correctIndex;
+  const checkCorrect =
+    enrichment !== undefined && pickedOption === enrichment.quickCheck.correctIndex;
 
   const switchLesson = (nextIdx: number) => {
     const next = lessonById.get(topics[nextIdx]?.id);
@@ -187,7 +188,8 @@ export function SubjectLessonReader({
             const active = idx === safeIdx;
             const itemEnrich = getLessonEnrichment(item.id);
             const itemDone =
-              itemEnrich !== undefined && quickAnswers[item.id] === itemEnrich.quickCheck.correctIndex;
+              itemEnrich !== undefined &&
+              quickAnswers[item.id] === itemEnrich.quickCheck.correctIndex;
 
             return (
               <button
@@ -226,7 +228,12 @@ export function SubjectLessonReader({
       </nav>
 
       {oral && (
-        <OralPractice key={topic.id} voice={voice} topicId={topic.id} helper={showSpanishHelper} />
+        <OralPractice
+          key={'oral-' + topic.id}
+          voice={voice}
+          topicId={topic.id}
+          helper={showSpanishHelper}
+        />
       )}
       {/* Active Full Textbook Lesson */}
       <article className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-8">
@@ -237,7 +244,9 @@ export function SubjectLessonReader({
             <span className="text-slate-300" aria-hidden="true">
               ·
             </span>
-            <span className="text-slate-500">{t.lessonCounterLabel(safeIdx + 1, topics.length)}</span>
+            <span className="text-slate-500">
+              {t.lessonCounterLabel(safeIdx + 1, topics.length)}
+            </span>
           </div>
 
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
@@ -245,7 +254,9 @@ export function SubjectLessonReader({
           </h2>
 
           {showSpanishHelper && topic.spanishTitle && (
-            <p className="text-sm sm:text-base font-medium text-violet-700">({topic.spanishTitle})</p>
+            <p className="text-sm sm:text-base font-medium text-violet-700">
+              ({topic.spanishTitle})
+            </p>
           )}
 
           <p className="text-base sm:text-lg text-slate-700 leading-relaxed max-w-4xl">
@@ -253,7 +264,7 @@ export function SubjectLessonReader({
               <ReadLine
                 voice={voice}
                 id={topic.id + '-summary'}
-                name="el resumen"
+                name={state.language === 'eu' ? 'laburpena' : 'el resumen'}
                 text={topic.summary}
               />
             )}
@@ -286,7 +297,12 @@ export function SubjectLessonReader({
         )}
 
         {/* Dual-Coding Visual Guide: Illustration + Custom Labeled SVG Diagram */}
-        <LessonVisualShowcase key={topic.id} topicId={topic.id} language={language} accent={accent} />
+        <LessonVisualShowcase
+          key={'visual-' + topic.id}
+          topicId={topic.id}
+          language={language}
+          accent={accent}
+        />
 
         {/* Complete Step-by-Step Textbook Sections */}
         {enrichment && (
@@ -305,14 +321,20 @@ export function SubjectLessonReader({
                     <p
                       key={pIdx}
                       className={
-                        voice.playing === topic.id + '-p-' + idx + '-' + pIdx ? 'readingNow' : undefined
+                        voice.playing === topic.id + '-p-' + idx + '-' + pIdx
+                          ? 'readingNow'
+                          : undefined
                       }
                     >
                       {oral && (
                         <ReadLine
                           voice={voice}
                           id={topic.id + '-p-' + idx + '-' + pIdx}
-                          name={'el párrafo ' + (pIdx + 1) + ' de la sección ' + (idx + 1)}
+                          name={
+                            state.language === 'eu'
+                              ? idx + 1 + '. ataleko ' + (pIdx + 1) + '. paragrafoa'
+                              : 'el párrafo ' + (pIdx + 1) + ' de la sección ' + (idx + 1)
+                          }
                           text={para}
                         />
                       )}
@@ -501,7 +523,9 @@ export function SubjectLessonReader({
                 key={i}
                 className="rounded-xl bg-slate-50 border border-slate-200 p-4 sm:p-5 space-y-1"
               >
-                <div className={`text-xs font-mono font-semibold ${palette.text}`}>{ex.highlight}</div>
+                <div className={`text-xs font-mono font-semibold ${palette.text}`}>
+                  {ex.highlight}
+                </div>
                 <div className="text-base font-semibold text-slate-900">{ex.content}</div>
                 <p className="text-sm text-slate-600 leading-relaxed">{ex.note}</p>
               </div>
@@ -566,7 +590,9 @@ export function SubjectLessonReader({
         {enrichment && (
           <section className="rounded-2xl border-2 border-slate-200 bg-slate-50/50 p-5 sm:p-6 space-y-4">
             <div className="space-y-1">
-              <div className={`text-xs font-mono font-bold ${palette.text}`}>{t.quickCheckHeading}</div>
+              <div className={`text-xs font-mono font-bold ${palette.text}`}>
+                {t.quickCheckHeading}
+              </div>
               <h3 className="font-display text-lg sm:text-xl font-bold text-slate-900">
                 {enrichment.quickCheck.question}
               </h3>

@@ -1,5 +1,5 @@
 export function encodeWav(samples: Float32Array, rate: number) {
-  const count = Math.min(15 * 16000, Math.floor((samples.length * 16000) / rate));
+  const count = Math.min(30 * 16000, Math.floor((samples.length * 16000) / rate));
   const out = new ArrayBuffer(44 + count * 2);
   const v = new DataView(out);
   const label = (i: number, s: string) => {
@@ -32,70 +32,137 @@ export function volume(a: Float32Array) {
   return Math.sqrt(sum / Math.max(1, a.length));
 }
 export type Attempt = { wav: Blob; seconds: number; peaks: number[] };
+export type CaptureIssue = 'unsupported' | 'permissionDenied' | 'mic' | 'invalid' | 'silence';
+
+export function downmix(
+  buffer: Pick<AudioBuffer, 'numberOfChannels' | 'length' | 'getChannelData'>,
+) {
+  const mono = new Float32Array(buffer.length);
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const channel = buffer.getChannelData(c);
+    for (let i = 0; i < mono.length; i++) mono[i] += channel[i] / buffer.numberOfChannels;
+  }
+  return mono;
+}
+
 export function capture(options: {
   onReady: () => void;
   onLevel: (seconds: number, peak: number) => void;
+  onClosing: () => void;
+  onDecoding: () => void;
   onDone: (attempt: Attempt) => void;
-  onError: (message: string) => void;
+  onError: (issue: CaptureIssue) => void;
 }) {
   let ctx: AudioContext | undefined,
     stream: MediaStream | undefined,
-    node: AudioWorkletNode | undefined,
-    timer: number | undefined;
-  let closed = false;
+    recorder: MediaRecorder | undefined,
+    worklet: AudioWorkletNode | undefined;
   const blocks: Float32Array[] = [];
+  let closed = false,
+    closing = false,
+    decoding = false;
+  let timer = 0,
+    meterTimer = 0,
+    started = 0;
+  const chunks: Blob[] = [];
   const peaks: number[] = [];
-  let total = 0;
   const stopTracks = () => stream?.getTracks().forEach((t) => t.stop());
+
   function release() {
+    if (closed) return;
     closed = true;
-    window.clearTimeout(timer);
-    stopTracks();
-    if (node) {
-      node.port.onmessage = null;
-      node.disconnect();
-      node.port.close();
+    clearTimeout(timer);
+    clearInterval(meterTimer);
+    if (recorder) {
+      recorder.ondataavailable = recorder.onstop = recorder.onerror = null;
+      if (recorder.state !== 'inactive') recorder.stop();
     }
+    if (worklet) {
+      worklet.port.onmessage = null;
+      worklet.port.close();
+      worklet.disconnect();
+    }
+    blocks.length = 0;
+    stopTracks();
+    chunks.length = 0;
     if (ctx && ctx.state !== 'closed') void ctx.close().catch(() => {});
   }
-  function fail(message: string) {
+
+  function fail(issue: CaptureIssue) {
     if (closed) return;
     release();
-    options.onError(message);
+    options.onError(issue);
   }
-  function finish() {
-    if (!ctx || closed) return;
+
+  function complete(mono: Float32Array, rate: number) {
+    if (!mono.length || !mono.some((x) => Math.abs(x) > 0.0001)) return fail('silence');
+    const wav = new Blob([encodeWav(mono, rate)], { type: 'audio/wav' });
     release();
-    if (total < ctx.sampleRate * 0.5)
-      return options.onError('La grabación es muy corta. Di la frase completa antes de parar.');
-    if (!peaks.some((v) => v > 0.003))
-      return options.onError('Casi no se oye tu voz. Acércate al micrófono y repite la frase.');
-    const samples = new Float32Array(total);
-    let offset = 0;
-    for (const block of blocks) {
-      samples.set(block, offset);
-      offset += block.length;
-    }
-    const wav = new Blob([encodeWav(samples, ctx.sampleRate)], { type: 'audio/wav' });
-    options.onDone({ wav, peaks, seconds: Math.min(15, total / ctx.sampleRate) });
+    options.onDone({ wav, seconds: (wav.size - 44) / 32000, peaks });
   }
+
+  async function decode() {
+    if (closed || !ctx || !recorder) return;
+    if (!decoding) return fail('mic');
+    try {
+      const blob = new Blob(chunks, { type: recorder.mimeType });
+      const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+      if (closed) return;
+      const mono = downmix(decoded);
+      complete(mono, decoded.sampleRate);
+    } catch {
+      fail('invalid');
+    }
+  }
+
+  function stopRecording() {
+    if (closed || decoding || !ctx) return;
+    decoding = true;
+    clearInterval(meterTimer);
+    clearTimeout(timer);
+    timer = window.setTimeout(() => fail('invalid'), 10000);
+    options.onDecoding();
+    try {
+      if (recorder) {
+        recorder.stop();
+        stopTracks();
+      } else {
+        const mono = new Float32Array(blocks.reduce((n, block) => n + block.length, 0));
+        let offset = 0;
+        for (const block of blocks) {
+          mono.set(block, offset);
+          offset += block.length;
+        }
+        complete(mono, ctx.sampleRate);
+      }
+    } catch {
+      fail('mic');
+    }
+  }
+
+  function finish() {
+    if (closed || closing || decoding || !started) return;
+    closing = true;
+    clearTimeout(timer);
+    options.onClosing();
+    // Keep the last syllable, without crossing the 30 second limit.
+    timer = window.setTimeout(
+      stopRecording,
+      Math.min(1000, Math.max(0, started + 30000 - performance.now())),
+    );
+  }
+
   async function start() {
     if (
       !window.isSecureContext ||
       !navigator.mediaDevices?.getUserMedia ||
       !window.AudioContext ||
-      !window.AudioWorkletNode
-    ) {
-      fail('Para grabar necesitas HTTPS y un navegador compatible con el micrófono.');
-      return;
-    }
+      (!window.MediaRecorder && !window.AudioWorkletNode)
+    )
+      return fail('unsupported');
     try {
-      timer = window.setTimeout(
-        () => fail('No se pudo iniciar la grabación. Comprueba los permisos y el dispositivo de audio.'),
-        30000,
-      );
+      timer = window.setTimeout(() => fail('mic'), 20000);
       ctx = new AudioContext();
-      const running = ctx.resume();
       const permission = navigator.mediaDevices
         .getUserMedia({
           audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
@@ -105,34 +172,53 @@ export function capture(options: {
           stream = s;
           if (closed) stopTracks();
         });
-      await Promise.all([permission, running, ctx.audioWorklet.addModule('/maisua-voice.js')]);
+      await Promise.all([permission, ctx.resume()]);
       if (closed || !stream) return;
-      stream.getAudioTracks()[0].onended = () =>
-        fail('Se ha desconectado el micrófono. Vuelve a intentarlo.');
-      const input = ctx.createMediaStreamSource(stream);
-      node = new AudioWorkletNode(ctx, 'maisua-voice', {
-        channelCount: 1,
-        channelCountMode: 'explicit',
-      });
-      node.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
-        if (closed || !ctx) return;
-        const value = volume(data);
-        peaks.push(value);
-        blocks.push(data);
-        total += data.length;
-        options.onLevel(total / ctx.sampleRate, value);
-        if (total >= 15 * ctx.sampleRate) finish();
+      stream.getAudioTracks()[0].onended = () => {
+        if (!decoding) fail('mic');
       };
-      input.connect(node);
-      node.connect(ctx.destination);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      const input = ctx.createMediaStreamSource(stream);
+      input.connect(analyser);
+      const samples = new Float32Array(analyser.fftSize);
+      if (window.MediaRecorder) {
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = (e) => {
+          if (!closed && e.data.size) chunks.push(e.data);
+        };
+        recorder.onstop = decode;
+        recorder.onerror = () => fail('mic');
+        recorder.start();
+      } else {
+        // Some WebKit builds only expose raw PCM via AudioWorklet.
+        await ctx.audioWorklet.addModule('/maisua-voice.js');
+        if (closed) return;
+        worklet = new AudioWorkletNode(ctx, 'maisua-voice', {
+          channelCount: 1,
+          channelCountMode: 'explicit',
+        });
+        worklet.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
+          if (!closed && !decoding) blocks.push(data);
+        };
+        input.connect(worklet);
+        worklet.connect(ctx.destination);
+      }
+      started = performance.now();
       clearTimeout(timer);
-      timer = window.setTimeout(finish, 15000);
+      timer = window.setTimeout(stopRecording, 30000);
+      meterTimer = window.setInterval(() => {
+        analyser.getFloatTimeDomainData(samples);
+        const rms = volume(samples);
+        peaks.push(rms);
+        options.onLevel(Math.min(30, (performance.now() - started) / 1000), rms);
+      }, 80);
       options.onReady();
     } catch (error) {
       fail(
         error instanceof DOMException && error.name === 'NotAllowedError'
-          ? 'No hay permiso para usar el micrófono. Puedes activarlo en el navegador o seguir escuchando.'
-          : 'No se pudo iniciar el micrófono. Comprueba que está conectado y disponible.',
+          ? 'permissionDenied'
+          : 'mic',
       );
     }
   }

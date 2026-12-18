@@ -11,7 +11,7 @@
     "lint": "tsc --noEmit",
     "test": "node --import tsx --test src/**/*.test.ts",
     "test:ui": "npm run build && playwright test",
-    "start": "node --env-file-if-exists=.env.speech server/start.ts"
+    "start": "node server/start.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.2.0",

@@ -1,134 +1,120 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { createSpeech, isRecording } from '../../server/speech.ts';
-import { assess, suggest } from './assessment';
-import { encodeWav, volume } from './record';
+import { isNoSpeech, isResult, tone, type Word, type Result } from './assessment';
+import { encodeWav, downmix, volume } from './record';
 import { oralTopics, topicFor } from './course';
+import { issueFor, assess } from './supabase';
+import { copy } from './i18n';
 import { ENGLISH_CONTENT, FRANCAIS_CONTENT } from '../data/subjectEnglishAndFrench';
 
-test('Cada tema de Inglés y Francés incluye cuatro modelos y una pista por frase', () => {
+test('Todos los temas tienen modelos cortos y pistas en castellano y euskera', () => {
   const topics = [...ENGLISH_CONTENT.topics, ...FRANCAIS_CONTENT.topics];
   assert.equal(Object.keys(oralTopics).length, topics.length);
   for (const t of topics) {
     const unit = topicFor(t.id)!;
     assert.equal(unit.locale, t.id.startsWith('eng') ? 'en-GB' : 'fr-FR');
-    assert.equal(unit.prompts.length, 4);
+    assert.ok(unit.prompts.length >= 4);
     for (const p of unit.prompts) {
-      assert.ok(p.text.toLowerCase().includes(p.focus));
-      assert.ok(p.tip && p.meaning);
+      assert.ok(p.text.length <= 300 && p.text.toLowerCase().includes(p.focus));
+      assert.ok(p.tip && p.meaning && p.eu.tip && p.eu.meaning);
     }
   }
+  assert.equal(topicFor('eng-t1')?.prompts[0].text, 'The weather is nice today.');
   assert.equal(topicFor('toString'), undefined);
 });
-test('PCM mono a 16 kHz, máximo 15 segundos, verifica el tamaño y el formato', () => {
-  for (const rate of [44100, 48000, 16000]) {
-    const b = Buffer.from(encodeWav(new Float32Array(rate * 18).fill(0.25), rate));
-    assert.equal(b.length, 480044);
+
+test('WAV PCM de 16 bits, mono, 16 kHz, máximo 30 segundos y menos de 2 MB', () => {
+  for (const rate of [44100, 48000, 16000, 8000]) {
+    const b = Buffer.from(encodeWav(new Float32Array(rate * 31).fill(0.25), rate));
+    assert.equal(b.length, 960044);
+    assert.equal(b.toString('ascii', 0, 4), 'RIFF');
+    assert.equal(b.readUInt32LE(4), b.length - 8);
+    assert.equal(b.toString('ascii', 8, 16), 'WAVEfmt ');
+    assert.equal(b.readUInt16LE(20), 1);
+    assert.equal(b.readUInt16LE(22), 1);
+    assert.equal(b.readUInt32LE(24), 16000);
+    assert.equal(b.readUInt32LE(28), 32000);
+    assert.equal(b.readUInt16LE(32), 2);
+    assert.equal(b.readUInt16LE(34), 16);
+    assert.equal(b.toString('ascii', 36, 40), 'data');
+    assert.equal(b.readUInt32LE(40), b.length - 44);
     assert.equal(b.readInt16LE(44), 8192);
-    assert.ok(isRecording(b));
-    assert.equal(isRecording(b.subarray(0, 20000)), false);
-    b.writeUInt16LE(2, 22);
-    assert.equal(isRecording(b), false);
+    assert.equal(b.readInt16LE(b.length - 2), 8192);
+    assert.equal(encodeWav(new Float32Array(rate / 2), rate).byteLength, 16044);
   }
-  assert.equal(volume(new Float32Array(500)), 0);
-  assert.equal(isRecording(Buffer.alloc(10)), false);
+});
+test('La mezcla de dos canales conserva el silencio y limita la saturación', () => {
+  const mixed = downmix({
+    numberOfChannels: 2,
+    length: 3,
+    getChannelData: (c) => new Float32Array([c ? -1 : 1, -2, 2]),
+  });
+  assert.equal(volume(mixed.slice(0, 1)), 0);
+  const buffer = Buffer.from(encodeWav(mixed, 16000));
+  assert.deepEqual(
+    [44, 46, 48].map((i) => buffer.readInt16LE(i)),
+    [0, -32767, 32767],
+  );
 });
 const response = {
-  RecognitionStatus: 'Success',
-  NBest: [
-    {
-      PronScore: 83.8,
-      AccuracyScore: 89,
-      FluencyScore: 77,
-      CompletenessScore: 94,
-      Words: [
-        { Word: 'camille', AccuracyScore: 58, ErrorType: 'Mispronunciation' },
-        { Word: 'extra', ErrorType: 'Insertion' },
-      ],
-    },
-  ],
+  recognizedText: 'The weather is nice.',
+  scores: { pronScore: 69.8, accuracy: 72, fluency: 97, completeness: 60 },
+  words: [{ word: 'weather', accuracy: 59, errorType: 'Mispronunciation' }],
 };
-test('No se inventan notas ante silencios, fallos o resultados incompletos', () => {
-  assert.equal(assess({ RecognitionStatus: 'NoMatch' }), null);
-  assert.equal(assess({ RecognitionStatus: 'Success', NBest: [{ AccuracyScore: 100 }] }), null);
-  const r = assess(response)!;
-  assert.equal(r.score, 84);
-  assert.equal(r.words.length, 1);
-  assert.match(suggest(r), /camille/);
-  assert.match(suggest({ ...r, words: [{ word: 'bonjour', error: 'Omission' }] }), /bonjour/);
-});
-async function withSpeech(
-  testing: (base: string, calls: { url: string; init: RequestInit }[]) => Promise<void>,
-  active = true,
-) {
-  const calls: { url: string; init: RequestInit }[] = [];
-  const server = createServer();
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const base = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
-  const handle = createSpeech(
-    {
-      MAISUA_ORIGIN: base,
-      MAISUA_SPEECH_ENABLED: active ? '1' : '0',
-      AZURE_SPEECH_REGION: 'westeurope',
-      AZURE_SPEECH_KEY: 'unit-test-secret',
-      MAISUA_SPEECH_DAILY_LIMIT: '2',
-    },
-    async (url, init) => {
-      calls.push({ url: String(url), init: init! });
-      return String(url).includes('.tts.') ? new Response('audio') : Response.json(response);
-    },
-  );
-  server.on('request', (req, res) => void handle(req, res, () => res.end()));
-  try {
-    await testing(base, calls);
-  } finally {
-    server.closeAllConnections();
-    server.close();
+test('Se preservan decimales y no se inventan notas ante datos incompletos', () => {
+  assert.equal(isResult(response), true);
+  for (const entry of [
+    null,
+    {},
+    { ...response, scores: {} },
+    { ...response, words: [] },
+    { ...response, scores: { ...response.scores, accuracy: 101 } },
+    { ...response, words: [{ word: 'the', accuracy: 99, errorType: 'Other' }] },
+  ]) {
+    assert.equal(isResult(entry), false);
   }
-}
-const post = (origin: string) => ({
-  method: 'POST',
-  headers: { origin, 'X-Maisua-Oral': '1', 'Content-Type': 'audio/wav' },
-  body: encodeWav(new Float32Array(32000).fill(0.1), 16000),
 });
-test('Servicio cerrado por defecto, sin llamadas de pago', async () => {
-  await withSpeech(async (base, calls) => {
-    assert.deepEqual(await (await fetch(base + '/api/oral/status')).json(), { enabled: false });
-    assert.equal((await fetch(base + '/api/oral/assess/eng-t1-phrase-0', post(base))).status, 503);
-    assert.equal(calls.length, 0);
-  }, false);
+test('Palabras verdes, ámbar y rojas, con omisiones siempre en rojo', () => {
+  const word = (accuracy: number, errorType: Word['errorType'] = 'None') =>
+    tone({ word: 'today', accuracy, errorType });
+  assert.equal(word(80), 'high');
+  assert.equal(word(79.9), 'medium');
+  assert.equal(word(60), 'medium');
+  assert.equal(word(59.9, 'Mispronunciation'), 'low');
+  assert.equal(word(90, 'Omission'), 'low');
 });
-test('La evaluación solo permite frases conocidas, origen configurado y un WAV validado', async () => {
-  await withSpeech(async (base, calls) => {
-    const route = base + '/api/oral/assess/fra-t1-phrase-1';
-    assert.equal((await fetch(route, post('https://otro.invalid'))).status, 403);
-    assert.equal((await fetch(route, { ...post(base), body: new Uint8Array(19000) })).status, 400);
-    assert.equal((await fetch(route + '-word', post(base))).status, 400);
-    assert.equal((await fetch(route + '-extra', post(base))).status, 404);
-    assert.equal(calls.length, 0);
-    const r = await fetch(route, post(base));
-    assert.equal(r.headers.get('cache-control'), 'no-store');
-    assert.deepEqual(await r.json(), assess(response));
-    assert.match(calls[0].url, /language=fr-FR/);
-    const headers = new Headers(calls[0].init.headers);
-    const conf = JSON.parse(
-      Buffer.from(headers.get('Pronunciation-Assessment')!, 'base64').toString('utf8'),
-    );
-    assert.equal(conf.ReferenceText, 'Je m’appelle Camille.');
-    assert.equal(conf.Granularity, 'Word');
-  });
+test('Errores de la función en ambos idiomas', () => {
+  assert.equal(issueFor(422), 'silence');
+  assert.equal(issueFor(429), 'limit');
+  for (const status of [400, 403, 405, 413, 422, 429, 500, 502, 504]) {
+    for (const t of Object.values(copy)) assert.ok(t[issueFor(status)]);
+  }
 });
-test('La lectura reutiliza solo audio del curso y respeta el límite de llamadas', async () => {
-  await withSpeech(async (base, calls) => {
-    const url = base + '/api/oral/listen/';
-    for (const id of ['eng-t1-phrase-0', 'eng-t1-phrase-0', 'fra-t1-p-0-0']) {
-      assert.equal(await (await fetch(url + id)).text(), 'audio');
-    }
-    assert.match(String(calls[0].init.body), /SoniaNeural/);
-    assert.match(String(calls[1].init.body), /DeniseNeural/);
-    assert.equal((await fetch(url + 'eng-t1-summary')).status, 429);
-    assert.equal(calls.length, 2);
-  });
+test('Sin configuración la evaluación queda desactivada', async () => {
+  assert.equal(
+    await assess(new Blob(), 'Hello.', 'en-GB', new AbortController().signal),
+    'unavailable',
+  );
+});
+
+test('Silencio con HTTP 200 solo si no hay palabras, todo son omisiones y las cuatro notas son cero', () => {
+  const silent: Result = {
+    recognizedText: '.',
+    scores: { pronScore: 0, accuracy: 0, fluency: 0, completeness: 0 },
+    words: 'The weather is nice today'
+      .split(' ')
+      .map((word) => ({ word, accuracy: 0, errorType: 'Omission' })),
+  };
+  assert.ok(isNoSpeech(silent));
+  assert.ok(isNoSpeech({ ...silent, recognizedText: '  ' }));
+  assert.ok(!isNoSpeech({ ...silent, recognizedText: 'Ça.' }));
+  assert.ok(
+    !isNoSpeech({
+      ...silent,
+      words: [...silent.words, { word: 'is', accuracy: 0, errorType: 'Mispronunciation' }],
+    }),
+  );
+  for (const key of Object.keys(silent.scores)) {
+    assert.ok(!isNoSpeech({ ...silent, scores: { ...silent.scores, [key]: 1 } }));
+  }
 });

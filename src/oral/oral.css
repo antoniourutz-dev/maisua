@@ -211,16 +211,127 @@
 .speechWords {
   flex-wrap: wrap;
 }
-.speechWords span {
-  padding: 0.3rem 0.6rem;
-  border-radius: 0.55rem;
+.oralToolbar,
+.oralModes,
+.oralLanguages,
+.speechWords button span {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.oralToolbar {
+  padding: 0.8rem 1.4rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+}
+.oralModes,
+.oralLanguages {
+  border-radius: 0.9rem;
+  background: #edf5f2;
+  padding: 0.22rem;
+  gap: 0.15rem;
+}
+.oralToolbar button {
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 0.45rem 0.8rem;
+  min-height: 2.4rem;
+}
+.oralToolbar button[aria-pressed='true'] {
+  background: white;
+  border-color: #c5dfd7;
+  box-shadow: 0 2px 6px #12473710;
+}
+.oralModes button[aria-pressed='true'] {
+  background: #146451;
+  color: white;
+}
+.oral .oralRow {
+  flex-wrap: wrap;
+}
+.oral {
+  overflow-wrap: anywhere;
+}
+.oral .recordMeter span {
+  color: #96302a;
+  font-variant-numeric: tabular-nums;
+  font-weight: 720;
+}
+.scoreLine {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.speechFeedback h4 b {
+  display: block;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.75rem;
+}
+.speechWords button {
+  flex-direction: column;
+  gap: 0.12rem;
+  font-size: 0.8rem;
+  max-width: 100%;
+}
+.speechWords button span:first-child {
+  font-size: 0.96rem;
+}
+.speechWords button[aria-pressed='true'] {
+  outline: 2px solid currentColor;
+}
+.speechWords .high {
   background: #dff3ea;
   color: #164636;
-  font-size: 0.9rem;
+  border-color: #aadbc6;
 }
-.speechWords .reviewSound {
+.speechWords .medium {
   background: #fff0d4;
-  color: #844514;
+  color: #774115;
+  border-color: #f6cb81;
+}
+.speechWords .low {
+  background: #ffebe7;
+  color: #902f28;
+  border-color: #f0b5ac;
+}
+@media (max-width: 1050px) {
+  .scoreLine {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+  .oralToolbar {
+    padding: 0.7rem 1rem;
+  }
+}
+@media (max-width: 580px) {
+  .oralToolbar {
+    padding: 0.6rem 0.8rem;
+  }
+  .oralToolbar button {
+    padding: 0.4rem 0.55rem;
+    font-size: 0.81rem;
+  }
+  .oralModes {
+    flex: 1 1 13rem;
+  }
+  .oralModes button {
+    flex: 1;
+    align-self: stretch;
+  }
+  .oralLanguages button {
+    padding: 0.4rem;
+  }
+  .oralSteps {
+    flex-wrap: wrap;
+  }
+  .oralRow .oralSlow {
+    font-size: 0.72rem;
+  }
 }
 .readLine button {
   padding: 0;
@@ -315,4 +426,30 @@
     flex: 0 0 100%;
     text-align: center;
   }
+}
+.speechMetrics progress {
+  appearance: none;
+  height: 0.54rem;
+  margin-top: 0.38rem;
+  border: none;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #e4efea;
+}
+.speechMetrics progress::-webkit-progress-bar {
+  background: #e4efea;
+}
+.speechMetrics progress::-webkit-progress-value {
+  background: #198269;
+  border-radius: 1rem;
+}
+.speechMetrics progress::-moz-progress-bar {
+  background: #198269;
+  border-radius: 1rem;
+}
+.oral .speechWords {
+  align-items: stretch;
+}
+.oral .speechWords button {
+  min-height: 2.8rem;
 }

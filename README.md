@@ -14,36 +14,20 @@ Maisua reúne lecciones, laboratorios, herramientas de estudio, juegos, práctic
 
 ## Inglés y francés con audio
 
-En **Materias → English / Français → Práctica oral** hay cuatro frases por tema. La voz de referencia se puede escuchar a velocidad normal o lenta. El botón junto a la palabra resaltada permite aislar un sonido. Los resúmenes y párrafos de teoría también tienen un botón de lectura.
+En **Materias → English o Français → Práctica oral**, selecciona ES o EU. Esta preferencia se comparte con los proyectos. El idioma de la voz depende de la asignatura. Hay 17 frases de inglés británico y 16 de francés, repartidas en ocho temas. Para editar modelos, traducciones y pistas usa `src/oral/course.ts`.
 
-1. Escucha la frase hasta el final. Si necesitas ayuda, consulta su traducción y prueba la pista de pronunciación.
-2. Pulsa **Grabar mi voz**, permite el uso del micrófono y repite solo la frase. Pulsa **Terminar** o deja que se detenga a los 15 segundos.
-3. Reproduce tu voz y compara. Puedes borrar el intento o repetirlo. La grabación temporal desaparece al cambiar de frase o abandonar la lección. No se guarda en el cuaderno, en el navegador de forma persistente ni en la base de datos.
-4. Si el centro habilita Azure, **Evaluar con Azure** envía ese intento al servidor de Maisua y a Microsoft. El resultado orienta sobre precisión, fluidez y palabras detectadas. Un error de reconocimiento o la ausencia de discurso no equivalen a un cero. La comparación con el intento anterior solo se mantiene en esta frase. El resultado no modifica las calificaciones.
+- **Repite y corrige**. Escucha el modelo, graba solo la frase y pulsa **Terminar**. Hay un segundo adicional para captar la última palabra, dentro de los 30 segundos totales. Al terminar o agotarse el tiempo se envía un único intento a la función configurada. Cancelar antes del envío descarta la toma. Cancelar una petición en curso deja de esperar la respuesta, pero el servicio puede haberla recibido.
+- **Práctica libre**. Escucha tu grabación en memoria, compárala con el modelo y bórrala cuando quieras. Se descarta al volver a grabar, cambiar de frase o modo o salir de la lección. No se envía.
+- La lectura de frases, palabras, resúmenes y párrafos utiliza las voces disponibles del navegador. La velocidad se puede reducir. Si no hay voz compatible, se puede practicar leyendo el texto.
+- La evaluación es orientativa. Pulsa una palabra para volver a escucharla. Verde indica 80 o más, ámbar desde 60 hasta menos de 80 y rojo menos de 60 o una omisión. Las omisiones, inserciones y pronunciaciones a revisar llevan etiquetas. La comparación con el intento anterior se limita a la misma frase durante la sesión. No se guarda audio, texto reconocido ni puntuaciones en el progreso.
 
-### Configuración opcional de Azure Speech
+### Activar la corrección
 
-La publicación estática sigue funcionando sin claves. La lectura en ese modo depende de las voces disponibles en el dispositivo y de su motor de síntesis. Los textos de lectura son del curso. No se utiliza reconocimiento de voz del navegador para puntuar. Para grabar hace falta HTTPS o localhost, acceso al micrófono y soporte de Web Audio y AudioWorklet.
+1. Copia `.env.example` a `.env.local` y completa solo `VITE_SUPABASE_PUBLISHABLE_KEY` con la clave pública del proyecto. Conserva `VITE_SUPABASE_URL`. Reinicia Vite. Si falta alguna variable se abre la práctica libre.
+2. En Vercel, configura esas mismas dos variables públicas en el entorno de destino y vuelve a desplegar. Vite las incorpora al compilar. No uses credenciales privadas en el cliente.
+3. Usa localhost o HTTPS y permite el micrófono. Comprueba en inglés «The weather is nice today.» y en francés «Bonjour, comment ça va ?». Verifica que hay una sola petición al parar, que se muestra el texto reconocido y que los errores permiten volver a practicar. Las pruebas automáticas interceptan las evaluaciones. Para comprobar los resultados simulados en Playwright, compila con ambas variables configuradas.
 
-Para habilitar la evaluación se necesita un recurso de Azure Speech con síntesis y evaluación de pronunciación en la región elegida. El servidor de Node 24 sirve tanto `dist/` como `/api/oral/`. La publicación exclusiva de `dist/` no ejecuta el servicio. Configura estas variables en el gestor de secretos del alojamiento. Para desarrollo local con `npm start` se admite `.env.speech`, excluido de Git.
-
-```dotenv
-MAISUA_SPEECH_ENABLED=1
-MAISUA_ORIGIN=https://aula.example.org
-AZURE_SPEECH_REGION=westeurope
-AZURE_SPEECH_KEY=
-MAISUA_SPEECH_DAILY_LIMIT=300
-HOST=127.0.0.1
-PORT=3000
-```
-
-Usa el origen público exacto, sin barra final, y la región real del recurso. La clave solo debe estar en el servidor. No utilices variables `VITE_` para secretos. Tras `npm ci` y `npm run build`, arranca con `npm start`. El proxy HTTPS debe preservar Host y Origin, admitir cuerpos de 480 044 bytes y permitir el micrófono en el mismo origen. Con Vite en desarrollo o vista previa se leen las variables del proceso. `GET /api/oral/status` indica si la configuración está presente para ese host. No comprueba las credenciales ni consume el servicio.
-
-El servidor acepta únicamente identificadores del temario. Almacena en memoria los audios de los modelos, nunca los intentos para reutilizarlos. Convierte la evaluación en un resultado reducido y no registra el audio ni la respuesta completa. La síntesis y la evaluación pueden generar costes. El límite de llamadas por día UTC y el límite de 60 llamadas por minuto son por proceso y se reinician al arrancar. En producción protege el acceso con autenticación del centro, límites externos y alertas de gasto. La comprobación de origen no sustituye la autenticación. Evita registrar cuerpos de peticiones en el proxy. Antes de usar voces reales del alumnado, revisa con el centro las condiciones de tratamiento de datos y la información a las familias. Mantén disponible la práctica sin envío.
-
-La prueba de aceptación con un recurso activo debe realizarse con una persona adulta. Comprueba en ambos idiomas una lectura correcta, otra con una omisión y una en silencio. Verifica que solo se produce un POST por envío explícito. Las pruebas automáticas usan señales sintéticas y respuestas simuladas, sin credenciales de Azure.
-
-[Idiomas admitidos](https://learn.microsoft.com/azure/ai-services/speech-service/language-support?tabs=pronunciation-assessment) · [Evaluación de pronunciación](https://learn.microsoft.com/azure/ai-services/speech-service/rest-speech-to-text-short) · [Síntesis de voz](https://learn.microsoft.com/azure/ai-services/speech-service/rest-text-to-speech)
+El navegador usa MediaRecorder y AudioContext para generar WAV PCM de 16 bits, mono, 16 kHz, hasta 960 044 bytes. Si MediaRecorder no está disponible, se usa AudioWorklet para recoger PCM con los mismos límites. Se envían `audio`, `referenceText` y `language` por multipart a `/functions/v1/maisua-voz-piloto` en Supabase. La función existente se ocupa de Azure. El cliente no hace reintentos ni evaluaciones anticipadas. El piloto comparte un único servicio, por lo que varios alumnos simultáneos pueden tener que esperar. En caso de silencio o de un error 422, acércate al micrófono y repite. También se trata como silencio un HTTP 200 sin palabras reconocidas, solo con omisiones y las cuatro notas a cero. Ante un 429, espera unos segundos. Se puede seguir practicando sin enviar audio.
 
 ## De una pregunta a una exposición
 
