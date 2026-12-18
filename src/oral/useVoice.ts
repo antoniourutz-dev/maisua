@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { neuralModel } from './neural';
 import { capture, type Attempt } from './record';
 import type { Locale } from './course';
 import type { Result } from './assessment';
@@ -9,6 +10,9 @@ type Mode = 'ready' | 'permission' | 'recording' | 'closing' | 'decoding' | 'ass
 
 export function useVoice(topicId: string, language: Language, locale?: Locale) {
   const t = copy[language];
+  const [neural, setNeural] = useState(false);
+  const [loadingVoice, setLoadingVoice] = useState(false);
+  const [fallback, setFallback] = useState(false);
   const [playing, setPlaying] = useState('');
   const [warning, warn] = useState<{ id: string; message: Issue }>();
   const [mode, setMode] = useState<Mode>('ready');
@@ -27,6 +31,7 @@ export function useVoice(topicId: string, language: Language, locale?: Locale) {
     stopPlayback.current();
     stopPlayback.current = () => {};
     setPlaying('');
+    setLoadingVoice(false);
   }
   function cancel() {
     stop();
@@ -52,6 +57,7 @@ export function useVoice(topicId: string, language: Language, locale?: Locale) {
     setHeard(false);
     setUnavailable(false);
     setPrevious(undefined);
+    setFallback(false);
   }
   useEffect(() => {
     if (!locale) return;
@@ -86,6 +92,7 @@ export function useVoice(topicId: string, language: Language, locale?: Locale) {
       clean();
       stopPlayback.current = () => {};
       setPlaying('');
+      setLoadingVoice(false);
       if (full) setUnavailable(error === 'noVoice');
       if (error) warn({ id, message: error });
       else if (full) setHeard(true);
@@ -140,29 +147,59 @@ export function useVoice(topicId: string, language: Language, locale?: Locale) {
       };
       speak();
     };
-    if (!blob) {
+    const browserVoice = () => {
       try {
         local();
       } catch {
         done('noVoice');
       }
-      return;
-    }
-    const src = URL.createObjectURL(blob);
-    const player = new Audio(src);
-    const failed = () => done('noPlayback');
-    const timeout = window.setTimeout(failed, 40000);
+    };
+    const listen = (audio: Blob, model = false) => {
+      const src = URL.createObjectURL(audio);
+      const player = new Audio(src);
+      if (model && slow) player.playbackRate = 0.72;
+      let released = false;
+      const failed = () => {
+        if (released || !active) return;
+        if (!model) return done('noPlayback');
+        clean();
+        setFallback(true);
+        browserVoice();
+      };
+      const timeout = window.setTimeout(failed, 40000);
+      clean = () => {
+        released = true;
+        clearTimeout(timeout);
+        player.onended = null;
+        player.onerror = null;
+        player.pause();
+        player.removeAttribute('src');
+        URL.revokeObjectURL(src);
+      };
+      player.onended = () => done();
+      player.onerror = failed;
+      void player.play().catch(failed);
+    };
+    if (blob) return listen(blob);
+    if (!neural || !configured || !(full || id === 'comparison')) return browserVoice();
+    setLoadingVoice(true);
+    setFallback(false);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 9000);
     clean = () => {
       clearTimeout(timeout);
-      player.onended = null;
-      player.onerror = null;
-      player.pause();
-      player.removeAttribute('src');
-      URL.revokeObjectURL(src);
+      controller.abort();
     };
-    player.onended = () => done();
-    player.onerror = failed;
-    void player.play().catch(failed);
+    void neuralModel(text, locale, controller.signal)
+      .catch(() => undefined)
+      .then((audio) => {
+        clearTimeout(timeout);
+        if (!active) return;
+        setLoadingVoice(false);
+        if (audio) return listen(audio, true);
+        setFallback(true);
+        browserVoice();
+      });
   }
 
   async function evaluate(take: Attempt, text: string) {
@@ -217,6 +254,13 @@ export function useVoice(topicId: string, language: Language, locale?: Locale) {
 
   return {
     playing,
+    neural,
+    setNeural: (value: boolean) => {
+      setNeural(value);
+      setFallback(false);
+    },
+    loadingVoice,
+    fallback,
     warning: warning && { id: warning.id, message: t[warning.message] },
     play,
     t,

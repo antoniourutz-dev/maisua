@@ -19,6 +19,7 @@ import { controlReading, promptId, topicFor } from './course';
 import { checkOmission, coaching, readingWeights, scoreNotice, tone } from './assessment';
 import { useLearning } from '../components/Learning';
 import type { Voice } from './useVoice';
+import { SoundLab } from './SoundLab';
 import './oral.css';
 
 export function ReadLine({
@@ -178,6 +179,9 @@ function Feedback({
         </div>
       )}
       <Recording voice={v} model={model} />
+      {v.playing === 'comparison' && (v.loadingVoice || v.fallback) && (
+        <small role="status">{v.loadingVoice ? t.loadingVoice : t.fallback}</small>
+      )}
       {v.warning && <p role="alert">{v.warning.message}</p>}
       <p>
         {t.recognized} · <strong lang={locale}>{recognizedText || '—'}</strong>
@@ -224,6 +228,7 @@ function Feedback({
           </span>
         </p>
       )}
+      <SoundLab voice={v} />
       <details className="scoreGuide">
         <summary>{t.scoring}</summary>
         <p>{t.explanation}</p>
@@ -417,6 +422,21 @@ export function OralPractice({
                 {v.slow ? '0,72× · ' + t.slow : '1× · ' + t.normal}
               </button>
             </div>
+            {v.configured && (
+              <label className="voiceModel">
+                {t.voiceModel}
+                <select
+                  value={v.neural ? 'azure' : 'device'}
+                  disabled={v.busy || !!v.playing}
+                  onChange={(event) => v.setNeural(event.target.value === 'azure')}
+                >
+                  <option value="device">{t.device}</option>
+                  <option value="azure">
+                    Azure · {locale === 'en-GB' ? 'Sonia (UK)' : 'Denise (FR)'}
+                  </option>
+                </select>
+              </label>
+            )}
             <p className="oralPhrase" lang={locale}>
               {parts[0]}
               <mark>{parts[1]}</mark>
@@ -454,6 +474,9 @@ export function OralPractice({
                 </button>
               )}
             </div>
+            {(v.loadingVoice || v.fallback) && v.playing !== 'comparison' && (
+              <small role="status">{v.loadingVoice ? t.loadingVoice : t.fallback}</small>
+            )}
             <p className="oralHint">
               <Lightbulb />
               {language === 'eu' ? prompt.eu.tip : prompt.tip}

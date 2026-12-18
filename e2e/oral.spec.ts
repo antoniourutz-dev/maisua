@@ -450,3 +450,87 @@ test('Un 100 en todo ofrece la prueba de omisión sin sumar otro ejercicio ni re
   await expect(page.locator('.speechFeedback')).toHaveCount(0);
   expect(calls).toBe(2);
 });
+
+test('Modelos neuronales bajo demanda, velocidad local, caché y alternativa del dispositivo', async ({
+  page,
+}) => {
+  const calls: string[] = [];
+  await mockReader(page);
+  await page.route(endpoint + '?model=*', async (route) => {
+    const req = route.request();
+    expect(req.method()).toBe('GET');
+    calls.push(req.url());
+    if (calls.length > 1) return route.fulfill({ status: 429, json: { error: 'busy' } });
+    return route.fulfill({ status: 200, contentType: 'audio/mpeg', body: Buffer.from([1, 2, 3]) });
+  });
+  await page.addInitScript(() => {
+    const realPlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (!this.src.startsWith('blob:')) return realPlay.call(this);
+      document.body.dataset.speed = String(this.playbackRate);
+      queueMicrotask(() => this.dispatchEvent(new Event('ended')));
+      return Promise.resolve();
+    };
+  });
+  await open(page, 'English');
+  test.skip(!(await page.locator('.voiceModel select').count()), 'Necesita configuración de voz');
+  await page.locator('.voiceModel select').selectOption('azure');
+  expect(calls.length).toBe(0);
+  await btn(page, 'Escuchar frase').click();
+  await expect(btn(page, 'Grabar mi voz')).toBeEnabled();
+  await expect(page.locator('body')).toHaveAttribute('data-speed', '1');
+  expect(calls).toHaveLength(1);
+  expect(calls[0]).toMatch(/\?model=[0-9a-f]{16}$/);
+  await page.locator('.oralSlow').click();
+  await btn(page, 'Volver a escuchar').click();
+  await expect(page.locator('body')).toHaveAttribute('data-speed', '0.72');
+  expect(calls).toHaveLength(1);
+  await btn(page, 'Frase 2').click();
+  await btn(page, 'Escuchar frase').click();
+  await expect(page.locator('.oralModel')).toContainText('Voz neuronal no disponible');
+  await expect(page.locator('body')).toHaveAttribute('data-voice', 'en-GB');
+  await expect(btn(page, 'Grabar mi voz')).toBeEnabled();
+  expect(calls).toHaveLength(2);
+});
+
+test('Sonidos por palabra en dos idiomas de interfaz y sin nuevas llamadas', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName === 'firefox' && process.env.MAISUA_NO_AUDIO === '1',
+    'Sin salida de sonido',
+  );
+  let calls = 0;
+  await page.route(endpoint, (route) => {
+    calls++;
+    return route.fulfill({
+      json: {
+        ...result,
+        words: result.words.map((w, i) => ({
+          ...w,
+          phonemes: i === 0 ? [90, 100] : i === 1 ? [80, 21, 74, 89] : undefined,
+        })),
+      },
+    });
+  });
+  await start(page);
+  test.skip(
+    (await btn(page, 'Práctica libre').getAttribute('aria-pressed')) === 'true',
+    'Necesita configuración de compilación',
+  );
+  await record(page);
+  await btn(page, 'Terminar').click();
+  const lab = page.locator('.soundLab');
+  await expect(lab).toContainText('Practica el sonido 2');
+  await expect(lab.locator('li.low')).toContainText('21');
+  await expect(page.locator('.scoreLine h4 b')).toContainText('69,8');
+  await fits(page, 320);
+  await lab.getByRole('button', { name: 'the', exact: true }).click();
+  await expect(lab.locator('li')).toHaveCount(2);
+  await btn(page, 'Euskara').click();
+  await expect(lab).toContainText('Soinuen laborategia');
+  await fits(page, 390);
+  await fits(page, 820);
+  expect(calls).toBe(1);
+});

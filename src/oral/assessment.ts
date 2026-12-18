@@ -1,5 +1,10 @@
 const errors = ['None', 'Mispronunciation', 'Omission', 'Insertion'] as const;
-export type Word = { word: string; accuracy: number; errorType: (typeof errors)[number] };
+export type Word = {
+  phonemes?: number[];
+  word: string;
+  accuracy: number;
+  errorType: (typeof errors)[number];
+};
 export type Result = {
   recognizedText: string;
   scores: { pronScore: number; accuracy: number; fluency: number; completeness: number };
@@ -25,7 +30,9 @@ export function isResult(value: unknown): value is Result {
         typeof w?.word === 'string' &&
         w.word.trim() &&
         score(w.accuracy) &&
-        errors.includes(w.errorType),
+        errors.includes(w.errorType) &&
+        (w.phonemes === undefined ||
+          (Array.isArray(w.phonemes) && w.phonemes.length <= 100 && w.phonemes.every(score))),
     )
   );
 }

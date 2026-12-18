@@ -548,3 +548,85 @@
     flex-basis: 100%;
   }
 }
+.voiceModel,
+.soundLab h5 {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  color: #184f45;
+  font-weight: 750;
+}
+.voiceModel {
+  font-size: 0.84rem;
+  justify-content: space-between;
+}
+.voiceModel select {
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.65rem;
+  background: white;
+  border: 1px solid #b2d8ca;
+  border-radius: 0.7rem;
+  font: inherit;
+  color: inherit;
+}
+.soundLab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: clamp(0.8rem, 2vw, 1.3rem);
+  border: 1px solid #cfe4dc;
+  border-radius: 1rem;
+  background: #f6faf8;
+  color: #365957;
+  font-size: 0.88rem;
+}
+.soundLab h5 {
+  font-size: 1.04rem;
+}
+.soundLab .oralButtons button {
+  min-height: 2.25rem;
+}
+.soundLab button[aria-pressed='true'] {
+  background: #155a4f;
+  color: white;
+}
+.soundLab ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(5rem, 100%), 1fr));
+  gap: 0.45rem;
+}
+.soundLab li {
+  display: grid;
+  gap: 0.2rem;
+  overflow: hidden;
+  border-radius: 0.65rem;
+  padding-top: 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-align: center;
+}
+.soundLab li.high {
+  background: #ddf4e9;
+  color: #12583e;
+}
+.soundLab li.medium {
+  background: #fff0cd;
+  color: #79410b;
+}
+.soundLab li.low {
+  background: #ffe5de;
+  color: #932d20;
+}
+.soundLab strong {
+  font-size: 1.16rem;
+  font-variant-numeric: tabular-nums;
+}
+.soundLab i {
+  height: 0.25rem;
+  background: currentColor;
+}

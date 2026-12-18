@@ -1,6 +1,20 @@
 export type Language = 'es' | 'eu';
 const es = {
   title: 'Práctica oral',
+  voiceModel: 'Voz de la frase',
+  device: 'Dispositivo',
+  loadingVoice: 'Preparando la voz neuronal…',
+  fallback: 'Voz neuronal no disponible. Usamos la voz del dispositivo si está instalada.',
+  lab: 'Laboratorio de sonidos',
+  pickSoundWord: 'Elige una palabra para practicar',
+  phonemeHelp:
+    'Elige una palabra y escucha el modelo. Cada recuadro muestra la precisión de un sonido sobre 100.',
+  sound: 'Sonido',
+  practiseSound: 'Practica el sonido',
+  soundGood: 'Todos los sonidos de esta palabra alcanzan 80 o más.',
+  soundsNote:
+    'Los sonidos aparecen en el orden en que se pronuncian. Varias letras pueden formar un solo sonido.',
+
   practice: 'Práctica libre',
   evaluate: 'Repite y corrige',
   language: 'Idioma de ayuda',
@@ -110,6 +124,21 @@ const es = {
 };
 const eu: typeof es = {
   title: 'Ahozko praktika',
+  voiceModel: 'Esaldiaren ahotsa',
+  device: 'Gailua',
+  loadingVoice: 'Ahots neuronala prestatzen…',
+  fallback:
+    'Ahots neuronala ez dago erabilgarri. Gailuaren ahotsa erabiliko dugu instalatuta badago.',
+  lab: 'Soinuen laborategia',
+  pickSoundWord: 'Aukeratu landu nahi duzun hitza',
+  phonemeHelp:
+    'Aukeratu hitz bat eta entzun eredua. Lauki bakoitzak soinu baten zehaztasuna erakusten du, 100 puntutik.',
+  sound: 'Soinua',
+  practiseSound: 'Landu soinu hau',
+  soundGood: 'Hitz honetako soinu guztiek 80 puntu edo gehiago dituzte.',
+  soundsNote:
+    'Soinuak ahoskatzen diren ordenan ageri dira. Hainbat letrak soinu bakarra osa dezakete.',
+
   practice: 'Praktika librea',
   evaluate: 'Errepikatu eta zuzendu',
   language: 'Laguntza-hizkuntza',

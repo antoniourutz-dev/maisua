@@ -1,0 +1,3 @@
+[functions.maisua-voz-piloto]
+# Browser uses a publishable key, not an Auth JWT. The handler checks both headers.
+verify_jwt = false

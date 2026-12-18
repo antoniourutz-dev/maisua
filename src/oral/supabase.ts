@@ -66,3 +66,16 @@ export async function assess(
     return 'network';
   }
 }
+
+export async function requestModel(id: string, signal: AbortSignal) {
+  if (!configured || !/^[0-9a-f]{16}$/.test(id)) return;
+  const response = await fetch(url + '/functions/v1/maisua-voz-piloto?model=' + id, {
+    signal,
+    credentials: 'omit',
+    redirect: 'error',
+    headers: { Authorization: 'Bearer ' + key, apikey: key },
+  });
+  if (!response.ok || response.headers.get('content-type')?.split(';')[0] !== 'audio/mpeg') return;
+  const audio = await response.blob();
+  if (audio.size > 0 && audio.size <= 500000) return audio;
+}
