@@ -3,43 +3,50 @@ import models from './models.json' with { type: 'json' };
 const voices = { 'en-GB': 'en-GB-SoniaNeural', 'fr-FR': 'fr-FR-DeniseNeural' } as const;
 type Locale = keyof typeof voices;
 type Model = { text: string; locale: Locale };
+type Sound = { AccuracyScore: number };
 type AzureWord = {
   Word: string;
   AccuracyScore: number;
   ErrorType: string;
-  Phonemes?: { AccuracyScore: number }[];
+  Phonemes?: (Sound & { PronunciationAssessment?: Sound })[];
+  PronunciationAssessment?: { AccuracyScore: number; ErrorType: string };
+};
+type Metrics = {
+  PronScore: number;
+  AccuracyScore: number;
+  FluencyScore: number;
+  CompletenessScore: number;
 };
 type Assessment = {
   RecognitionStatus: string;
   DisplayText?: string;
-  NBest?: {
+  NBest?: (Metrics & {
     Display?: string;
-    PronScore: number;
-    AccuracyScore: number;
-    FluencyScore: number;
-    CompletenessScore: number;
+    PronunciationAssessment?: Metrics;
     Words?: AzureWord[];
-  }[];
+  })[];
 };
 const validScore = (n: unknown): n is number => typeof n === 'number' && n >= 0 && n <= 100;
 export function normalise(data: Assessment) {
   const best = data.NBest?.[0];
   if (!best || !Array.isArray(best.Words) || !best.Words.length) return;
+  const metrics = best.PronunciationAssessment ?? best;
   const scores = {
-    pronScore: best.PronScore,
-    accuracy: best.AccuracyScore,
-    fluency: best.FluencyScore,
-    completeness: best.CompletenessScore,
+    pronScore: metrics.PronScore,
+    accuracy: metrics.AccuracyScore,
+    fluency: metrics.FluencyScore,
+    completeness: metrics.CompletenessScore,
   };
   if (!Object.values(scores).every(validScore)) return;
   const words = best.Words.map((w) => {
-    const phonemes = w.Phonemes?.map((p) => p.AccuracyScore);
+    const assessment = w.PronunciationAssessment ?? w;
+    const phonemes = w.Phonemes?.map((p) => (p.PronunciationAssessment ?? p).AccuracyScore);
     return {
       word: w.Word,
-      accuracy: w.AccuracyScore,
-      errorType: w.ErrorType,
-      ...(w.ErrorType !== 'Omission' &&
-      w.ErrorType !== 'Insertion' &&
+      accuracy: assessment.AccuracyScore,
+      errorType: assessment.ErrorType,
+      ...(assessment.ErrorType !== 'Omission' &&
+      assessment.ErrorType !== 'Insertion' &&
       phonemes?.length &&
       phonemes.every(validScore)
         ? { phonemes }
@@ -119,18 +126,36 @@ export function speechHandler(
   publishable: string[],
   speechKey: string | undefined,
   send: typeof fetch = fetch,
+  { allowedOrigins = '', region = 'francecentral' } = {},
 ) {
+  const origins = allowedOrigins.split(',').map((s) => s.trim()).filter(Boolean);
+  const hits = new Map<string, number[]>();
+  // Keep the pilot's rolling per-IP limit. Expire inactive entries in memory.
+  function limited(req: Request) {
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
+    const cutoff = Date.now() - 60_000;
+    for (const [address, times] of hits) {
+      if (times[times.length - 1] <= cutoff) hits.delete(address);
+    }
+    const recent = (hits.get(ip) ?? []).filter((t) => t > cutoff);
+    if (recent.length >= 20 || (!hits.has(ip) && hits.size >= 4096)) return true;
+    recent.push(Date.now());
+    hits.set(ip, recent);
+    return false;
+  }
+
   // F0 also enforces its resource-wide quota across independent isolates.
   let occupied = false;
   const cache = new Map<string, Blob>();
-  return async (req: Request): Promise<Response> => {
+  async function handle(req: Request): Promise<Response> {
     if (req.method === 'OPTIONS')
       return new Response(null, { status: 204, headers: responseHeaders });
     if (req.method !== 'GET' && req.method !== 'POST') return error(405, 'method_not_allowed');
     const api = req.headers.get('apikey');
     if (!api || !publishable.includes(api) || req.headers.get('Authorization') !== 'Bearer ' + api)
       return error(403, 'forbidden');
-    if (!speechKey) return error(500, 'unavailable');
+    if (limited(req)) return error(429, 'rate_limited');
+    if (!speechKey || !/^[a-z0-9]+$/.test(region)) return error(500, 'unavailable');
     const query = new URL(req.url).searchParams;
     let model: Model | undefined,
       id = '';
@@ -159,7 +184,7 @@ export function speechHandler(
           escapeText(text) +
           '</voice></speak>';
         const result = await send(
-          'https://francecentral.tts.speech.microsoft.com/cognitiveservices/v1',
+          `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`,
           {
             method: 'POST',
             headers,
@@ -208,7 +233,7 @@ export function speechHandler(
       headers.set('Content-Type', 'audio/wav; codecs=audio/pcm; samplerate=16000');
       headers.set('Accept', 'application/json');
       const result = await send(
-        'https://francecentral.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=' +
+        `https://${region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=` +
           language +
           '&format=detailed',
         {
@@ -233,5 +258,15 @@ export function speechHandler(
     } finally {
       occupied = false;
     }
+  }
+
+  return async (req: Request): Promise<Response> => {
+    const origin = req.headers.get('origin');
+    if (!origins.length) return handle(req);
+    const denied = origin && !origins.includes(origin);
+    const response = denied ? error(403, 'origin_not_allowed') : await handle(req);
+    response.headers.set('Vary', 'Origin');
+    response.headers.set('Access-Control-Allow-Origin', denied || !origin ? origins[0] : origin);
+    return response;
   };
 }

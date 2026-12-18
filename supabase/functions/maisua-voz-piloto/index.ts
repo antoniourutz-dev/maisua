@@ -8,4 +8,9 @@ declare const Deno: {
 const keys: Record<string, string> = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') ?? '{}');
 const local = Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
 if (local) keys.local = local;
-Deno.serve(speechHandler(Object.values(keys), Deno.env.get('AZURE_SPEECH_KEY')));
+Deno.serve(
+  speechHandler(Object.values(keys), Deno.env.get('AZURE_SPEECH_KEY'), fetch, {
+    allowedOrigins: Deno.env.get('ALLOWED_ORIGINS'),
+    region: Deno.env.get('AZURE_SPEECH_REGION'),
+  }),
+);

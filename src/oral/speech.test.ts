@@ -144,3 +144,20 @@ test('Una petición simultánea se rechaza sin reintentar y se recupera tras un 
   assert.equal((await handler(makePost())).status, 422);
   assert.equal(calls, 2);
 });
+test('Respeta los orígenes del piloto y limita el uso por IP sin llamar a Azure', async () => {
+  const origin = 'https://example.test';
+  const handler = speechHandler(['test'], 'test', async () => assert.fail('Unexpected request'), {
+    allowedOrigins: 'https://second.test, ' + origin,
+  });
+  const request = (host: string, ip = '192.0.2.1', method = 'GET') =>
+    handler(new Request(url, { method, headers: { ...headers, origin: host, 'x-forwarded-for': ip } }));
+  const denied = await request('https://other.test');
+  assert.equal(denied.status, 403);
+  assert.notEqual(denied.headers.get('Access-Control-Allow-Origin'), '*');
+  const preflight = await request(origin, '192.0.2.1', 'OPTIONS');
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);
+  for (let i = 0; i < 20; i++) assert.equal((await request(origin)).status, 400);
+  assert.equal((await request(origin)).status, 429);
+  assert.equal((await request(origin, '192.0.2.2')).status, 400);
+});
