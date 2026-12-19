@@ -51,9 +51,9 @@ Sand and dissolved salt are mixed with water. The goal is to recover separate dr
 
 **Which sequence works?**
 
-- A. Filter out the sand, then evaporate the filtered water.
-- B. Evaporate the water, then filter the dry mixture.
-- C. Filter out the salt, then evaporate the remaining water.
+- A. Filter and dry the sand; evaporate the filtered liquid to recover dry salt.
+- B. Evaporate the water; use filter paper to separate the two dry solids.
+- C. Filter and dry the salt; evaporate the remaining liquid to recover dry sand.
 
 ### 6. `science-t2-v1-keep-water`
 
@@ -67,7 +67,7 @@ A beaker contains salt dissolved in water. The class needs to collect liquid wat
 
 ### 7. `science-t2-v1-clear-samples`
 
-Both samples are clear. A sealed label says A is pure water and B is sugar dissolved in water. A student says the samples must both be pure because neither has visible grains.
+Both samples are clear. The labels say A is pure water and B is sugar dissolved in water. A student says the samples must both be pure because neither has visible grains.
 
 **Which reply uses the evidence correctly?**
 

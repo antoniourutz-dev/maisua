@@ -1,6 +1,6 @@
 # Maisua · Science CLIL · Tarea 15
 
-**R1 de trabajo para 1.º de ESO. Pendientes cotejo independiente y validación docente de Ciencias y CLIL.** Rama y preview solo. El itinerario en inglés es una decisión didáctica de Maisua, no una asignatura oficial separada.
+**R2 de trabajo para 1.º de ESO. Pendientes cotejo independiente y validación docente de Ciencias y CLIL.** Rama y preview solo. El itinerario en inglés es una decisión didáctica de Maisua, no una asignatura oficial separada.
 
 ## Inventario y alcance
 
@@ -20,7 +20,7 @@ Fuente curricular: [Decreto 77/2023, Anexo III, Ciencias de la Naturaleza, curso
 | Materia: separación y densidad (5–11) | Justificar un método por la propiedad y el producto buscados; discutir la inferencia de pureza; formar cocientes con unidades. | 1.3, 1.4, 3.1 |
 | Movimiento, fuerzas y peso (1–7) | Leer datos, calcular velocidad para distintos intervalos, razonar con fuerza neta y distinguir N de kg. | 1.3, 1.4, 3.1, 4.1 |
 | Energía térmica (8–12) | Interpretar una tabla, controlar variables, justificar los mecanismos de transferencia y predecir la dirección del flujo de calor. | 1.1, 1.3, 3.1, 4.1 |
-| Dos investigaciones | Leer gráfica y tabla, contrastar predicción y explicar un modelo. No se evalúa el manejo real de instrumentos. | 1.3, 3.1, 4.1 |
+| Dos investigaciones | Leer gráfica y tabla, contrastar predicción y explicar un modelo. No se evalúa el manejo real de instrumentos. Se elige una predicción dada, no se formula una hipótesis propia. | 1.3, 3.1 directo; 4.1 parcial |
 
 Contraste conceptual (no es material curricular): [OpenStax, transiciones de fase](https://openstax.org/books/chemistry/pages/10-3-phase-transitions), [OpenStax, posición frente a tiempo](https://openstax.org/books/physics/pages/2-3-position-vs-time-graphs), [OpenStax, transferencia de calor](https://openstax.org/books/physics/pages/11-2-heat-specific-heat-and-heat-transfer). El contenido de la rama y sus datos se redactaron para este pack.
 
