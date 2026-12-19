@@ -7,7 +7,7 @@ import {
 } from '../../supabase/functions/maisua-voz-piloto/speech.ts';
 import { quotaClient } from '../../supabase/functions/maisua-voz-piloto/quota.ts';
 import models from '../../supabase/functions/maisua-voz-piloto/models.json' with { type: 'json' };
-import { oralTopics } from './course';
+import { controlReading, oralTopics } from './course';
 import { challenges } from './challenges';
 import { encodeWav } from './record';
 import { isResult } from './assessment';
@@ -231,4 +231,23 @@ test('Reserva transmite únicamente credencial interna y cuerpo vacío. Alerta s
   for (const bad of [Response.json('other'), new Response(null, { status: 503 })]) {
     assert.equal(await quotaClient(origin, 'synthetic-server-key', async () => bad)(), 'unavailable');
   }
+});
+
+test('Controles de omisión: referencias fijas de inglés y francés admitidas solo en STT', async () => {
+  const calls: string[] = [];
+  const handler = speechHandler(['test'], 'test', async (url, init) => {
+    const params = new URL(String(url)).searchParams;
+    calls.push(params.get('language')!);
+    const cfg = JSON.parse(Buffer.from(new Headers(init?.headers).get('Pronunciation-Assessment')!, 'base64').toString('utf8'));
+    const control = controlReading[params.get('language') as keyof typeof controlReading];
+    assert.equal(cfg.ReferenceText, control.text.slice(0, -1) + ' ' + control.last + '.');
+    return Response.json({ RecognitionStatus: 'NoMatch' });
+  }, options);
+  for (const [locale, control] of Object.entries(controlReading)) {
+    const line = control.text.slice(0, -1) + ' ' + control.last + '.';
+    assert.equal((await handler(makePost(locale, line))).status, 422);
+  }
+  assert.equal((await handler(makeGet(encodeURIComponent('Je vais au cinéma demain.')))).status, 400);
+  assert.equal((await handler(makePost('fr-FR', 'Je vais au cinéma demain soir.'))).status, 400);
+  assert.deepEqual(calls, ['en-GB', 'fr-FR']);
 });

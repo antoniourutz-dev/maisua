@@ -123,6 +123,12 @@ const escapeText = (s: string) =>
   s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 const catalogue = Object.values(models) as Model[];
+// The omission check reads a shorter line; STT scores the fixed full reference.
+// English is already in models.json. The French control is not a TTS model.
+const assessmentOnly: readonly Model[] = [
+  { locale: 'fr-FR', text: 'Je vais au cinéma demain.' },
+];
+const assessmentCatalogue = [...catalogue, ...assessmentOnly];
 const maxBody = 1_000_000;
 
 // Enforce the size while streaming, even when Content-Length is absent.
@@ -256,7 +262,7 @@ export function speechHandler(
       const language = form.get('language');
       if (!(file instanceof Blob) || typeof text !== 'string' || text.length > 300)
         return error(400, 'invalid_request');
-      const line = catalogue.find((item) => item.locale === language && item.text === text.normalize('NFC'));
+      const line = assessmentCatalogue.find((item) => item.locale === language && item.text === text.normalize('NFC'));
       if (!line) return error(400, 'unknown_phrase');
       const wav = await file.arrayBuffer();
       if (!validWav(wav)) return error(400, 'invalid_wav');

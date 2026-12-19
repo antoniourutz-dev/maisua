@@ -4,7 +4,7 @@ Estado: **propuesta de rama**, no aplicada a Supabase, no activada ni probada co
 
 ## Qué cierra
 
-- POST conserva el contrato actual (`audio`, `referenceText`, `language`). Solo pasan los 65 pares frase/idioma del mismo catálogo que la síntesis, en inglés británico y francés de Francia. Se admite equivalencia Unicode NFC, pero se envían a Azure la frase y el idioma del catálogo, nunca los que se recibieron directamente.
+- POST conserva el contrato actual (`audio`, `referenceText`, `language`). Solo pasan 66 pares frase/idioma fijos en inglés británico y francés de Francia: los 65 del catálogo de síntesis y la referencia francesa del control de omisión. La referencia inglesa de ese control ya está en el catálogo. Se admite equivalencia Unicode NFC, pero se envían a Azure la frase y el idioma del catálogo, nunca los que se recibieron directamente.
 - Recibe un solo WAV PCM mono de 16 kHz/16 bits de hasta 30 s. Limita la lectura real del multipart a 1 MB y a 5 s; no depende del encabezado de tamaño. No se gasta un permiso en solicitudes inválidas.
 - GET sigue limitado al modelo de catálogo. Un acierto de caché no usa Azure ni consume un permiso. La caché guarda solo voces sintéticas del catálogo, hasta que se recicle el proceso; nunca voz del alumno.
 - Ante un fallo de reserva, no se llama a Azure. No hay reintentos ni devolución del permiso: así también se cuentan errores o cancelaciones una vez reservado.
