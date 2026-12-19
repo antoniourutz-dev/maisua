@@ -301,7 +301,7 @@ export function Designer({ initial }: { initial: Deck }) {
           ))}
         </nav>
         {e.panel && (
-          <aside className="designPanel" aria-label={e.panel}>
+          <aside className={e.panel === 'Descargar' ? 'designPanel designPanelDownload' : 'designPanel'} aria-label={e.panel}>
             <div className="panelTitle">
               <h2>{e.panel}</h2>
               <Btn name="Cerrar panel" run={() => e.open(null)}>
