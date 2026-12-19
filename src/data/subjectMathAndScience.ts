@@ -491,7 +491,7 @@ export const SCIENCE_CONTENT: SubjectCourseContent = {
         'State changes: Melting (solid→liquid), Vaporisation/Boiling (liquid→gas), Condensation (gas→liquid), Freezing (liquid→solid), Sublimation (solid→gas).',
         'Pure substances vs. Mixtures: Homogeneous mixtures (solutions like saltwater look uniform) vs. Heterogeneous mixtures (sand + water, salad).',
         'Separation methods: Filtration (insoluble solid + liquid), Evaporation/Crystallisation (dissolved salt + water), Decantation (oil + water), Magnetism (iron filings + sand), Distillation (two liquids with different boiling points).',
-        'Density formula: D = m / V (g/cm³ or kg/m³). Pure water = 1.0 g/cm³. D < 1.0 FLOATS; D > 1.0 SINKS.',
+        'Density formula: D = m / V (g/cm³ or kg/m³). Pure water = 1.0 g/cm³. For a solid object in water, an average density below water’s predicts floating; above it predicts sinking.',
       ],
       examples: [
         {

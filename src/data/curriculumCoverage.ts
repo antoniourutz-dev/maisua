@@ -72,7 +72,7 @@ export const CURRICULUM_COVERAGE_BY_SUBJECT: Record<SubjectId, CurriculumCoverag
   science: {
     subjectId: 'science',
     decreeRef: 'Maisua · 1.º ESO / 1. DBH',
-    officialNameEs: 'Ciencias / Física y Química (CLIL Inglés)',
+    officialNameEs: 'Ciencias de la Naturaleza (itinerario CLIL en inglés)',
     officialNameEu: 'Zientziak (Ingelesez)',
     blocksTitle: 'Study guide',
     blocks: [
@@ -81,7 +81,7 @@ export const CURRICULUM_COVERAGE_BY_SUBJECT: Record<SubjectId, CurriculumCoverag
       'C. Forces, Motion & Energy: contact/non-contact forces, speed (v = d / t), mass vs. weight, Newton’s laws, heat transfer (conduction, convection, radiation), and renewable energy.',
       'D. Earth & Solar System: inner rocky planets vs. outer giants, rotation (day/night), tilted revolution (seasons), and eclipses.',
     ],
-    scopeNote: 'Practice materials. Check your school programme for assessment criteria.',
+    scopeNote: 'Units 2–3 map to Ciencias de la Naturaleza for years 1–2 (Decree 77/2023, Annex III, pp. 203–205). The Science and CLIL teaching review is pending. Check your school programme.',
   },
   english: {
     subjectId: 'english',

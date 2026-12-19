@@ -491,27 +491,42 @@ export const LESSONS_MATH_AND_SCIENCE: Record<string, SubjectLessonEnrichment> =
         heading: '1. Kinetic Particle Theory and State Changes',
         paragraphs: [
           'All matter has mass and occupies volume, and it is made of tiny moving particles. In a solid, particles are tightly packed in a fixed pattern and vibrate in place (fixed shape and volume). In a liquid, particles are still close together but can slide past one another (fixed volume, takes the container’s shape). In a gas, particles move rapidly far apart (neither fixed shape nor fixed volume; gases can be compressed).',
-          'Heating gives particles more kinetic energy so they break free: solid → liquid is melting, liquid → gas is vaporization (boiling or evaporation), and solid → gas directly is sublimation. Cooling removes energy: gas → liquid is condensation and liquid → solid is freezing.',
+          'Heating a single state typically makes particles move faster. During a change of state, added energy can instead change how particles are arranged or held together: solid → liquid is melting, liquid → gas is vaporization (boiling or evaporation), and solid → gas directly is sublimation. Cooling removes energy: gas → liquid is condensation and liquid → solid is freezing.',
         ],
         callout: {
           label: 'Temperature During a State Change',
-          text: 'While pure ice is melting at 0 °C or pure water is boiling at 100 °C, the temperature stays CONSTANT until all particles have changed state!',
+          text: 'At normal air pressure, pure ice melts near 0 °C and pure water boils near 100 °C. While both states are present at equilibrium, adding energy changes the state without raising the temperature. Lower surrounding pressure lowers the boiling point.',
         },
       },
       {
         heading: '2. Pure Substances, Mixtures, Separation & Density',
         paragraphs: [
           'A pure substance contains only one type of particle (such as distilled water or pure gold). A mixture combines two or more substances physically: homogeneous mixtures (solutions like saltwater or air) look uniform throughout, whereas heterogeneous mixtures (like sand in water or granite) show visible parts.',
-          'Density (D = m / V) measures how tightly mass is packed into a volume. Pure liquid water has a density of 1.0 g/cm³. Any object with density less than 1.0 g/cm³ floats (wood, oil, ice), while any object denser than 1.0 g/cm³ sinks (iron, stone).',
+          'Density (D = m / V) measures how tightly mass is packed into a volume. Use about 1.0 g/cm³ for liquid water. Compare an object’s average density with the surrounding liquid’s density. A lower average density predicts floating, and a higher one predicts sinking in the simple buoyancy model.',
+        ],
+      },
+      {
+        heading: '3. Read a heating curve like a scientist',
+        paragraphs: [
+          'Read the labels on both axes before interpreting a line. If time is horizontal and temperature is vertical, a flat line means constant temperature, not that time or energy transfer has stopped. If the heater is still running and both ice and liquid water are present, that combination points to melting.',
+          'A single reading can mislead. A thermometer showing 0 °C does not by itself prove that ice is melting. Check what states are present, whether the sample is being heated or cooled, and whether the pressure is known. In the evidence lab, compare a sample that pauses at 0 °C with one that stays liquid and warms throughout.',
+        ],
+      },
+      {
+        heading: '4. Plan the order of separation',
+        paragraphs: [
+          'A filter can trap grains of sand, but dissolved salt goes through with the water. Start by naming the products you want. To keep clean samples of sand and salt, first filter the sand and let it dry, then evaporate the filtered water to collect salt. If the water itself is the product, collect and cool the vapour by distillation instead.',
+          'When comparing two solid samples, a bigger mass does not mean greater density. If mass and volume both double, their ratio stays the same. For an irregular solid that can safely be submerged, its volume is the difference between the final and initial measuring-cylinder readings. Use the same units before comparing.',
         ],
       },
     ],
     referenceTable: {
+      caption: 'Choose by both the property that differs and what you want to collect.',
       title: 'Mixture Separation Techniques & When to Use Them',
       headers: ['Technique', 'Type of Mixture', 'Property Used', 'Classic Example'],
       rows: [
         ['Filtration', 'Insoluble solid + liquid', 'Particle size (filter paper)', 'Sand + water'],
-        ['Evaporation / Crystallization', 'Soluble solid + liquid', 'Boiling point (solvent evaporates)', 'Salt dissolved in water'],
+        ['Evaporation / Crystallization', 'Soluble solid + liquid', 'Solvent leaves; dissolved solid can form crystals', 'Recover salt from water'],
         ['Decantation', 'Two immiscible liquids', 'Different densities (separating funnel)', 'Oil + water'],
         ['Magnetism', 'Magnetic + non-magnetic solid', 'Magnetic attraction', 'Iron filings + sand'],
         ['Distillation', 'Two miscible liquids', 'Different boiling points', 'Alcohol (78 °C) + water (100 °C)'],
@@ -529,7 +544,7 @@ export const LESSONS_MATH_AND_SCIENCE: Record<string, SubjectLessonEnrichment> =
         {
           label: 'Step 2: Substitute the numbers with their units',
           explanation: 'm = 54 g and V = 20 cm³.',
-          result: 'D = 54 g / 20 cm³ = 2.7 g/cm³ (aluminium!)',
+          result: 'D = 54 g / 20 cm³ = 2.7 g/cm³',
         },
         {
           label: 'Step 3: Compare with water (1.0 g/cm³)',
@@ -564,7 +579,7 @@ export const LESSONS_MATH_AND_SCIENCE: Record<string, SubjectLessonEnrichment> =
       {
         heading: '1. Forces, Motion, Mass vs. Weight & Newton’s Basics',
         paragraphs: [
-          'A force (measured in Newtons, N) is a push or pull that can change an object’s speed, direction, or shape. Contact forces require touching (friction, tension, normal force), while non-contact forces act at a distance (gravity, magnetism, electrostatic force). When forces are balanced (net force = 0 N), an object stays still or keeps moving at constant speed (inertia). Unbalanced forces cause acceleration.',
+          'A force (measured in Newtons, N) is a push or pull that can change an object’s speed, direction, or shape. Contact forces require touching (friction, tension, normal force), while non-contact forces act at a distance (gravity, magnetism, electrostatic force). When forces are balanced (net force = 0 N), an object stays still or keeps moving in a straight line at constant speed (inertia). A non-zero net force changes velocity: speed, direction, or both.',
           'Never confuse mass and weight! Mass (kg) is the amount of matter inside you and stays the same everywhere in the Universe. Weight (N) is the gravitational pull on your mass: W = m · g (on Earth g ≈ 9.8 N/kg, on the Moon g ≈ 1.6 N/kg). Average speed is calculated with v = d / t.',
         ],
         callout: {
@@ -576,7 +591,21 @@ export const LESSONS_MATH_AND_SCIENCE: Record<string, SubjectLessonEnrichment> =
         heading: '2. Energy Conservation and Heat Transfer',
         paragraphs: [
           'The Law of Conservation of Energy states that energy is never created or destroyed — it only transforms from one form to another (kinetic, potential, thermal, chemical, electrical, light). Renewable sources (solar, wind, hydro, geothermal) replenish naturally, whereas fossil fuels (coal, oil, natural gas) are non-renewable and release CO₂.',
-          'Heat always flows spontaneously from a hotter object to a colder one through three mechanisms: conduction (direct particle contact, mainly in solids like metals), convection (warm fluid rising and cool fluid sinking in liquids and gases), and radiation (infrared waves travelling even through the vacuum of space, like sunlight).',
+          'Net heat transfer is from hotter to colder regions. Conduction transfers energy without bulk flow; convection involves the movement of a fluid; radiation transfers energy as electromagnetic waves and can cross a vacuum.',
+        ],
+      },
+      {
+        heading: '3. Read the trip before doing the calculation',
+        paragraphs: [
+          'On a distance–time graph for cumulative distance, a horizontal segment means the object is not covering more distance. A steeper straight segment means a higher speed during that interval. Compare slopes, not the height of the points: a point far up the graph shows distance already travelled, not current speed.',
+          'For the whole trip, divide total distance by total elapsed time, including stops. In a twenty-second model, one robot covers 40 m and stops after ten seconds. Another covers 40 m steadily over twenty seconds. Both average 2 m/s over the full interval even though their movements are different. Change one data set in the evidence lab and check what changes your conclusion.',
+        ],
+      },
+      {
+        heading: '4. Test insulation, not the starting conditions',
+        paragraphs: [
+          'If a warm drink cools from 70 °C to 59 °C in ten minutes, the decrease is 11 °C. Compare it with an equally warm drink in the same kind of cup after the same time. Keep the amount of water, lids, surroundings and wrap thickness the same when you are testing wrap material. A colder ending after starting colder is not enough evidence.',
+          'Insulation slows heat transfer in either direction. A wrapped warm drink usually cools more slowly in a cooler room. A wrapped cold drink usually warms more slowly in a warmer room. The wrap is not a heater or a cooler. Explain your prediction using a temperature difference and one piece of evidence.',
         ],
       },
     ],
@@ -584,7 +613,7 @@ export const LESSONS_MATH_AND_SCIENCE: Record<string, SubjectLessonEnrichment> =
       title: 'Heat Transfer & Energy Quick Reference',
       headers: ['Mechanism', 'Medium Required', 'How Heat Moves', 'Everyday Example'],
       rows: [
-        ['Conduction', 'Solids (best in metals)', 'Vibrating particles pass energy by touch', 'Metal spoon getting hot in soup'],
+        ['Conduction', 'Matter (often efficient in metals)', 'Energy transfer without bulk flow', 'Metal spoon getting warm in soup'],
         ['Convection', 'Liquids & gases (fluids)', 'Hot fluid rises, cool fluid sinks (currents)', 'Radiator warming a bedroom'],
         ['Radiation', 'None (works in vacuum)', 'Electromagnetic / infrared waves', 'Sun warming Earth across space'],
       ],
@@ -613,7 +642,7 @@ export const LESSONS_MATH_AND_SCIENCE: Record<string, SubjectLessonEnrichment> =
     },
     glossary: [
       { term: 'Newton (N)', definition: 'The SI unit of force and weight.' },
-      { term: 'Inertia', definition: 'The tendency of an object to stay at rest or keep moving at constant speed unless an unbalanced force acts on it.' },
+      { term: 'Inertia', definition: 'The tendency of an object to stay at rest or keep the same velocity unless a non-zero net force acts on it.' },
       { term: 'Convection', definition: 'Heat transfer in liquids and gases driven by rising warm fluid and sinking cool fluid.' },
       { term: 'Kinetic energy', definition: 'Energy possessed by any object because of its motion.' },
     ],

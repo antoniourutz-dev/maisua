@@ -7,6 +7,7 @@ import { getLessonEnrichment } from '../data/subjectLessonsIndex';
 import { FINAL_EXAM_QUESTIONS } from '../data/finalExam';
 import { getTrueFalseRoundsForFilter } from './multiGamesEngine';
 import { shiftDateKey } from './studioEngine';
+import { sciencePractice } from '../data/scienceReasoning';
 
 export interface Lesson {
   id: string;
@@ -87,6 +88,9 @@ export const bank: Question[] = [
       });
     }),
   ),
+  ...sciencePractice.map((q): Question => ({
+    ...q, key: 'science/practice/' + q.id, subject: 'science', lesson: q.topicId,
+  })),
   ...Object.entries(missions).map(([id, m]): Question => ({
     id: 'lab-' + id,
     key: 'lab/' + id,
