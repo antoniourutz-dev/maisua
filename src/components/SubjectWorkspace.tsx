@@ -43,6 +43,8 @@ import { getImmersionStrings, getLocalizedEuskadiGrade } from '../utils/i18nImme
 import { SubjectVisualLabs } from './SubjectVisualLabs';
 import { SubjectMindMap } from './SubjectMindMap';
 import { SubjectLessonReader } from './SubjectLessonReader';
+import { ScienceReasoningPractice } from './ScienceReasoningPractice';
+import { isScienceTopic, type ScienceTopic } from '../data/scienceReasoning';
 import { SubjectSwitcherPopover } from './SubjectSwitcherPopover';
 import { LessonSvgDiagram } from './LessonSvgDiagrams';
 import { FlashcardMasteryRing, PracticeTrailSvg } from './TeachingStepGraphics';
@@ -165,6 +167,7 @@ export function SubjectWorkspace({
   // Default false for true full-language immersion in Euskera, English, and Français!
   const [showSpanishHelper, setShowSpanishHelper] = useState(false);
   const [showCurriculum, setShowCurriculum] = useState(false);
+  const [practiceScienceTopic, setPracticeScienceTopic] = useState<ScienceTopic>();
   const { updateStudio, go, state } = useLearning();
 
   const meta = ALL_SUBJECTS_CATALOG.find((s) => s.id === subjectId)!;
@@ -178,6 +181,21 @@ export function SubjectWorkspace({
   const tabIdx = TAB_ORDER.indexOf(activeTab);
   const nextTabId = tabIdx < TAB_ORDER.length - 1 ? TAB_ORDER[tabIdx + 1] : null;
   const prevTabId = tabIdx > 0 ? TAB_ORDER[tabIdx - 1] : null;
+
+  const standardPractice = (
+    <GuidedPracticeRunner
+      key={subjectId}
+      subjectId={subjectId}
+      language={content.language}
+      accent={meta.accent}
+      topicIds={content.topics.map((tp) => tp.id)}
+      questions={content.practices}
+      completedIds={record.completedPracticeIds}
+      accentBtn={style.primaryBtn}
+      accentText={style.text}
+      onComplete={onCompletePractice}
+    />
+  );
 
   return (
     <div className="course-space">
@@ -365,7 +383,10 @@ export function SubjectWorkspace({
             accent={meta.accent}
             showSpanishHelper={showSpanishHelper}
             onGoToMindMap={() => onSelectTab('mapa-mental')}
-            onGoToPractice={() => onSelectTab('practica')}
+            onGoToPractice={(lessonId) => {
+              if (subjectId === 'science') setPracticeScienceTopic(isScienceTopic(lessonId) ? lessonId : undefined);
+              onSelectTab('practica');
+            }}
           />
         )}
 
@@ -384,20 +405,14 @@ export function SubjectWorkspace({
           />
         )}
 
-        {activeTab === 'practica' && (
-          <GuidedPracticeRunner
-            key={subjectId}
-            subjectId={subjectId}
-            language={content.language}
-            accent={meta.accent}
-            topicIds={content.topics.map((tp) => tp.id)}
-            questions={content.practices}
-            completedIds={record.completedPracticeIds}
-            accentBtn={style.primaryBtn}
-            accentText={style.text}
-            onComplete={onCompletePractice}
+        {activeTab === 'practica' && (subjectId === 'science' ? (
+          <ScienceReasoningPractice
+            initialTopic={practiceScienceTopic ?? (isScienceTopic(topic) ? topic : undefined)}
+            completed={record.completedPracticeIds}
+            onComplete={(id) => onCompletePractice('science', id)}
+            legacy={standardPractice}
           />
-        )}
+        ) : standardPractice)}
 
         {activeTab === 'reto' && (
           <SubjectChallengeAndQuiz

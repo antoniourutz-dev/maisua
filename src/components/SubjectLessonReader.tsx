@@ -23,6 +23,8 @@ import { getLessonEnrichment } from '../data/subjectLessonsIndex';
 import { getImmersionStrings } from '../utils/i18nImmersion';
 import { LessonVisualShowcase } from './LessonVisualShowcase';
 import { LessonInteractiveSimulator } from './LessonInteractiveSimulator';
+import { ScienceEvidenceLab } from './ScienceEvidenceLab';
+import { isScienceTopic } from '../data/scienceReasoning';
 import { ExamTrapVisualCard, WorkedExampleFlowGraphic } from './TeachingStepGraphics';
 
 interface SubjectLessonReaderProps {
@@ -32,7 +34,7 @@ interface SubjectLessonReaderProps {
   accent: SubjectAccent;
   showSpanishHelper: boolean;
   onGoToMindMap: () => void;
-  onGoToPractice: () => void;
+  onGoToPractice: (topicId?: string) => void;
 }
 
 const ACCENT_CLASSES: Record<
@@ -369,6 +371,8 @@ export function SubjectLessonReader({
           accent={accent}
         />
 
+        {isScienceTopic(topic.id) && <ScienceEvidenceLab key={topic.id} topicId={topic.id} />}
+
         {/* Complete Reference Table */}
         {enrichment && enrichment.referenceTable && (
           <section className="space-y-3">
@@ -700,7 +704,7 @@ export function SubjectLessonReader({
             </button>
             <button
               type="button"
-              onClick={onGoToPractice}
+              onClick={() => onGoToPractice(topic.id)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 min-h-[44px]"
             >
               <span>{t.goToPracticeBtn}</span>
