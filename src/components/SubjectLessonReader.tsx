@@ -1,4 +1,5 @@
 import { OralPractice, ReadLine } from '../oral/OralPractice';
+import { ConversationDemo } from '../oral/ConversationDemo';
 import { useVoice } from '../oral/useVoice';
 import { topicFor } from '../oral/course';
 import { LessonTools, useLearning } from './Learning';
@@ -235,6 +236,10 @@ export function SubjectLessonReader({
           helper={showSpanishHelper}
         />
       )}
+      {import.meta.env.MAISUA_CONVERSATION_DEMO === 'true' &&
+        (language === 'english' || language === 'francais') && oral && (
+          <ConversationDemo key={'conversation-' + topic.id} language={language === 'english' ? 'en' : 'fr'} />
+        )}
       {/* Active Full Textbook Lesson */}
       <article className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-8">
         {/* Lesson Title & Overview */}
