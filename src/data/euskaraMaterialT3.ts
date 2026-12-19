@@ -92,7 +92,7 @@ const t3Draft: SubjectPracticeQuestion[] = [
       'Atzo aretoan elkartu ginen, eta gero eserlekuak zenbatu genituen.',
       'Areto luzea da: sarreran bi banku daude, eta erdian zurezko oholtza bat.',
       'Aretoaren ateak sentsore bati esker irekitzen dira, norbait hurbiltzen denean.',
-      'Aretoa goizago ireki beharko lukete, taldeek lasaiago entsea dezaten.',
+      'Aretoa goizago ireki beharko lukete, taldeak lasaiago sar daitezen.',
     ],
     correctIndex: 1,
     explanation: 'Luzera, materiala eta objektuen kokapena zehaztuta, deskribapenak aretoa irudikatzeko laguntza ematen du.',
@@ -238,6 +238,7 @@ const t3Draft: SubjectPracticeQuestion[] = [
 
 export const t3Items: SubjectPracticeQuestion[] = t3Draft.map(({ context, prompt, ...item }) => ({
   ...item,
+  topicId: 'eus-t3',
   prompt: context ? prompt + ' ' + context : prompt,
 }));
 

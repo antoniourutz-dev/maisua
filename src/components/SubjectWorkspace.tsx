@@ -668,7 +668,7 @@ function GuidedPracticeRunner({
   const completedIndices = questions
     .map((item, i) => (completedIds.includes(item.id) ? i : -1))
     .filter((i) => i >= 0);
-  const helperTopicId = topicIds[idx % Math.max(1, topicIds.length)];
+  const helperTopicId = q.topicId ?? topicIds[idx % Math.max(1, topicIds.length)];
 
   const { answer } = useLearning();
   const handleSelect = (optIdx: number) => {

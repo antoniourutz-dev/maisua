@@ -132,6 +132,7 @@ export interface SubjectFlashcard {
 
 export interface SubjectPracticeQuestion {
   id: string;
+  topicId?: string;
   topicTitle: string;
   prompt: string;
   context?: string;

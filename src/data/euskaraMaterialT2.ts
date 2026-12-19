@@ -31,7 +31,7 @@ const items = [
   ['Ate bakar eta ezagun baten atzealdea aipatu nahi duzu. Zein da forma zuzena?', 'Atea eta atzean elkartzeko, lehen izenari dagokion marka erantsi.', ['Atean atzean.', 'Aterantz atzean.', 'Atetik atzean.', 'Atearen atzean.'], 3, 'Atearen sintagmak atzean hitzak aipatzen duen erreferentzia ematen du: zein ateren atzean?'],
   ['«Etxe handian bizi gara». Bihurtu leku hori helmuga, etxe bera aipatuz.', 'Kasu-marka izen-multzoaren amaieran joango da.', ['Etxe handira goaz.', 'Etxera handian goaz.', 'Etxean handira goaz.', 'Etxe handitik goaz.'], 0, 'Etxe handira formak helmuga adierazten du. -ra izen-sintagmaren azken osagaiari lotzen zaio.'],
   ['Orain arte ez da etxerik aipatu. «___ argia piztuta dago» esaldiarekin hiru etxe zenbatu nahi dituzu, aurrez ezaguntzat eman gabe.', 'Bereizi kopuru hutsa eta biok ezagutzen dugun multzoa.', ['Hiru etxeetara', 'Hiru etxeetatik', 'Hiru etxetan', 'Hiru etxeetan'], 2, 'Hiru etxetan kopurua emateko balio du. Hiru etxeetan esatean, testuinguruan ezagun diren hirurak hartzen ditugu.'],
-  ['«Hiru etxe erakutsi dizkizut mapan. ___ leihoak urdinak dira». Hain zuzen, mapan seinalatutako hiruez ari zara. Zein forma aukeratu?', 'Hiru etxeak lehenago aurkeztu dira.', ['Hiru etxetan', 'Hiru etxeetan', 'Hiru etxeetara', 'Hiru etxeetatik'], 1, 'Hiru etxeetan aurretik identifikatutako multzo osoari dagokio. -etan atzizkiak eginkizun lokatiboa ere adierazten du.'],
+  ['«Hiru etxe erakutsi dizkizut mapan. ___ leiho urdinak daude». Hain zuzen, mapan seinalatutako hiruez ari zara. Zein forma aukeratu?', 'Hiru etxeak lehenago aurkeztu dira.', ['Hiru etxetan', 'Hiru etxeetan', 'Hiru etxeetara', 'Hiru etxeetatik'], 1, 'Hiru etxeetan aurretik identifikatutako multzo osoari dagokio. -etan atzizkiak eginkizun lokatiboa ere adierazten du.'],
   ['«Lagunei materiala eman diegu». Zer adierazten du lagunei hitzak?', 'Eman aditzarekin, galdetu nori eman diogun.', ['Materialaren hartzaileak.', 'Materialaren egileak.', 'Materialaren abiagunea.', 'Materialaren kokapena.'], 0, 'Lagunei hitzak hartzaileak adierazten ditu. Eman duguna materiala da.'],
   ['Ikasle bakarra da koadernoaren jabea. Nola osatu «___ koadernoa mahai gainean dago»?', 'Jabetza adierazteko, galdetu noren koadernoa den.', ['Ikasleari', 'Ikasleak', 'Ikaslearengana', 'Ikaslearen'], 3, 'Ikaslearen formak jabetza adierazten du. Ikasleari hartzailea litzateke emate-ekintza batean.'],
   ['Kideari koadernoa eman diozu, baina koadernoa irakaslearena da. Zein esaldik gordetzen ditu bi rolak?', 'NOREN jabea da; NORI hartzailea.', ['Kidearen koadernoa irakasleari eman diot.', 'Irakasleari kidearen koadernoa eman diot.', 'Irakaslearen koadernoa kideari eman diot.', 'Kidearen koadernoa kideari eman diot.'], 2, 'Irakaslearen hitzak jabea adierazten du, eta kideari hitzak koadernoa jasotzen duen pertsona.'],
@@ -47,6 +47,7 @@ const items = [
 
 export const t2Items: SubjectPracticeQuestion[] = items.map(([prompt, hint, options, correctIndex, explanation], i) => ({
   id: 'eus-t2-vivo-' + (i + 1).toString().padStart(2, '0'),
+  topicId: 'eus-t2',
   topicTitle: 'Deklinabidea',
   prompt, hint, options: [...options], correctIndex, explanation,
 }));

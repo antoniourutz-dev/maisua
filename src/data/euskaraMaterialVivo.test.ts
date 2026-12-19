@@ -23,6 +23,7 @@ test('Euskara: 40 nuevas actividades integradas sin desplazar las seis práctica
     assert.equal(topicCards.length, 20);
     const correctCounts = [0, 0, 0, 0];
     for (const q of topicCards) {
+      assert.equal(q.topicId, id);
       assert.equal(q.options.length, 4);
       assert.equal(new Set(q.options.map(s => s.trim().normalize('NFC'))).size, 4);
       assert.ok(q.options[q.correctIndex]);
