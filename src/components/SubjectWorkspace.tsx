@@ -1,3 +1,4 @@
+import { useOptionOrder } from '../utils/useOptionOrder';
 import { uid } from '../utils/presentations';
 import { shuffled } from '../utils/play';
 import { useState } from 'react';
@@ -411,6 +412,8 @@ export function SubjectWorkspace({
             matchSubtitle={visualBundle.matchGameSubtitle}
             matchPairs={visualBundle.matchPairs}
             bestQuizGrade={record.bestQuizGrade}
+            previousBestQuizGrade={record.previousBestQuizGrade}
+            bestQuizBeforeCorrection={record.bestQuizBeforeOptionCorrection}
             bestQuickScore={record.bestQuickScore}
             accentBtn={style.primaryBtn}
             accentText={style.text}
@@ -663,6 +666,7 @@ function GuidedPracticeRunner({
   const t = getImmersionStrings(language);
   const vBtn = VISUAL_HELP_BTN[language];
 
+  const ordering = useOptionOrder(questions);
   const q = questions[idx];
   const isCorrect = selected === q.correctIndex;
   const completedIndices = questions
@@ -740,7 +744,7 @@ function GuidedPracticeRunner({
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {q.options.map((opt, optIdx) => {
+        {ordering.options[idx].map(({ text: opt, originalIndex: optIdx }) => {
           let cls =
             'border-slate-200 bg-slate-50/70 text-slate-900 hover:border-violet-300 hover:bg-violet-50/50';
           if (selected !== null) {
@@ -754,7 +758,7 @@ function GuidedPracticeRunner({
           }
           return (
             <button
-              key={opt}
+              key={optIdx}
               type="button"
               disabled={selected !== null}
               onClick={() => handleSelect(optIdx)}
@@ -829,6 +833,8 @@ function SubjectChallengeAndQuiz({
   matchSubtitle,
   matchPairs,
   bestQuizGrade,
+  previousBestQuizGrade,
+  bestQuizBeforeCorrection,
   bestQuickScore,
   accentBtn,
   accentText,
@@ -844,6 +850,8 @@ function SubjectChallengeAndQuiz({
   matchSubtitle: string;
   matchPairs: VisualMatchPair[];
   bestQuizGrade: number | null;
+  previousBestQuizGrade?: number;
+  bestQuizBeforeCorrection?: boolean;
   bestQuickScore: number;
   accentBtn: string;
   accentText: string;
@@ -861,6 +869,10 @@ function SubjectChallengeAndQuiz({
 
   const [rightOrder, reorder] = useState(() => shuffled(matchPairs));
   const [quick, shuffleQuick] = useState(() => shuffled(quickRounds));
+  const quizOrder = useOptionOrder(quizQuestions);
+  const quickOrder = useOptionOrder(quick.map((round) => ({
+    options: [t.trueBtn, t.trapBtn], correctIndex: round.isTrue ? 0 : 1,
+  })));
 
   // Lightning Challenge state
   const [rIdx, setRIdx] = useState(0);
@@ -936,6 +948,7 @@ function SubjectChallengeAndQuiz({
 
   const restartQuick = () => {
     shuffleQuick(shuffled(quickRounds));
+    quickOrder.reshuffle();
     setRIdx(0);
     setLives(3);
     setStreak(0);
@@ -991,7 +1004,17 @@ function SubjectChallengeAndQuiz({
 
         <div className="text-xs sm:text-sm text-slate-500 tabular-nums">
           {t.gamesRecordLabel} <strong>{bestQuickScore} pts</strong> · {t.bestGradeLabel}{' '}
-          <strong>{bestQuizGrade !== null ? `${bestQuizGrade.toFixed(1)}/10` : '—'}</strong>
+          <strong>{bestQuizGrade !== null && !bestQuizBeforeCorrection ? `${bestQuizGrade.toFixed(1)}/10` : '—'}</strong>
+          {previousBestQuizGrade !== undefined && (
+            <small className="block">
+              {previousBestQuizGrade.toFixed(1)}/10 · {{
+                castellano: 'anterior a la corrección',
+                euskera: 'zuzenketaren aurrekoa',
+                english: 'before the correction',
+                francais: 'avant la correction',
+              }[language]}
+            </small>
+          )}
         </div>
       </div>
 
@@ -1186,22 +1209,17 @@ function SubjectChallengeAndQuiz({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <button
-                type="button"
-                disabled={rFeedback !== null}
-                onClick={() => handleQuickAnswer(true)}
-                className="py-4 px-5 rounded-xl bg-emerald-600 text-white font-display text-lg font-bold hover:bg-emerald-700 disabled:opacity-60 transition-colors"
-              >
-                {t.trueBtn}
-              </button>
-              <button
-                type="button"
-                disabled={rFeedback !== null}
-                onClick={() => handleQuickAnswer(false)}
-                className="py-4 px-5 rounded-xl bg-rose-600 text-white font-display text-lg font-bold hover:bg-rose-700 disabled:opacity-60 transition-colors"
-              >
-                {t.trapBtn}
-              </button>
+              {quickOrder.options[rIdx].map(({ text, originalIndex }) => (
+                <button
+                  key={originalIndex}
+                  type="button"
+                  disabled={rFeedback !== null}
+                  onClick={() => handleQuickAnswer(originalIndex === 0)}
+                  className={`py-4 px-5 rounded-xl text-white font-display text-lg font-bold disabled:opacity-60 transition-colors ${originalIndex === 0 ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'}`}
+                >
+                  {text}
+                </button>
+              ))}
             </div>
 
             {rFeedback && (
@@ -1254,6 +1272,7 @@ function SubjectChallengeAndQuiz({
               <button
                 type="button"
                 onClick={() => {
+                  quizOrder.reshuffle();
                   setAnswers({});
                   setSubmitted(false);
                 }}
@@ -1277,7 +1296,7 @@ function SubjectChallengeAndQuiz({
                     {qIdx + 1}. {q.prompt}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {q.options.map((opt, optIdx) => {
+                    {quizOrder.options[qIdx].map(({ text: opt, originalIndex: optIdx }) => {
                       let cls = 'bg-white border-slate-200 text-slate-800 hover:border-violet-300';
                       if (!submitted && picked === optIdx) {
                         cls = 'bg-violet-50 border-violet-600 text-violet-950';
@@ -1290,7 +1309,7 @@ function SubjectChallengeAndQuiz({
                       }
                       return (
                         <button
-                          key={opt}
+                          key={optIdx}
                           type="button"
                           disabled={submitted}
                           onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}

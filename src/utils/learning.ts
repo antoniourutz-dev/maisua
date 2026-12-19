@@ -1,3 +1,4 @@
+import { getLocalDateKey } from './engagementEngine';
 import { missions } from '../data/labMissions';
 import type { AppView, UnitId } from '../types/course';
 import type { SubjectId, SubjectQuizQuestion } from '../types/subjects';
@@ -123,6 +124,9 @@ export interface Result {
   streak: number;
   attempts: number;
   hits: number;
+  /** Old attempts remain part of the history, not part of the corrected streak. */
+  beforeOptionCorrection?: { attempts: number; hits: number };
+  lastBeforeOptionCorrection?: boolean;
 }
 export interface Work {
   text: string;
@@ -132,6 +136,9 @@ export interface Work {
 export interface LearningState {
   results: Record<string, Result>;
   examDraft?: Record<string, number>;
+  examOptionSeed?: number;
+  legacyExamDraft?: boolean;
+  optionHistoryVersion?: 1;
   observations?: Record<string, { guess: string; reflection: string }>;
   notes: Record<string, string>;
   bookmarks: string[];
@@ -140,6 +147,7 @@ export interface LearningState {
   language: 'es' | 'eu';
 }
 export const empty: LearningState = {
+  optionHistoryVersion: 1,
   results: {},
   notes: {},
   bookmarks: [],
@@ -152,7 +160,7 @@ export const learningKey = 'maisua.learning.v1';
 export function loadLearning(): LearningState {
   try {
     const data = JSON.parse(localStorage.getItem(learningKey) || '{}');
-    const state = { ...empty, ...data };
+    const state = { ...empty, ...data, optionHistoryVersion: data.optionHistoryVersion };
     if (
       !Array.isArray(state.recent) ||
       !Array.isArray(state.bookmarks) ||
@@ -161,10 +169,31 @@ export function loadLearning(): LearningState {
       !state.notes
     )
       return empty;
-    return state;
+    return migrateLearningOptionHistory(state);
   } catch {
     return empty;
   }
+}
+
+export function migrateLearningOptionHistory(
+  state: LearningState,
+  day = getLocalDateKey(),
+): LearningState {
+  if (state.optionHistoryVersion === 1) return state;
+  return {
+    ...state,
+    optionHistoryVersion: 1,
+    results: Object.fromEntries(Object.entries(state.results).map(([key, result]) => [
+      key,
+      {
+        ...result,
+        streak: 0,
+        due: day,
+        beforeOptionCorrection: { attempts: result.attempts, hits: result.hits },
+        lastBeforeOptionCorrection: true,
+      },
+    ])),
+  };
 }
 
 // Repetir el mismo día no permite saltar intervalos.
@@ -173,22 +202,29 @@ export function recordAnswer(
   key: string,
   picked: number,
   day: string,
+  beforeOptionCorrection = false,
 ): LearningState {
   const q = byKey.get(key);
   if (!q || !Number.isInteger(picked) || picked < 0 || picked >= q.options.length) return prev;
   const last = prev.results[key];
   const hit = picked === q.correctIndex;
-  const streak = !hit ? 0 : last?.streak && last.due > day ? last.streak : (last?.streak ?? 0) + 1;
+  const streak = beforeOptionCorrection ? (last?.streak ?? 0) : !hit ? 0 : last?.streak && last.due > day ? last.streak : (last?.streak ?? 0) + 1;
   const due =
-    hit && last?.streak && last.due > day
+    beforeOptionCorrection ? (last?.due ?? day) : hit && last?.streak && last.due > day
       ? last.due
       : shiftDateKey(day, [0, 1, 3, 7, 14, 30][Math.min(5, streak)]);
-  const result = {
-    picked,
+  const legacy = last?.beforeOptionCorrection;
+  const result: Result = {
+    // A resumed old attempt must not overwrite newer spaced-repetition evidence.
+    picked: beforeOptionCorrection && last && !last.lastBeforeOptionCorrection ? last.picked : picked,
     due,
     streak,
     attempts: (last?.attempts ?? 0) + 1,
     hits: (last?.hits ?? 0) + Number(hit),
+    beforeOptionCorrection: beforeOptionCorrection
+      ? { attempts: (legacy?.attempts ?? 0) + 1, hits: (legacy?.hits ?? 0) + Number(hit) }
+      : legacy,
+    lastBeforeOptionCorrection: beforeOptionCorrection && (!last || Boolean(last.lastBeforeOptionCorrection)),
   };
   return { ...prev, results: { ...prev.results, [key]: result } };
 }

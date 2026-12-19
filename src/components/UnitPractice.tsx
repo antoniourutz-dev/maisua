@@ -1,3 +1,4 @@
+import { useOptionOrder } from '../utils/useOptionOrder';
 import { useState } from 'react';
 import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import type {
@@ -1118,6 +1119,9 @@ function TildePracticeLab({
   const [checked, setChecked] = useState(false);
 
   const item = UNIT4_TILDE_PRACTICE[idx];
+  const ruleOrdering = useOptionOrder(UNIT4_TILDE_PRACTICE.map((item) => ({
+    options: item.ruleOptions, correctIndex: item.ruleOptions.indexOf(item.ruleOption),
+  })));
   const letters = Array.from(item.plainWord);
 
   const selectItem = (nextIdx: number) => {
@@ -1223,7 +1227,7 @@ function TildePracticeLab({
             Paso 2: Justifica la regla ortográfica
           </p>
           <div className="grid grid-cols-1 gap-2">
-            {item.ruleOptions.map((opt) => (
+            {ruleOrdering.options[idx].map(({ text: opt }) => (
               <button
                 key={opt}
                 type="button"

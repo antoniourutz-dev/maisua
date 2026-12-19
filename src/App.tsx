@@ -21,6 +21,7 @@ import {
   recordMistake,
   resolveMistake,
   saveProgress,
+  storeExamAttempt,
 } from './utils/courseEngine';
 import {
   createInitialSubjectsProgress,
@@ -113,7 +114,7 @@ export default function App() {
     let state = loadLearning();
     for (const m of progress.mistakes) {
       const key = 'lengua/' + m.questionId;
-      if (!state.results[key]) state = recordAnswer(state, key, m.lastWrongIndex, today);
+      if (!state.results[key]) state = recordAnswer(state, key, m.lastWrongIndex, today, true);
     }
     return state;
   });
@@ -138,10 +139,11 @@ export default function App() {
       window.removeEventListener('focus', refresh);
     };
   }, []);
-  const answer = (key: string, picked: number) => {
+  const answer = (key: string, picked: number, beforeOptionCorrection = false) => {
     const q = byKey.get(key);
     if (!q) return;
-    setLearning((s) => recordAnswer(s, key, picked, getLocalDateKey()));
+    setLearning((s) => recordAnswer(s, key, picked, getLocalDateKey(), beforeOptionCorrection));
+    if (beforeOptionCorrection) return;
     if (q.unitId && view.type === 'review' && picked !== q.correctIndex) {
       handleRecordMistake({ ...q, unitId: q.unitId }, picked);
     }
@@ -327,7 +329,8 @@ export default function App() {
   const handleFinishMiniTest = (unitId: UnitId, score: number, total: number) => {
     setProgress((prev) => {
       const unit = prev.units[unitId];
-      const best = unit.bestTestScore === null ? score : Math.max(unit.bestTestScore, score);
+      const best = unit.bestTestScore === null || unit.bestTestBeforeOptionCorrection
+        ? score : Math.max(unit.bestTestScore, score);
       return {
         ...prev,
         points: prev.points + score * 15,
@@ -336,6 +339,7 @@ export default function App() {
           [unitId]: {
             ...unit,
             bestTestScore: best,
+            bestTestBeforeOptionCorrection: false,
             testTotal: total,
           },
         },
@@ -392,16 +396,10 @@ export default function App() {
       for (const item of missedQuestions) {
         nextMistakes = recordMistake(nextMistakes, item.question, item.wrongIndex);
       }
-      const nextBest =
-        !prev.bestExam || attempt.gradeOver10 > prev.bestExam.gradeOver10 ? attempt : prev.bestExam;
-
-      return {
-        ...prev,
-        points: prev.points + attempt.score * 20,
-        mistakes: nextMistakes,
-        lastExam: attempt,
-        bestExam: nextBest,
-      };
+      const history = storeExamAttempt(prev, attempt);
+      return attempt.beforeOptionCorrection
+        ? history
+        : { ...history, points: prev.points + attempt.score * 20, mistakes: nextMistakes };
     });
   };
 
@@ -450,7 +448,8 @@ export default function App() {
   ) => {
     setSubjectsProgress((prev) => {
       const rec = prev.subjects[subjectId];
-      const best = rec.bestQuizGrade === null ? gradeOver10 : Math.max(rec.bestQuizGrade, gradeOver10);
+      const best = rec.bestQuizGrade === null || rec.bestQuizBeforeOptionCorrection
+        ? gradeOver10 : Math.max(rec.bestQuizGrade, gradeOver10);
       return {
         ...prev,
         points: prev.points + correctCount * 15,
@@ -459,6 +458,7 @@ export default function App() {
           [subjectId]: {
             ...rec,
             bestQuizGrade: best,
+            bestQuizBeforeOptionCorrection: false,
           },
         },
       };
@@ -646,6 +646,7 @@ export default function App() {
                   key={view.subject}
                   initialSubject={view.subject}
                   highScores={progress.gameHighScores}
+                  previousHighScores={progress.previousGameHighScores}
                   onFinishGame={handleFinishGame}
                 />
               )}
@@ -679,6 +680,7 @@ export default function App() {
               {view.type === 'exam' && (
                 <FinalExamView
                   bestExam={progress.bestExam}
+                  previousAttempts={progress.previousExamAttempts}
                   onCompleteExam={handleCompleteExam}
                   onOpenReview={() => navigate({ type: 'review', subject: 'lengua' })}
                   onOpenUnit={(uid) => openUnit(uid)}

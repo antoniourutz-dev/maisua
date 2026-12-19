@@ -507,6 +507,8 @@ export function UnitWorkspace({
             unitId={unitId}
             questions={data.test}
             bestScore={unitProg.bestTestScore}
+            previousBest={unitProg.previousTestBest}
+            bestBeforeCorrection={unitProg.bestTestBeforeOptionCorrection}
             onAnswerWrong={onAnswerWrong}
             onFinishTest={onFinishMiniTest}
             onOpenReview={onOpenReview}

@@ -1,3 +1,4 @@
+import { useOptionOrder } from '../utils/useOptionOrder';
 import { useState } from 'react';
 import { RotateCcw, Lightbulb, Check, Layers } from 'lucide-react';
 import { type LabId, missions } from '../data/labMissions';
@@ -10,6 +11,7 @@ export function LabMission({ id }: { id: LabId }) {
   const [chosen, pick] = useState<number>();
   const [show, hint] = useState(false);
   const m = missions[id];
+  const ordering = useOptionOrder([m]);
   const subject = lessonById.get(m.topic)!.subject;
   const language = metaFor(subject).language;
   const labels = {
@@ -37,7 +39,7 @@ export function LabMission({ id }: { id: LabId }) {
       <h3>{m.prompt}</h3>
       {show && <p>{m.experiment}</p>}
       <div className="answers">
-        {m.options.map((o, i) => (
+        {ordering.options[0].map(({ text: o, originalIndex: i }) => (
           <button
             key={i}
             disabled={chosen !== undefined}
@@ -63,6 +65,7 @@ export function LabMission({ id }: { id: LabId }) {
           <div className="actions">
             <button
               onClick={() => {
+                ordering.reshuffle();
                 pick(undefined);
                 hint(true);
               }}

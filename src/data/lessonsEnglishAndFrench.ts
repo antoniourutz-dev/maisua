@@ -131,7 +131,7 @@ export const ENGLISH_AND_FRENCH_LESSONS: SubjectLessonEnrichment[] = [
       ],
       correctIndex: 1,
       explanation:
-        '"Listen!" signals an action happening right now, so Present Continuous ("is playing") is exact. Option A duplicates -s, option C puts stative "know" in -ing, and option D misplaces "always" before "is".',
+        '"Listen!" signals an action happening right now, so Present Continuous ("is playing") is exact. With "does", use "play", not "plays". We normally say "I know", not "I am knowing", and place "always" after "is".',
     },
   },
   {
@@ -235,7 +235,7 @@ export const ENGLISH_AND_FRENCH_LESSONS: SubjectLessonEnrichment[] = [
       ],
       correctIndex: 2,
       explanation:
-        'Wh-word + did + subject + base verb ("Where did your friends go...?") follows the exact rule. Option A keeps "went", and options B and D mix did/were incorrectly.',
+        'Wh-word + did + subject + base verb ("Where did your friends go...?") follows the exact rule. After "did", use "go", not "went". Ask "Was she tired?" rather than "Did she was tired?", and use "Did you study?" rather than "Were you study?".',
     },
   },
   {
@@ -439,7 +439,7 @@ export const ENGLISH_AND_FRENCH_LESSONS: SubjectLessonEnrichment[] = [
       ],
       correctIndex: 1,
       explanation:
-        '"shouldn’t + eat" follows the modal rule with zero -s and zero "to". Option A adds -s and "to", C adds -s after can, and D omits "are" before "going to".',
+        '"shouldn’t + eat" follows the modal rule with zero -s and zero "to". Use "must finish" and "can play" not "musts to finish" or "can plays". For plans with "going to", include the form of "be": "We are going to visit".',
     },
   },
 

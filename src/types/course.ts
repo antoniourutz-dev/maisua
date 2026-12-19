@@ -73,6 +73,8 @@ export interface UnitProgress {
   practiceCompletedIds: string[];
   bestTestScore: number | null;
   testTotal: number;
+  previousTestBest?: { score: number; total: number };
+  bestTestBeforeOptionCorrection?: boolean;
 }
 
 export interface ExamAttempt {
@@ -81,9 +83,12 @@ export interface ExamAttempt {
   gradeOver10: number;
   byUnit: Record<UnitId, { correct: number; total: number }>;
   completedAt: number;
+  beforeOptionCorrection?: boolean;
 }
 
 export interface CourseProgress {
+  optionHistoryVersion?: 1;
+  previousExamAttempts?: ExamAttempt[];
   points: number;
   units: Record<UnitId, UnitProgress>;
   mistakes: MistakeRecord[];
@@ -101,6 +106,7 @@ export interface CourseProgress {
     | 'verdadero-trampa',
     number
   >;
+  previousGameHighScores?: Partial<CourseProgress['gameHighScores']>;
   bestExam: ExamAttempt | null;
   lastExam: ExamAttempt | null;
 }

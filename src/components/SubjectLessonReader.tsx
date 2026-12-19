@@ -1,3 +1,4 @@
+import { useOptionOrder } from '../utils/useOptionOrder';
 import { OralPractice, ReadLine } from '../oral/OralPractice';
 import { useVoice } from '../oral/useVoice';
 import { topicFor } from '../oral/course';
@@ -132,6 +133,7 @@ export function SubjectLessonReader({
   const quickAnswers = Object.fromEntries(
     topics.map((t) => [t.id, state.results['check/' + t.id]?.picked]),
   );
+  const checkOrder = useOptionOrder(topics.map((topic) => getLessonEnrichment(topic.id)?.quickCheck ?? { options: [], correctIndex: -1 }));
   const t = getImmersionStrings(language);
   const palette = ACCENT_CLASSES[accent];
 
@@ -599,7 +601,7 @@ export function SubjectLessonReader({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {enrichment.quickCheck.options.map((opt, optIdx) => {
+              {checkOrder.options[safeIdx].map(({ text: opt, originalIndex: optIdx }) => {
                 let btnCls = 'border-slate-200 bg-white text-slate-900 hover:border-slate-400';
                 if (hasAnsweredCheck) {
                   if (optIdx === enrichment.quickCheck.correctIndex) {
@@ -649,7 +651,7 @@ export function SubjectLessonReader({
                   )}
                 </div>
                 <p className="leading-relaxed">{enrichment.quickCheck.explanation}</p>
-                <button className="link" onClick={() => again(true)}>
+                <button className="link" onClick={() => { checkOrder.reshuffle(); again(true); }}>
                   {
                     {
                       castellano: 'Intentar de nuevo',

@@ -37,6 +37,7 @@ export function createInitialSubjectsProgress(): PlatformSubjectsProgress {
     subjects[id] = createEmptySubjectProgress();
   }
   return {
+    optionHistoryVersion: 1,
     points: 0,
     subjects,
   };
@@ -56,7 +57,16 @@ export function loadSubjectsProgress(): PlatformSubjectsProgress {
         ...(parsed.subjects?.[id] ?? {}),
       };
     }
+    if (parsed.optionHistoryVersion !== 1) {
+      for (const id of NON_LENGUA_SUBJECTS) {
+        const rec = mergedSubjects[id];
+        if (rec.bestQuizGrade !== null) {
+          mergedSubjects[id] = { ...rec, bestQuizBeforeOptionCorrection: true, previousBestQuizGrade: rec.bestQuizGrade };
+        }
+      }
+    }
     return {
+      optionHistoryVersion: 1,
       points: typeof parsed.points === 'number' ? parsed.points : 0,
       subjects: mergedSubjects,
     };

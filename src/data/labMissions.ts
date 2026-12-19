@@ -93,7 +93,7 @@ export const missions: Record<LabId, Mission> = {
       'Quiero participar. ¿Revisamos el reparto juntos?',
     ],
     2,
-    'La tercera frase expresa una necesidad y propone una acción compartida. Las otras respuestas atacan al grupo o esconden la necesidad.',
+    '«Quiero participar. ¿Revisamos el reparto juntos?» expresa una necesidad y propone una acción compartida. Las otras respuestas atacan al grupo o esconden la necesidad.',
   ),
   'educacion-fisica': mission(
     'ef-t1',

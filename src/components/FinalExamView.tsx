@@ -1,3 +1,4 @@
+import { useOptionOrder } from '../utils/useOptionOrder';
 import { useLearning } from './Learning';
 import { useState } from 'react';
 import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
@@ -7,6 +8,7 @@ import { buildExamAttempt, getSpanishGradeLabel } from '../utils/courseEngine';
 
 interface FinalExamViewProps {
   bestExam: ExamAttempt | null;
+  previousAttempts?: ExamAttempt[];
   onCompleteExam: (
     attempt: ExamAttempt,
     missedQuestions: { question: QuizQuestion; wrongIndex: number }[],
@@ -27,6 +29,7 @@ const UNIT_SHORT: Record<UnitId, string> = {
 
 export function FinalExamView({
   bestExam,
+  previousAttempts = [],
   onCompleteExam,
   onOpenReview,
   onOpenUnit,
@@ -40,7 +43,9 @@ export function FinalExamView({
       }),
     ),
   );
+  const examOptions = useOptionOrder(FINAL_EXAM_QUESTIONS, state.examOptionSeed);
   const [result, setResult] = useState<ExamAttempt | null>(null);
+  const draftKeptFromPreviousVersion = Boolean(state.examDraft && Object.keys(state.examDraft).length && state.examOptionSeed === undefined);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const total = FINAL_EXAM_QUESTIONS.length;
@@ -49,7 +54,12 @@ export function FinalExamView({
   const handleSelect = (questionId: string, optIdx: number) => {
     if (result) return;
     setAnswers((prev) => ({ ...prev, [questionId]: optIdx }));
-    update((s) => ({ ...s, examDraft: { ...answers, [questionId]: optIdx } }));
+    update((s) => ({
+      ...s,
+      examDraft: { ...s.examDraft, [questionId]: optIdx },
+      examOptionSeed: examOptions.seed,
+      legacyExamDraft: draftKeptFromPreviousVersion || s.legacyExamDraft,
+    }));
     setValidationError(null);
   };
 
@@ -65,23 +75,25 @@ export function FinalExamView({
       return;
     }
 
-    const attempt = buildExamAttempt(FINAL_EXAM_QUESTIONS, answers);
+    const legacy = draftKeptFromPreviousVersion || state.legacyExamDraft;
+    const attempt = { ...buildExamAttempt(FINAL_EXAM_QUESTIONS, answers), ...(legacy && { beforeOptionCorrection: true }) };
     const missed: { question: QuizQuestion; wrongIndex: number }[] = [];
     for (const q of FINAL_EXAM_QUESTIONS) {
-      answer('lengua/' + q.id, answers[q.id]);
+      answer('lengua/' + q.id, answers[q.id], legacy);
       if (answers[q.id] !== q.correctIndex) {
         missed.push({ question: q, wrongIndex: answers[q.id] });
       }
     }
 
-    update((s) => ({ ...s, examDraft: {} }));
+    update((s) => ({ ...s, examDraft: {}, examOptionSeed: undefined, legacyExamDraft: undefined }));
     setResult(attempt);
     onCompleteExam(attempt, missed);
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleRestart = () => {
-    update((s) => ({ ...s, examDraft: {} }));
+    update((s) => ({ ...s, examDraft: {}, examOptionSeed: undefined, legacyExamDraft: undefined }));
+    examOptions.reshuffle();
     setAnswers({});
     setResult(null);
     setValidationError(null);
@@ -111,6 +123,23 @@ export function FinalExamView({
         )}
       </header>
 
+      {previousAttempts.length > 0 && (
+        <details className="sheet">
+          <summary>Intentos anteriores a la corrección ({previousAttempts.length})</summary>
+          <p>Conservamos estas notas, pero no se comparan con los intentos del simulacro actualizado.</p>
+          <ul>
+            {previousAttempts.map((attempt, i) => (
+              <li key={attempt.completedAt + ':' + i}>
+                {new Date(attempt.completedAt).toLocaleDateString('es-ES')} · {attempt.score}/{attempt.total} · {attempt.gradeOver10.toFixed(2)}/10
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {!result && (draftKeptFromPreviousVersion || state.legacyExamDraft) && (
+        <p className="sheet">Borrador anterior a la corrección. Tus respuestas se han conservado; si lo entregas, contará como intento anterior a la corrección.</p>
+      )}
       <div className="sheet exam-nav">
         <div className="section-title">
           <strong>
@@ -156,7 +185,9 @@ export function FinalExamView({
         <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-slate-200 pb-6">
             <div className="space-y-2">
-              <p className="text-sm font-semibold text-blue-700">Resultado del simulacro</p>
+              <p className="text-sm font-semibold text-blue-700">Resultado del simulacro
+                {result.beforeOptionCorrection && ' · anterior a la corrección'}
+              </p>
               <div className="flex items-baseline gap-3">
                 <span className="font-display text-5xl sm:text-6xl font-bold text-slate-900 tabular-nums">
                   {result.gradeOver10.toFixed(1)}
@@ -191,7 +222,7 @@ export function FinalExamView({
                 <RotateCcw className="w-4 h-4" />
                 <span>Repetir examen</span>
               </button>
-              {result.score < result.total && (
+              {!result.beforeOptionCorrection && result.score < result.total && (
                 <button
                   type="button"
                   onClick={onOpenReview}
@@ -281,7 +312,7 @@ export function FinalExamView({
 
               {q.context && <p>{q.context}</p>}
               <div role="group" aria-labelledby={`exam-q-${q.id}`} className="space-y-2 pt-1">
-                {q.options.map((opt, optIdx) => {
+                {examOptions.options[idx].map(({ text: opt, originalIndex: optIdx }) => {
                   const selected = picked === optIdx;
                   const correctOption = optIdx === q.correctIndex;
                   let style =
@@ -301,7 +332,7 @@ export function FinalExamView({
 
                   return (
                     <button
-                      key={opt}
+                      key={optIdx}
                       type="button"
                       aria-pressed={selected}
                       disabled={isGraded}
@@ -329,7 +360,9 @@ export function FinalExamView({
                   }`}
                 >
                   <strong>
-                    {isRight ? 'Correcta (+0,5 pts):' : 'Incorrecta (guardada en Repaso):'}
+                    {result?.beforeOptionCorrection
+                      ? isRight ? 'Correcta:' : 'Incorrecta:'
+                      : isRight ? 'Correcta (+0,5 pts):' : 'Incorrecta (guardada en Repaso):'}
                   </strong>{' '}
                   {q.explanation}
                 </div>

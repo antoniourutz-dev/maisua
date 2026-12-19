@@ -1,3 +1,4 @@
+import { useOptionOrder } from '../utils/useOptionOrder';
 import {
   createContext,
   useContext,
@@ -49,7 +50,7 @@ interface Learning {
   updateStudio: Dispatch<SetStateAction<StudyStudioState>>;
   state: LearningState;
   update: Dispatch<SetStateAction<LearningState>>;
-  answer: (key: string, picked: number) => void;
+  answer: (key: string, picked: number, beforeOptionCorrection?: boolean) => void;
   go: Go;
   today: string;
 }
@@ -242,12 +243,14 @@ function LessonDrill({ lesson }: { lesson: string }) {
       .sort((a, b) => (state.results[a.key]?.streak ?? 0) - (state.results[b.key]?.streak ?? 0))
       .slice(0, 4);
   const [items, setItems] = useState(draw);
+  const ordering = useOptionOrder(items);
   const [i, advance] = useState(0);
   const [picked, pick] = useState<number>();
   const [errors, miss] = useState<Question[]>([]);
   const q = items[i];
   function restart(list: Question[]) {
     setItems(list);
+    ordering.reshuffle();
     advance(0);
     miss([]);
   }
@@ -275,7 +278,7 @@ function LessonDrill({ lesson }: { lesson: string }) {
       {q.context && <p>{q.context}</p>}
       <strong>{q.prompt}</strong>
       <div className="answers">
-        {q.options.map((o, n) => (
+        {ordering.options[i].map(({ text: o, originalIndex: n }) => (
           <button
             key={n}
             disabled={picked !== undefined}
@@ -412,6 +415,9 @@ function Portfolio({ close }: { close: () => void }) {
       <div className="sheet">
         <h2>Progreso por materia</h2>
         <p>Elige una fila para practicar. Abrir una lección cuenta como visita.</p>
+        {active.some((q) => state.results[q.key]?.beforeOptionCorrection) && (
+          <p>Los intentos anteriores a la corrección se conservan; las rachas de repaso vuelven a empezar.</p>
+        )}
         {selected.map((m) => {
           const list = active.filter((q) => q.subject === m.id);
           const hits = list.filter((q) => state.results[q.key].picked === q.correctIndex);
@@ -429,6 +435,7 @@ function Portfolio({ close }: { close: () => void }) {
               </span>
               <span>
                 {list.length ? hits.length + ' / ' + list.length + ' aciertos' : 'Sin practicar'}
+                {list.some((q) => state.results[q.key].lastBeforeOptionCorrection) && ' · incluye historial anterior a la corrección'}
               </span>
               <span>{due.filter((q) => q.subject === m.id).length} pendientes</span>
               <ChevronRight />
@@ -633,6 +640,7 @@ export function ReviewBank({ subject, onActivity }: { subject?: SubjectId; onAct
     setFilter(subject);
   }, [subject]);
   const [round, setRound] = useState<Question[]>([]);
+  const ordering = useOptionOrder(round);
   const [choices, setChoices] = useState<number[]>([]);
   const [index, setIndex] = useState(0);
   const [count, setCount] = useState(5);
@@ -640,6 +648,7 @@ export function ReviewBank({ subject, onActivity }: { subject?: SubjectId; onAct
   const active = bank.filter((q) => !filter || q.subject === filter);
   const attempted = active.filter((q) => state.results[q.key]);
   const start = (onlyDue = false) => {
+    ordering.reshuffle();
     setRound(makeSession(state.results, today, count, filter, onlyDue));
     setChoices([]);
     setIndex(0);
@@ -711,8 +720,10 @@ export function ReviewBank({ subject, onActivity }: { subject?: SubjectId; onAct
           <div className="panel">
             {ALL_SUBJECTS_CATALOG.filter((m) => !filter || m.id === filter).map((m) => {
               const rows = attempted.filter((q) => q.subject === m.id).map((q) => state.results[q.key]);
-              const hits = rows.reduce((n, r) => n + r.hits, 0),
-                total = rows.reduce((n, r) => n + r.attempts, 0);
+              const hits = rows.reduce((n, r) => n + r.hits - (r.beforeOptionCorrection?.hits ?? 0), 0);
+              const total = rows.reduce((n, r) => n + r.attempts - (r.beforeOptionCorrection?.attempts ?? 0), 0);
+              const oldHits = rows.reduce((n, r) => n + (r.beforeOptionCorrection?.hits ?? 0), 0);
+              const oldTotal = rows.reduce((n, r) => n + (r.beforeOptionCorrection?.attempts ?? 0), 0);
               return (
                 <button
                   className="progress-row"
@@ -724,7 +735,8 @@ export function ReviewBank({ subject, onActivity }: { subject?: SubjectId; onAct
                 >
                   <strong>{m.shortTitle}</strong>
                   <span>
-                    {total ? hits + ' de ' + total + ' respuestas correctas' : 'Sin practicar'}
+                    {total ? hits + ' de ' + total + ' respuestas correctas' : 'Sin intentos nuevos'}
+                    {oldTotal > 0 && <small>{oldHits} de {oldTotal} · historial anterior a la corrección</small>}
                   </span>
                   <b>{rows.filter((r) => r.due <= today).length} pend.</b>
                   <ChevronRight />
@@ -751,7 +763,7 @@ export function ReviewBank({ subject, onActivity }: { subject?: SubjectId; onAct
             </details>
           )}
           <div className="answers">
-            {q.options.map((o, i) => (
+            {ordering.options[index].map(({ text: o, originalIndex: i }) => (
               <button
                 key={i}
                 disabled={picked !== undefined}

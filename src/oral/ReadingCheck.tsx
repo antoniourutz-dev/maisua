@@ -1,3 +1,4 @@
+import { useOptionOrder } from '../utils/useOptionOrder';
 import type { Challenge } from './challenges';
 import type { Voice } from './useVoice';
 import { Check, X } from 'lucide-react';
@@ -19,6 +20,7 @@ export function ReadingCheck({
 }) {
   const { language, locale, t } = v;
   const task = tasks[index];
+  const ordering = useOptionOrder(tasks.map((task) => ({ options: task.options, correctIndex: task.answer })));
   const attempts = answers[index] ?? [];
   const solved = attempts.includes(task.answer);
   const firstTry = tasks.filter((entry, i) => answers[i]?.[0] === entry.answer).length;
@@ -32,7 +34,7 @@ export function ReadingCheck({
       </div>
       <strong>{task.question[language]}</strong>
       <div className="oralButtons" lang={locale}>
-        {task.options.map((option, i) => {
+        {ordering.options[index].map(({ text: option, originalIndex: i }) => {
           const picked = attempts.includes(i);
           return (
             <button

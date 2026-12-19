@@ -106,6 +106,9 @@ export function PlatformHub({
             {lenguaProgress.points + subjectsProgress.points} puntos · {dailyEngagement.streakDays} días
             de racha
           </h2>
+          {!!dailyEngagement.previousStreakDays && (
+            <p>{dailyEngagement.previousStreakDays} días de racha anterior a la corrección.</p>
+          )}
           <p>
             {Object.values(state.work).filter((w) => w.done).length} proyectos terminados ·{' '}
             {state.recent.length} lecciones abiertas

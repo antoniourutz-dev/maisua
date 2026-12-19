@@ -720,7 +720,7 @@ export const UNIT1_MINITEST: QuizQuestion[] = [
       'entre, durante, y, contra, vía',
     ],
     correctIndex: 0,
-    explanation: 'Las cinco palabras de la primera opción pertenecen a las 23 preposiciones oficiales. «Pero», «porque» e «y» son conjunciones.',
+    explanation: '«Con», «desde», «mediante», «según» y «tras» son preposiciones. «Pero», «porque» e «y» son conjunciones.',
   },
   {
     id: 'u1-q7',

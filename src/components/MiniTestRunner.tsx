@@ -1,3 +1,4 @@
+import { useOptionOrder } from '../utils/useOptionOrder';
 import { useLearning } from './Learning';
 import { useState } from 'react';
 import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
@@ -7,6 +8,8 @@ interface MiniTestRunnerProps {
   unitId: UnitId;
   questions: QuizQuestion[];
   bestScore: number | null;
+  previousBest?: { score: number; total: number };
+  bestBeforeCorrection?: boolean;
   onAnswerWrong: (question: QuizQuestion, wrongIndex: number) => void;
   onFinishTest: (unitId: UnitId, score: number, total: number) => void;
   onOpenReview: () => void;
@@ -16,6 +19,8 @@ export function MiniTestRunner({
   unitId,
   questions,
   bestScore,
+  previousBest,
+  bestBeforeCorrection,
   onAnswerWrong,
   onFinishTest,
   onOpenReview,
@@ -26,6 +31,7 @@ export function MiniTestRunner({
   const [wrongCount, setWrongCount] = useState(0);
   const [finished, setFinished] = useState(false);
 
+  const ordering = useOptionOrder(questions);
   const current = questions[currentIdx];
 
   const { answer } = useLearning();
@@ -52,6 +58,7 @@ export function MiniTestRunner({
   };
 
   const handleRestart = () => {
+    ordering.reshuffle();
     setCurrentIdx(0);
     setSelectedOption(null);
     setScore(0);
@@ -107,7 +114,7 @@ export function MiniTestRunner({
         <div className="text-sm text-slate-600 tabular-nums">
           Pregunta <strong className="text-slate-900">{currentIdx + 1}</strong> de{' '}
           {questions.length}
-          {bestScore !== null && (
+          {bestScore !== null && !bestBeforeCorrection && (
             <>
               {' '}
               · Mejor marca: <strong className="text-slate-900">{bestScore}/{questions.length}</strong>
@@ -118,6 +125,10 @@ export function MiniTestRunner({
           Aciertos actuales: {score}
         </div>
       </div>
+
+      {previousBest && (
+        <div className="text-sm text-slate-600">Mejor nota anterior a la corrección: {previousBest.score}/{previousBest.total}</div>
+      )}
 
       {/* Progress bar */}
       <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
@@ -133,7 +144,7 @@ export function MiniTestRunner({
         </h3>
 
         <div className="space-y-2.5">
-          {current.options.map((opt, optIdx) => {
+          {ordering.options[currentIdx].map(({ text: opt, originalIndex: optIdx }) => {
             const picked = selectedOption === optIdx;
             const isAnswer = optIdx === current.correctIndex;
             let style =
@@ -151,7 +162,7 @@ export function MiniTestRunner({
 
             return (
               <button
-                key={opt}
+                key={optIdx}
                 type="button"
                 disabled={selectedOption !== null}
                 onClick={() => handleSelect(optIdx)}
