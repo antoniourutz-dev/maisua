@@ -20,7 +20,7 @@ export const imageFor = (p: Project) =>
     ? metaFor('euskara').illustration
     : metaFor(lessonById.get(p.lessons[0])!.subject).illustration;
 
-export function Projects({ id }: { id?: string }) {
+export function Projects({ id, workId }: { id?: string; workId?: string }) {
   const { state, update, go, present, library } = useLearning();
   const [filter, setFilter] = useState('all');
   const [term, setTerm] = useState(0);
@@ -127,9 +127,10 @@ export function Projects({ id }: { id?: string }) {
     );
   }
   const brief = p[lang];
-  const work = state.work[p.id] ?? { text: '', checks: [false, false, false], done: false };
+  const projectKey = workId ?? p.id;
+  const work = state.work[projectKey] ?? { text: '', checks: [false, false, false], done: false };
   const save = (patch: Partial<typeof work>) =>
-    update((s) => ({ ...s, work: { ...s.work, [p.id]: { ...work, done: false, ...patch } } }));
+    update((s) => ({ ...s, work: { ...s.work, [projectKey]: { ...work, done: false, ...patch } } }));
   const ready = !!work.text.trim() && work.checks.every(Boolean);
   return (
     <div className="page narrow" lang={lang}>
@@ -171,7 +172,9 @@ export function Projects({ id }: { id?: string }) {
         </label>
         <p className="hidden print:block whitespace-pre-wrap">{work.text}</p>
         <p className="fine no-print">
-          {eu ? 'Nabigatzaile honetan gordetzen da.' : 'Se guarda en este navegador.'}
+          {eu
+            ? (workId ? 'Nabigatzaile honetan gordetzen da. Ez da ikastetxera bidali.' : 'Nabigatzaile honetan gordetzen da.')
+            : (workId ? 'Guardado en este navegador. No se ha enviado al centro.' : 'Se guarda en este navegador.')}
         </p>
         <div className="tool-line no-print">
           <button
@@ -181,7 +184,7 @@ export function Projects({ id }: { id?: string }) {
                 brief.title,
                 lessonById.get(p.lessons[0])!.subject,
                 work.text,
-                'project:' + p.id,
+                'project:' + projectKey,
                 eu,
               );
               deck.slides[0].notes = brief.task;
@@ -193,7 +196,7 @@ export function Projects({ id }: { id?: string }) {
             {eu ? 'Sortu aurkezpena' : 'Crear presentación'}
           </button>
           {library.decks
-            .filter((d) => d.source === 'project:' + p.id)
+            .filter((d) => d.source === 'project:' + projectKey)
             .map((d) => (
               <button
                 key={d.id}

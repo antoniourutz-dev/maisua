@@ -39,6 +39,10 @@ import type { ArenaSubjectFilter } from './utils/multiGamesEngine';
 import type { SearchDocument } from './utils/searchEngine';
 import { TopNav } from './components/TopNav';
 import { PlatformHub } from './components/PlatformHub';
+import { HoyPrototype } from './components/HoyPrototype';
+import { FaroRoutePrototype } from './components/FaroRoutePrototype';
+import { routeContentFor } from './utils/faroContentAdapter';
+import { FARO_ROUTE_KEY, FARO_WORK_ID, initialFaro, localFaro, type FaroState } from './utils/faroRoute';
 const HomeDashboard = lazy(() =>
   import('./components/HomeDashboard').then((m) => ({ default: m.HomeDashboard })),
 );
@@ -150,6 +154,15 @@ export default function App() {
     }
   };
   const [view, setView] = useState<AppView>({ type: 'hub' });
+  const faroPreview = new URLSearchParams(location.search).get('prototype') === 'faro';
+  const [faro, setFaro] = useState<FaroState>(() => faroPreview ? localFaro() : initialFaro());
+  const [faroActive, setFaroActive] = useState(false);
+  const faroDraft = Boolean(learning.work[FARO_WORK_ID]?.text.trim());
+  const saveFaro = (next: FaroState) => {
+    setFaro(next);
+    try { localStorage.setItem(FARO_ROUTE_KEY, JSON.stringify(next)); }
+    catch { setStorageError(true); }
+  };
   useEffect(() => {
     // Keep navigation local. Entries contain only course IDs, never student work.
     history.replaceState({ maisua: { type: 'hub' } }, '');
@@ -519,12 +532,32 @@ export default function App() {
     navigate({ type: 'hub' });
   };
 
+  const showFaroHome = () => {
+    setFaroActive(false);
+    navigate({ type: 'hub' });
+  };
+  const openFaroRoute = () => {
+    setFaroActive(true);
+    navigate({ type: 'hub' });
+  };
+  const resumeFaro = () => {
+    if (faro.stage === 'project' && faro.projectEntered) {
+      if (faro.deckId && (!library.ready || library.decks.some((d) => d.id === faro.deckId && d.source === 'project:' + FARO_WORK_ID))) {
+        navigate({ type: 'studio', tab: 'presentaciones', id: faro.deckId });
+      } else {
+        navigate({ type: 'projects', id: 'costa' });
+      }
+    } else openFaroRoute();
+  };
   return (
     <LearningContext.Provider
       value={{
         library,
         present: (deck) => {
           library.save(deck);
+          if (faroPreview && deck.source === 'project:' + FARO_WORK_ID) {
+            saveFaro({ ...faro, stage: 'project', started: true, projectEntered: true, deckId: deck.id });
+          }
           navigate({ type: 'studio', tab: 'presentaciones', id: deck.id });
         },
         state: learning,
@@ -537,13 +570,20 @@ export default function App() {
       }}
     >
       <div className="min-h-screen flex flex-col">
-        <TopNav
+        {faroPreview ? (
+          view.type !== 'hub' && (
+            <nav className="faro-frame faro-head" aria-label="Maqueta">
+              <button className="faro-back" onClick={showFaroHome}>{learning.language === 'eu' ? 'Gaur' : 'Hoy'}</button>
+              <button className="faro-back" onClick={openFaroRoute}>{learning.language === 'eu' ? 'Itzuli ibilbidera' : 'Volver a la ruta'}</button>
+            </nav>
+          )
+        ) : <TopNav
           view={view}
           points={progress.points + subjectsProgress.points}
           due={dueQuestions(learning.results, today).length}
           search={() => openSearch()}
-        />
-        <FocusClock
+        />}
+        {!faroPreview && <FocusClock
           studioOpen={view.type === 'studio'}
           onComplete={() => {
             setStudioState((s) => ({
@@ -552,7 +592,7 @@ export default function App() {
             }));
             setSubjectsProgress((s) => ({ ...s, points: s.points + 25 }));
           }}
-        />
+        />}
         {library.failed && (
           <div role="alert" className="storage-warning">
             El navegador no ha podido acceder a todos tus archivos. Exporta el trabajo antes de salir.{' '}
@@ -575,8 +615,30 @@ export default function App() {
               }
             >
               {view.type === 'notebook' && <Notebook />}
-              {view.type === 'projects' && <Projects id={view.id} key={view.id} />}
-              {(view.type === 'hub' || view.type === 'catalog' || view.type === 'achievements') && (
+              {view.type === 'projects' && <Projects id={view.id} key={view.id}
+                workId={faroPreview && view.id === 'costa' ? FARO_WORK_ID : undefined} />}
+              {faroPreview && view.type === 'hub' && (
+                faroActive ? <FaroRoutePrototype
+                  route={faro}
+                  update={saveFaro}
+                  content={routeContentFor(learning.language)}
+                  day={today}
+                  language={learning.language}
+                  hasDraft={faroDraft}
+                  onHome={showFaroHome}
+                  onProject={() => {
+                    saveFaro({ ...faro, projectEntered: true });
+                    navigate({ type: 'projects', id: 'costa' });
+                  }}
+                /> : <HoyPrototype
+                  onStart={resumeFaro}
+                  step={faro.stage}
+                  hasDraft={faroDraft}
+                  returning={faro.started}
+                  language={learning.language}
+                />
+              )}
+              {((view.type === 'hub' && !faroPreview) || view.type === 'catalog' || view.type === 'achievements') && (
                 <PlatformHub
                   key={view.type}
                   page={view.type}
