@@ -31,6 +31,7 @@ import {
 } from '../utils/engagementEngine';
 import { dueQuestions, lessonById, lessons, metaFor } from '../utils/learning';
 import { useLearning } from './Learning';
+import { WeeklyChallenge } from './WeeklyChallenge';
 import { imageFor } from './Projects';
 
 interface Props {
@@ -302,6 +303,9 @@ export function PlatformHub({
               </button>
             </aside>
           </div>
+          {import.meta.env.VITE_MAISUA_WEEKLY_CHALLENGE === 'true' && (
+            <WeeklyChallenge language={state.language} />
+          )}
           {!!library.decks.length && (
             <button
               className="resume-deck"
