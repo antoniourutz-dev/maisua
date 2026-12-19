@@ -200,7 +200,25 @@ export function serializeDeck(d: Deck) {
   });
 }
 
+const MiB = 1024 ** 2;
+export const importLimits = {
+  bytes: 16 * MiB,
+  slides: 60,
+  layers: 100,
+  images: 60,
+  imageChars: 4 * MiB, // approximately 3 MiB before Base64 encoding
+} as const;
+
+export class DeckLimitError extends Error {}
+
+export function checkDeckFileSize(bytes: number) {
+  if (bytes > importLimits.bytes) {
+    throw new DeckLimitError('El archivo supera 16 MB. Divide el diseño en dos o reduce sus imágenes.');
+  }
+}
+
 export function deserializeDeck(raw: string) {
+  checkDeckFileSize(new TextEncoder().encode(raw).byteLength);
   const data = JSON.parse(raw);
   if (
     (data?.format !== 'maisua-slides-v1' &&
@@ -216,6 +234,19 @@ export function deserializeDeck(raw: string) {
     !data.slides.length
   )
     throw Error('Formato incorrecto');
+  if (data.slides.length > importLimits.slides) {
+    throw new DeckLimitError('La copia supera 60 diapositivas. Divide el diseño en dos.');
+  }
+  let imageCount = 0;
+  const checkImage = (image: unknown) => {
+    if (typeof image !== 'string') return;
+    if (++imageCount > importLimits.images) {
+      throw new DeckLimitError('La copia supera 60 imágenes. Quita algunas o divide el diseño.');
+    }
+    if (image.length > importLimits.imageChars) {
+      throw new DeckLimitError('Una imagen ocupa más de 3 MB. Reduce su tamaño y exporta otra copia.');
+    }
+  };
   const slides: Slide[] = data.slides.map((s: Partial<Slide>) => {
     if (
       !s ||
@@ -227,8 +258,17 @@ export function deserializeDeck(raw: string) {
     )
       throw Error('Diapositiva incorrecta');
     const item = slide(s.layout, s.title, s.body, s.notes);
-    if (s.art !== undefined) item.art = readArt(s.art);
+    if (s.art !== undefined) {
+      if (Array.isArray(s.art?.layers)) {
+        if (s.art.layers.length > importLimits.layers) {
+          throw new DeckLimitError('Una diapositiva supera 100 capas. Simplifica esa diapositiva.');
+        }
+        for (const layer of s.art.layers) checkImage(layer?.src);
+      }
+      item.art = readArt(s.art);
+    }
     if (s.image !== undefined) {
+      checkImage(s.image);
       if (
         typeof s.image !== 'string' ||
         !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(s.image)

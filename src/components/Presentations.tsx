@@ -17,7 +17,7 @@ import { useLearning } from './Learning';
 import { SubjectPicker } from '../design/SubjectPicker';
 import { lessonById, metaFor } from '../utils/learning';
 import type { SubjectId } from '../types/subjects';
-import { deserializeDeck } from '../utils/presentations';
+import { checkDeckFileSize, DeckLimitError, deserializeDeck } from '../utils/presentations';
 import { Artwork } from '../design/Artwork';
 import { blank, collection, prepare, useTemplate, type Design } from '../design/templates';
 import { formats, frame, type Format } from '../design/model';
@@ -228,6 +228,7 @@ export function Presentations({ id }: { id?: string }) {
                 e.target.value = '';
                 if (!f) return;
                 try {
+                  checkDeckFileSize(f.size);
                   const d = deserializeDeck(await f.text());
                   for (const s of d.slides)
                     for (const url of [s.image, ...(s.art?.layers.map((l) => l.src) ?? [])]) {
@@ -237,9 +238,10 @@ export function Presentations({ id }: { id?: string }) {
                       await img.decode();
                     }
                   present(d);
-                } catch {
+                } catch (error) {
                   warn(
-                    'No se pudo leer el archivo. Elige una copia .maisua descargada desde el editor.',
+                    error instanceof DeckLimitError ? error.message :
+                      'No se pudo leer el archivo. Elige una copia .maisua descargada desde el editor.',
                   );
                 }
               }}

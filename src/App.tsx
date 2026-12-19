@@ -121,6 +121,7 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem(learningKey, JSON.stringify(learning));
+      setStorageError(false);
     } catch {
       setStorageError(true);
     }
@@ -528,6 +529,7 @@ export default function App() {
           navigate({ type: 'studio', tab: 'presentaciones', id: deck.id });
         },
         state: learning,
+        storageError,
         update: setLearning,
         answer,
         go: navigate,

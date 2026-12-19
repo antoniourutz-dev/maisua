@@ -384,17 +384,17 @@ export const PLASTICA_CONTENT: SubjectCourseContent = {
       number: 'BLOQUE 2',
       title: 'Teoría del color: primarios, secundarios, complementarios y temperatura',
       summary:
-        'En pintura (mezcla sustractiva de pigmentos) existen 3 colores primarios que no se obtienen mezclando otros: Cian (azul), Magenta (rojo) y Amarillo. Al combinarlos nace todo el círculo cromático.',
+        'En pintura (mezcla sustractiva de pigmentos) existen 3 colores primarios que no se obtienen mezclando otros: cian, magenta y amarillo. Al combinarlos nace todo el círculo cromático.',
       keyPoints: [
-        'Primarios pigmento (CMY): Cian, Magenta y Amarillo. (En pantallas de luz RGB son Rojo, Verde y Azul).',
-        'Secundarios (mezcla de 2 primarios): Cian + Amarillo = Verde · Magenta + Amarillo = Naranja/Rojo · Cian + Magenta = Violeta.',
-        'Complementarios: están justo enfrente en el círculo cromático y crean el máximo contraste (Amarillo ↔ Violeta, Cian ↔ Rojo-Naranja, Magenta ↔ Verde).',
+        'En el modelo sustractivo ideal CMY, los primarios son cian, magenta y amarillo. En el modelo aditivo de luz RGB son rojo, verde y azul.',
+        'Secundarios (mezcla de 2 primarios): cian + amarillo → verde, magenta + amarillo → rojo y cian + magenta → azul, en el modelo ideal.',
+        'Los complementarios dependen del modelo. En CMY: cian–rojo, magenta–verde y amarillo–azul. En el círculo tradicional RYB: rojo–verde, amarillo–violeta y azul–naranja.',
         'Temperatura: colores cálidos (amarillos, naranjas, rojos → cercanía, energía) y fríos (azules, verdes, violetas → calma, profundidad).',
       ],
       examples: [
         {
           highlight: 'Contraste en carteles',
-          content: 'Un texto amarillo sobre fondo violeta oscuro destaca muchísimo porque son colores complementarios.',
+          content: 'En el círculo tradicional RYB, amarillo y violeta son complementarios. Para un cartel, un amarillo claro sobre violeta oscuro también contrasta por luminosidad.',
           note: 'Muy usado en portadas de cine y diseño gráfico.',
         },
         {
@@ -490,14 +490,14 @@ export const PLASTICA_CONTENT: SubjectCourseContent = {
       category: 'Color',
       front: '¿Cuáles son los 3 colores primarios en pigmento (pintura)?',
       hint: 'Siglas CMY',
-      back: 'Cian (azul), Magenta (rojo) y Amarillo.',
+      back: 'cian, magenta y amarillo.',
     },
     {
       id: 'pl-f3',
       category: 'Color',
       front: '¿Qué son dos colores complementarios?',
       hint: 'Mira el círculo cromático frente a frente',
-      back: 'Colores situados en extremos opuestos del círculo cromático que ofrecen el máximo contraste (ej. amarillo y violeta).',
+      back: 'Colores situados en extremos opuestos del círculo de referencia. Amarillo y azul son complementarios en CMY; amarillo y violeta, en RYB.',
     },
     {
       id: 'pl-f4',
@@ -594,17 +594,17 @@ export const PLASTICA_CONTENT: SubjectCourseContent = {
   quiz: [
     {
       id: 'pl-q1',
-      prompt: '¿Qué color secundario se obtiene al mezclar Magenta y Amarillo?',
-      options: ['Verde', 'Violeta', 'Naranja / Rojo', 'Cian'],
+      prompt: 'En el modelo sustractivo ideal CMY, ¿qué color se obtiene al mezclar magenta y amarillo?',
+      options: ['Verde', 'Azul', 'Rojo', 'Cian'],
       correctIndex: 2,
-      explanation: 'Magenta + Amarillo produce tonos naranjas/rojos cálidos.',
+      explanation: 'En el modelo CMY ideal, el magenta absorbe el verde y el amarillo absorbe el azul: queda el rojo.',
     },
     {
       id: 'pl-q2',
-      prompt: '¿Cuál es el color complementario del Amarillo en el círculo cromático?',
+      prompt: 'En el círculo tradicional RYB, ¿cuál es el complementario del amarillo?',
       options: ['Naranja', 'Violeta', 'Verde claro', 'Blanco'],
       correctIndex: 1,
-      explanation: 'El Violeta (mezcla de los otros dos primarios, Cian + Magenta) está justo frente al Amarillo.',
+      explanation: 'En el círculo tradicional RYB, el violeta queda enfrente del amarillo. En CMY el par sería amarillo–azul.',
     },
     {
       id: 'pl-q3',

@@ -299,8 +299,8 @@ export function mixPrimaryPigments(
         name: 'Cian puro',
         hex: '#0284c7',
         type: 'Primario puro',
-        complementName: 'Rojo-Naranja',
-        complementHex: '#ea580c',
+        complementName: 'Rojo',
+        complementHex: '#dc2626',
         temperature: 'Frío',
       };
     case 'magenta+magenta':
@@ -317,8 +317,8 @@ export function mixPrimaryPigments(
         name: 'Amarillo puro',
         hex: '#eab308',
         type: 'Primario puro',
-        complementName: 'Violeta',
-        complementHex: '#7c3aed',
+        complementName: 'Azul',
+        complementHex: '#2563eb',
         temperature: 'Cálido',
       };
     case 'amarillo+cian':
@@ -332,8 +332,8 @@ export function mixPrimaryPigments(
       };
     case 'amarillo+magenta':
       return {
-        name: 'Naranja / Rojo cálido',
-        hex: '#ea580c',
+        name: 'Rojo',
+        hex: '#dc2626',
         type: 'Secundario',
         complementName: 'Cian',
         complementHex: '#0284c7',
@@ -341,8 +341,8 @@ export function mixPrimaryPigments(
       };
     default:
       return {
-        name: 'Violeta',
-        hex: '#7c3aed',
+        name: 'Azul',
+        hex: '#2563eb',
         type: 'Secundario',
         complementName: 'Amarillo',
         complementHex: '#eab308',

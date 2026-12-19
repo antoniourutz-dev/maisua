@@ -48,6 +48,7 @@ interface Learning {
   studio: StudyStudioState;
   updateStudio: Dispatch<SetStateAction<StudyStudioState>>;
   state: LearningState;
+  storageError: boolean;
   update: Dispatch<SetStateAction<LearningState>>;
   answer: (key: string, picked: number) => void;
   go: Go;

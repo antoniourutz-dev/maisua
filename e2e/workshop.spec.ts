@@ -98,3 +98,45 @@ test.describe('Pantalla táctil', () => {
     await button(page, 'Salir').tap();
   });
 });
+
+test('Una copia con demasiadas diapositivas no cambia la biblioteca', async ({ page }) => {
+  await page.goto('/');
+  await studio(page);
+  await page.locator('.templates button').first().click();
+  await button(page, 'Volver a mis diseños').click();
+  const deckCount = await page.locator('.deck-cover').count();
+  expect(deckCount).toBe(1);
+  await button(page, 'Diseños').click();
+  const deck = {
+    title: 'Ejemplo de prueba', format: 'maisua-slides-v1', theme: 'bosque', subject: 'lengua',
+    slides: Array.from({ length: 61 }, () => ({ layout: 'text', title: 'Ejemplo', body: '', notes: '' })),
+  };
+  await page.locator('.attach input').setInputFiles({
+    name: 'ejemplo.maisua', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(deck)),
+  });
+  await expect(page.getByRole('alert')).toContainText('supera 60 diapositivas');
+  await expect(page.locator('.deck-cover')).toHaveCount(deckCount);
+});
+
+test('Un proyecto breve se guarda y ofrece una copia fechada y una vista de impresión', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.mast nav button').filter({ hasText: 'Proyectos' }).click();
+  await page.locator('.cards.projects button').first().click();
+  await page.getByLabel('Mi propuesta').fill('Usaré un esquema con dos ejemplos.');
+  await expect(page.getByText('Prueba a escribir unas 40 palabras.', { exact: false })).toBeVisible();
+  for (const checkbox of await page.getByRole('checkbox').all()) await checkbox.check();
+  await button(page, 'Finalizar proyecto').click();
+  await expect(page.getByText('Guardado aquí. No se ha enviado a tu centro.')).toBeVisible();
+  const download = page.waitForEvent('download');
+  await button(page, 'Descargar').click();
+  expect((await download).suggestedFilename()).toMatch(/^[a-z0-9-]+-\d{4}-\d{2}-\d{2}\.txt$/);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('p').filter({ hasText: 'Usaré un esquema con dos ejemplos.' })).toBeVisible();
+  await expect(button(page, 'Descargar')).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+  await page.reload();
+  await page.locator('.mast nav button').filter({ hasText: 'Proyectos' }).click();
+  await page.locator('.cards.projects button').first().click();
+  await expect(page.getByLabel('Mi propuesta')).toHaveValue('Usaré un esquema con dos ejemplos.');
+  await expect(page.getByText('Guardado aquí. No se ha enviado a tu centro.')).toBeVisible();
+});

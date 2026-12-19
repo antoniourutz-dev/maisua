@@ -111,8 +111,8 @@ export const PLASTICA_MUSICA_TECH_LESSONS: SubjectLessonEnrichment[] = [
       {
         heading: '2. Círculo cromático, complementarios y temperatura del color',
         paragraphs: [
-          'En el círculo cromático de pigmentos, los tres PRIMARIOS (Cian, Magenta y Amarillo) generan los tres SECUNDARIOS al mezclarse dos a dos: Magenta + Amarillo = Rojo/Naranja; Cian + Amarillo = Verde; Cian + Magenta = Azul violáceo/Violeta.',
-          'Los colores COMPLEMENTARIOS son los que están exactamente enfrentados en el círculo cromático (por ejemplo, rojo y verde, azul y naranja, amarillo y violeta). Colocados uno junto al otro producen el MÁXIMO CONTRASTE visual (muy usado en carteles y deportes). Además, el círculo se divide en dos temperaturas: colores CÁLIDOS (amarillo, naranja, rojo → cercanía, energía, sol) y colores FRÍOS (azul, cian, verde azulado, violeta → calma, profundidad, frescor).',
+          'En el modelo sustractivo ideal CMY, cian y amarillo dan verde, magenta y amarillo dan rojo, y cian y magenta dan azul. La mezcla de pintura real depende de los pigmentos empleados.',
+          'Los complementarios están enfrentados en el círculo de referencia. En CMY: cian–rojo, magenta–verde y amarillo–azul. En el círculo tradicional RYB (rojo, amarillo y azul): rojo–verde, azul–naranja y amarillo–violeta. Al diseñar un cartel, mira también si los colores contrastan por luminosidad. Además, el círculo se divide en dos temperaturas: colores CÁLIDOS (amarillo, naranja, rojo → cercanía, energía, sol) y colores FRÍOS (azul, cian, verde azulado, violeta → calma, profundidad, frescor).',
         ],
         callout: {
           label: 'Las 3 cualidades del color',
@@ -129,17 +129,17 @@ export const PLASTICA_MUSICA_TECH_LESSONS: SubjectLessonEnrichment[] = [
         ['Color luz (Aditivo)', 'Rojo, Verde, Azul (RGB)', 'Luz Blanca', 'Móviles, monitores, foco escénico'],
         ['Colores cálidos', 'Amarillos, naranjas, rojos', 'Sensación de calor y cercanía', 'Atardeceres, advertencias, alegría'],
         ['Colores fríos', 'Azules, verdes azulados, violetas', 'Sensación de calma y lejanía', 'Paisajes invernales, mar, relajación'],
-        ['Complementarios', 'Opuestos en círculo (ej. Azul ↔ Naranja)', 'Máximo contraste (mezclados → gris)', 'Logotipos, carteles de alto impacto'],
+        ['Complementarios', 'En CMY: amarillo–azul. En RYB: azul–naranja.', 'Depende del modelo y de los pigmentos', 'Logotipos y carteles'],
       ],
     },
     workedExample: {
       title: 'Crear un cartel de alto contraste usando complementarios y valor',
       problem:
-        'Un equipo escolar tiene fondo azul intenso en su póster y necesita elegir el color más llamativo para el título principal, además de pintar una versión más clara de ese mismo azul para las nubes. ¿Qué decisiones de color tomas?',
+        'Un equipo parte de un fondo azul intenso. Usando el círculo tradicional RYB, elige el complementario para el título y aclara el azul de las nubes.',
       steps: [
         {
           label: 'Paso 1 — Buscar el complementario del azul',
-          explanation: 'En el círculo cromático, el color opuesto al azul es el naranja (mezcla de amarillo y magenta/rojo).',
+          explanation: 'En el círculo tradicional RYB, el naranja (rojo + amarillo) es el opuesto del azul.',
           result: 'Usar letras en NARANJA para lograr contraste máximo.',
         },
         {
@@ -148,12 +148,12 @@ export const PLASTICA_MUSICA_TECH_LESSONS: SubjectLessonEnrichment[] = [
           result: 'Azul + blanco = azul claro (mayor valor/luminosidad).',
         },
       ],
-      finalAnswer: 'Título en naranja (complementario del azul) y nubes aclarando el azul con blanco (aumento de valor/luminosidad).',
+      finalAnswer: 'Título en naranja (complementario del azul en RYB) y nubes aclarando el azul con blanco (aumento de valor/luminosidad).',
     },
     glossary: [
       {
         term: 'Colores complementarios',
-        definition: 'Pareja de colores enfrentados en el círculo cromático que crean el mayor contraste visual posible.',
+        definition: 'Pareja de colores enfrentados en un círculo definido. Los pares cambian si usamos CMY o RYB.',
       },
       {
         term: 'Síntesis aditiva (RGB)',

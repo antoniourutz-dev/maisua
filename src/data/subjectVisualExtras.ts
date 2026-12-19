@@ -751,7 +751,7 @@ export const SUBJECT_VISUAL_BUNDLES: Record<NonLenguaSubjectId, SubjectVisualBun
           'En pintura (pigmentos) los 3 primarios son Cian, Magenta y Amarillo. Los colores cálidos acercan y activan; los fríos relajan y alejan.',
         examples: [
           'Secundarios: Verde (C+A), Naranja/Rojo (M+A), Violeta (C+M).',
-          'Complementarios (máximo contraste): Amarillo ↔ Violeta · Cian ↔ Naranja · Magenta ↔ Verde.',
+          'Complementarios en CMY: amarillo–azul, cian–rojo y magenta–verde. En el círculo tradicional RYB: amarillo–violeta, azul–naranja y rojo–verde.',
           'En pantallas de luz (RGB) los primarios son Rojo, Verde y Azul.',
         ],
         memoryTip: 'Cálidos = fuego y sol (cerca). Fríos = agua y hielo (calma y profundidad).',
@@ -794,7 +794,7 @@ export const SUBJECT_VISUAL_BUNDLES: Record<NonLenguaSubjectId, SubjectVisualBun
     matchGameSubtitle: 'Empareja cada mezcla de color, trazo o plano cinematográfico con su significado.',
     matchPairs: [
       { id: 'mp-pl1', leftTitle: 'Cian + Amarillo', leftBadge: 'Color', rightMatch: 'Verde (secundario)', explanation: 'Mezcla sustractiva de dos primarios.' },
-      { id: 'mp-pl2', leftTitle: 'Complementario del Amarillo', leftBadge: 'Contraste', rightMatch: 'Violeta', explanation: 'Están enfrentados en el círculo cromático.' },
+      { id: 'mp-pl2', leftTitle: 'Complementario del amarillo en CMY', leftBadge: 'CMY', rightMatch: 'Azul', explanation: 'En el modelo ideal CMY, el azul se obtiene mezclando los otros dos primarios: cian y magenta.' },
       { id: 'mp-pl3', leftTitle: 'Ángulo Contrapicado', leftBadge: 'Cine', rightMatch: 'Engrandece al personaje', explanation: 'Cámara abajo mirando hacia arriba.' },
       { id: 'mp-pl4', leftTitle: 'Primer Plano (PP)', leftBadge: 'Encuadre', rightMatch: 'Rostro y emociones intensas', explanation: 'Acerca al espectador a los sentimientos.' },
       { id: 'mp-pl5', leftTitle: 'Divide un ángulo en 2', leftBadge: 'Geometría', rightMatch: 'Bisectriz', explanation: 'La mediatriz divide segmentos; la bisectriz, ángulos.' },

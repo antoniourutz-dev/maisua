@@ -626,7 +626,7 @@ export function PlasticaLab() {
             <span>Taller de Color · Mezcla Sustractiva CMY y Complementarios</span>
           </div>
           <h2 className="font-display text-2xl font-bold text-slate-900 mt-1">
-            Mezcla 2 pigmentos primarios y descubre su color opuesto
+            Mezcla 2 pigmentos en el modelo ideal CMY y descubre su color opuesto
           </h2>
         </div>
 

@@ -81,7 +81,7 @@ test('mixPrimaryPigments produces exact secondary colors and complements', () =>
   assert.equal(green.complementName, 'Magenta');
 
   const violet = mixPrimaryPigments('magenta', 'cian');
-  assert.equal(violet.name, 'Violeta');
+  assert.equal(violet.name, 'Azul');
   assert.equal(violet.complementName, 'Amarillo');
 });
 
