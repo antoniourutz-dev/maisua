@@ -1,0 +1,73 @@
+.entry-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 0.46fr);
+  border: 1px solid #b8d7ce;
+  border-radius: 1.5rem;
+  background: linear-gradient(126deg, #f8fffb, #e4f3ef);
+  align-items: center;
+  gap: clamp(0.9rem, 3vw, 2.5rem);
+  padding: clamp(1.05rem, 3vw, 2rem);
+}
+.entry-start-copy > small {
+  letter-spacing: 0.12em;
+  font-size: 0.7rem;
+  color: #155649;
+}
+.entry-start-copy > .entry-kicker {
+  margin-top: 0.55rem;
+  color: #0e594a;
+  font-weight: 750;
+}
+.entry-start-copy h2 {
+  font-size: clamp(1.35rem, 3.2vw, 2.45rem);
+  margin: 0.12rem 0 0.32rem;
+  text-wrap: balance;
+}
+.entry-actions {
+  display: flex;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  margin-top: 0.85rem;
+}
+.entry-quick {
+  display: grid;
+  gap: 0.45rem;
+}
+.entry-quick button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: left;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #cfe1db;
+  border-radius: 0.85rem;
+  background: #fff;
+  color: #18574c;
+}
+.entry-quick button:hover { background: #f2faf6; }
+.entry-quick button small { font-size: 0.75rem; color: #435b58; letter-spacing: normal; }
+.entry-feature .feature { min-height: 14rem; }
+.entry-feature .feature-copy { padding-top: 1.4rem; padding-bottom: 1.4rem; }
+.entry-feature .feature-copy h2 { font-size: clamp(1.55rem, 3.2vw, 2.25rem); }
+.entry-filters button { min-height: 2.75rem; }
+@media (max-width: 700px) {
+  .entry-start { grid-template-columns: 1fr; border-radius: 1.15rem; }
+  .entry-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .entry-actions button { padding-inline: 0.4rem; min-height: 44px; }
+  .entry-feature .feature { min-height: auto; }
+  .entry-feature .feature-copy { padding: 9.0625rem 1.25rem 1.25rem; }
+}
+@media (max-width: 340px) {
+  .entry-actions { grid-template-columns: 1fr; }
+}
+.subject-picker {
+  margin: auto;
+  width: min(42rem, calc(100vw - 1.5rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  color: #172f32;
+}
+.subject-picker::backdrop { background: rgb(20 41 43 / 0.45); }
+.subject-picker-list { max-height: min(65dvh, 30rem); overscroll-behavior: contain; }
