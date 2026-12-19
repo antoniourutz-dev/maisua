@@ -287,6 +287,69 @@ export function deserializeDeck(raw: string) {
   };
 }
 
+export const recoveryLimits = { bytes: 32 * MiB, slides: 240, parts: 16 } as const;
+
+export function checkRecoveryFileSize(bytes: number) {
+  if (bytes > recoveryLimits.bytes) {
+    throw new DeckLimitError('La recuperación admite hasta 32 MB. Conserva el archivo original. Si aún tienes el diseño en el equipo de origen, descárgalo en partes desde allí.');
+  }
+}
+
+// Work on a copy: only grouping changes. Each result must pass the normal importer.
+export function splitPortableCopy(raw: string, fromEditor = false) {
+  const byteLength = (value: string) => new TextEncoder().encode(value).byteLength;
+  if (!fromEditor) checkRecoveryFileSize(byteLength(raw));
+  const data = JSON.parse(raw);
+  if (!Array.isArray(data?.slides) || data.slides.length === 0) throw Error('Formato incorrecto');
+  if (data.slides.length > recoveryLimits.slides && !fromEditor) {
+    throw new DeckLimitError('La recuperación admite hasta 240 diapositivas. Conserva la copia original y divide el diseño en el equipo de origen si aún lo tienes allí.');
+  }
+  const header = (index: number) => ({
+    format: data.format,
+    size: data.size,
+    transition: data.transition,
+    title: typeof data.title === 'string' ? data.title + ' · Parte ' + index : data.title,
+    theme: data.theme,
+    subject: data.subject,
+  });
+  const result: { filename: string; contents: string }[] = [];
+  let pages: Slide[] = [];
+  let contentBytes = 0;
+  let images = 0;
+  function flush() {
+    if (!pages.length) return;
+    if (result.length >= recoveryLimits.parts) {
+      throw new DeckLimitError('Hacen falta más de 16 partes. Conserva el original y divide el diseño antes de exportarlo.');
+    }
+    const index = result.length + 1;
+    const contents = JSON.stringify({ ...header(index), slides: pages });
+    deserializeDeck(contents);
+    const safeTitle = (data.title.trim() || 'Maisua').replace(/[\\/:*?"<>|]/g, '-').slice(0, 100);
+    result.push({ filename: safeTitle + '-parte-' + index + '.maisua', contents });
+    pages = [];
+    contentBytes = 0;
+    images = 0;
+  }
+  for (const rawPage of data.slides) {
+    const page = rawPage as Slide;
+    const bytes = byteLength(JSON.stringify(page));
+    const pageImages = Number(typeof page?.image === 'string') +
+      (Array.isArray(page?.art?.layers) ? page.art.layers.filter((layer) => typeof layer?.src === 'string').length : 0);
+    const overhead = () => byteLength(JSON.stringify({ ...header(result.length + 1), slides: [] }));
+    if (pages.length && (pages.length === importLimits.slides ||
+      images + pageImages > importLimits.images ||
+      overhead() + contentBytes + 1 + bytes > importLimits.bytes)) flush();
+    if (overhead() + bytes > importLimits.bytes) {
+      throw new DeckLimitError('Una diapositiva no cabe en una parte. Conserva el original y reduce sus imágenes en el equipo de origen.');
+    }
+    contentBytes += bytes + Number(pages.length > 0);
+    images += pageImages;
+    pages.push(page);
+  }
+  flush();
+  return result;
+}
+
 export function divide(s: Slide) {
   const parts = chunks(s.body, s.image ? 110 : 180).flatMap((part) => {
     const lines = part.split('\n'),

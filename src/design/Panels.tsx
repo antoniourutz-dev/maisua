@@ -15,7 +15,7 @@ import { useLearning } from '../components/Learning';
 import { lessons } from '../utils/learning';
 import { projects } from '../data/projects';
 import { mapDesign } from './classwork';
-import { fromText, type Deck } from '../utils/presentations';
+import { DeckLimitError, fromText, serializeDeck, splitPortableCopy, type Deck } from '../utils/presentations';
 import {
   formats,
   frame,
@@ -34,7 +34,7 @@ import { collection, sampleBars, copyPage, review, prepare, type Design } from '
 import { Artwork } from './Artwork';
 import { Range, Settings, Swatches, UploadImage, LayerList } from './Controls';
 import type { Editor } from './useEditor';
-import { saveFile, type FileKind } from './export';
+import { download, saveFile, type FileKind } from './export';
 
 function Templates({ ed: e }: { ed: Editor }) {
   const [chosen, choose] = useState<Design>();
@@ -354,6 +354,8 @@ function Notes({ ed: e }: { ed: Editor }) {
 }
 function DownloadMenu({ ed: e }: { ed: Editor }) {
   const [busy, set] = useState<FileKind>();
+  const [parts, setParts] = useState<ReturnType<typeof splitPortableCopy>>([]);
+  const [problem, setProblem] = useState('');
   return (
     <>
       {(
@@ -370,10 +372,16 @@ function DownloadMenu({ ed: e }: { ed: Editor }) {
           disabled={!!busy}
           onClick={async () => {
             set(key);
+            setProblem('');
+            setParts([]);
             try {
               await saveFile(e.doc, e.index, key);
-            } catch {
-              e.tell('No se pudo exportar. Comprueba las imágenes y vuelve a intentarlo.');
+            } catch (error) {
+              if (key === 'maisua' && error instanceof DeckLimitError) {
+                setProblem(error.message + ' Tu diseño sigue guardado. Puedes preparar una copia en partes.');
+              } else {
+                e.tell('No se pudo exportar. Comprueba las imágenes y vuelve a intentarlo.');
+              }
             } finally {
               set(undefined);
             }
@@ -384,6 +392,24 @@ function DownloadMenu({ ed: e }: { ed: Editor }) {
             {busy === key ? 'Preparando…' : title}
             <small>{detail}</small>
           </span>
+        </button>
+      ))}
+      {problem && <p role="alert">{problem}</p>}
+      <button disabled={!!busy} onClick={() => {
+        setProblem('');
+        setParts([]);
+        try {
+          setParts(splitPortableCopy(serializeDeck(e.doc), true));
+        } catch (error) {
+          setProblem(error instanceof DeckLimitError ? error.message : 'No se pudo dividir el diseño. El original sigue guardado.');
+        }
+      }}>
+        <Download />
+        Preparar .maisua por partes
+      </button>
+      {parts.map(({filename, contents}, i) => (
+        <button key={filename} onClick={() => download(new Blob([contents], { type: 'application/json' }), filename)}>
+          Descargar parte {i + 1} de {parts.length}
         </button>
       ))}
       <button onClick={() => window.print()}>

@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { serializeDeck } from '../utils/presentations';
+import { deserializeDeck, serializeDeck } from '../utils/presentations';
 import { Artwork } from './Artwork';
 import { frame, source, type Art } from './model';
 import type { Design } from './templates';
@@ -69,8 +69,11 @@ export type FileKind = 'maisua' | 'pdf' | 'png' | 'jpg' | 'pptx';
 export async function saveFile(d: Design, i: number, kind: FileKind) {
   const name = (d.title.trim() || 'Maisua').replace(/[\\/:*?"<>|]/g, '-').slice(0, 125);
   const { w, h } = frame(d.format);
-  if (kind === 'maisua')
-    return download(new Blob([serializeDeck(d)], { type: 'application/json' }), name + '.maisua');
+  if (kind === 'maisua') {
+    const contents = serializeDeck(d);
+    deserializeDeck(contents);
+    return download(new Blob([contents], { type: 'application/json' }), name + '.maisua');
+  }
   if (kind === 'pptx') {
     const { makePowerPoint } = await import('../utils/exportDeck');
     const ppt = await makePowerPoint(d);
