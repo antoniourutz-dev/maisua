@@ -59,3 +59,21 @@ test('En escritorio el proyecto sigue accesible y la portada propone una activid
   await feature.getByRole('button', { name: 'Proyecto siguiente' }).click();
   await expect(feature.getByRole('heading')).not.toHaveText(title);
 });
+
+for (const lessonId of ['nat-t4', undefined, 'obsoleto']) {
+  test(`La agenda distingue lección vinculada de sugerencia (${lessonId ?? 'sin enlace'})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript((lessonId) => {
+      localStorage.setItem('euskadi_1eso_study_studio_v1', JSON.stringify({
+        tasks: [{ id: 'agenda-prueba', title: 'Revisión de Natur', date: '2099-12-01',
+          subjectId: 'natur-zientziak', done: false, ...(lessonId ? { lessonId } : {}) }],
+      }));
+    }, lessonId);
+    await page.goto('/');
+    const start = page.getByRole('region', { name: 'Tu próxima actividad' });
+    await expect(start.getByText(lessonId === 'nat-t4' ? 'SEGÚN TU AGENDA' : 'TEMA SUGERIDO')).toBeVisible();
+    await expect(start.getByRole('heading')).toContainText(lessonId === 'nat-t4' ? /ekosistem/i : /zelul/i);
+    await start.getByRole('button', { name: 'Empezar tema' }).click();
+    await expect(page.locator('nav[data-count] button').nth(lessonId === 'nat-t4' ? 3 : 0)).toHaveAttribute('aria-current', 'page');
+  });
+}

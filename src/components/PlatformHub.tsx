@@ -88,11 +88,20 @@ export function PlatformHub({
     ...studio.tasks.filter((t) => !t.done).map((t) => ({ ...t, kind: 'Tarea' })),
   ].sort((a, b) => a.date.localeCompare(b.date));
   const next = agenda[0];
+  const agendaLesson =
+    next && 'lessonId' in next && next.lessonId ? lessonById.get(next.lessonId) : undefined;
+  const agendaSuggestion = next
+    ? lessons.find((l) => l.subject === next.subjectId && !state.recent.includes(l.id))
+    : undefined;
   const suggested =
-    lessons.find(
-      (l) => l.subject === (next?.subjectId ?? 'matematicas') && !state.recent.includes(l.id),
-    ) ?? lessons[0];
-  const resume = recent ?? suggested;
+    lessons.find((l) => l.subject === 'matematicas' && !state.recent.includes(l.id)) ?? lessons[0];
+  const resume = recent ?? agendaLesson ?? agendaSuggestion ?? suggested;
+  const entryLabel = recent ? 'ÚLTIMO TEMA ABIERTO' : agendaLesson ? 'SEGÚN TU AGENDA' :
+    agendaSuggestion ? 'TEMA SUGERIDO' : 'PRIMER PASO';
+  const entryHint = recent ? 'Vuelve al mismo tema y sigue a tu ritmo.' :
+    agendaLesson ? 'Abre el tema enlazado desde tu agenda.' :
+    agendaSuggestion ? 'Una sugerencia de la materia que tienes en la agenda.' :
+    'Una lección para empezar. También puedes elegir cualquier materia.';
   const catalog = page === 'catalog';
   const all = ALL_SUBJECTS_CATALOG.filter((m) =>
     filter === 'all' ||
@@ -202,10 +211,10 @@ export function PlatformHub({
           </div>
           <section aria-label="Tu próxima actividad" className="entry-start">
             <div className="entry-start-copy">
-              <small><BookOpen aria-hidden="true" /> {recent ? 'ÚLTIMO TEMA ABIERTO' : next ? 'SEGÚN TU AGENDA' : 'PRIMER PASO'}</small>
+              <small><BookOpen aria-hidden="true" /> {entryLabel}</small>
               <p className="entry-kicker">{metaFor(resume.subject).shortTitle}</p>
               <h2>{resume.title}</h2>
-              <p>{recent ? 'Vuelve al mismo tema y sigue a tu ritmo.' : 'Una lección para empezar. También puedes elegir cualquier materia.'}</p>
+              <p>{entryHint}</p>
               <div className="entry-actions">
                 <button className="primary" onClick={() => go(resume.view)}>
                   {recent ? 'Retomar tema' : 'Empezar tema'} <ArrowRight aria-hidden="true" />

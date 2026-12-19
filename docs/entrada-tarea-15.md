@@ -18,3 +18,4 @@
 1. Móvil 390 px, visita nueva: comprobar que las dos acciones principales están a la vista sin scroll. Abrir Ciencias y tecnología y confirmar sus cuatro materias.
 2. Volver con el segundo tema de Euskara guardado: retomar ese tema, abrir el selector, cerrarlo con Escape y comprobar el foco. Cambiar a Matemáticas, volver a Inicio y verificar que sigue habiendo un tema reciente.
 3. Escritorio: comprobar el orden de entrada y que el proyecto destacado sigue pudiendo cambiarse con sus flechas.
+4. Perfil nuevo con una tarea de Natur enlazada a `nat-t4`: «Según tu agenda» abre Ecosistemas, no Células. Si no tiene enlace, o si es un enlace antiguo que ya no existe, Inicio ofrece una sugerencia de la materia y la presenta como tal.
