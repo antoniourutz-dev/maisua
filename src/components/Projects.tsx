@@ -21,7 +21,7 @@ export const imageFor = (p: Project) =>
     : metaFor(lessonById.get(p.lessons[0])!.subject).illustration;
 
 export function Projects({ id }: { id?: string }) {
-  const { state, update, go, present, library } = useLearning();
+  const { state, update, go, present, library, today, storageError } = useLearning();
   const [filter, setFilter] = useState('all');
   const [term, setTerm] = useState(0);
   const lang = state.language;
@@ -131,6 +131,8 @@ export function Projects({ id }: { id?: string }) {
   const save = (patch: Partial<typeof work>) =>
     update((s) => ({ ...s, work: { ...s.work, [p.id]: { ...work, done: false, ...patch } } }));
   const ready = !!work.text.trim() && work.checks.every(Boolean);
+  const wordCount = work.text.trim().split(/\s+/).filter(Boolean).length;
+  const fileTitle = brief.title.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80).toLowerCase();
   return (
     <div className="page narrow" lang={lang}>
       <div className="section-title no-print">
@@ -147,7 +149,7 @@ export function Projects({ id }: { id?: string }) {
         </small>
         <h1>{brief.title}</h1>
         <p>{brief.task}</p>
-        <details className="tip">
+        <details className="tip no-print">
           <summary>
             <Lightbulb />
             {eu ? 'Pista bat' : 'Dame una pista'}
@@ -169,7 +171,7 @@ export function Projects({ id }: { id?: string }) {
             }
           />
         </label>
-        <p className="hidden print:block whitespace-pre-wrap">{work.text}</p>
+        <p className="hidden print:block whitespace-pre-wrap [overflow-wrap:anywhere]">{work.text}</p>
         <p className="fine no-print">
           {eu ? 'Nabigatzaile honetan gordetzen da.' : 'Se guarda en este navegador.'}
         </p>
@@ -215,13 +217,25 @@ export function Projects({ id }: { id?: string }) {
             {c}
           </label>
         ))}
-        <details className="tip">
+        <details className="tip no-print">
           <summary>
             <BookOpen />
             {eu ? 'Konparatu ereduarekin' : 'Comparar con un ejemplo'}
           </summary>
           <p>{brief.model}</p>
         </details>
+        {wordCount > 0 && wordCount < 40 && !work.done && (
+          <p className="fine no-print">
+            {eu
+              ? 'Saiatu 40 hitz inguru idazten. Gehitu adibide bat edo azaldu zergatia. Laburragoa bada ere, amaitu dezakezu.'
+              : 'Prueba a escribir unas 40 palabras. Añade un ejemplo o explica el porqué. Puedes finalizar aunque tu respuesta sea más corta.'}
+          </p>
+        )}
+        <p role="status" className="no-print">
+          {work.done && (storageError
+            ? (eu ? 'Ezin izan da hemen gorde. Deskargatu kopia bat.' : 'No se pudo guardar aquí. Descarga una copia.')
+            : (eu ? 'Hemen gordeta. Ez da zure ikastetxera bidali.' : 'Guardado aquí. No se ha enviado a tu centro.'))}
+        </p>
         <div className="tool-line no-print">
           <button
             className="primary"
@@ -235,7 +249,7 @@ export function Projects({ id }: { id?: string }) {
             className="link"
             onClick={() =>
               exportText(
-                p.id,
+                (fileTitle || p.id) + '-' + today,
                 brief.title +
                   '\n\n' +
                   brief.task +

@@ -332,9 +332,26 @@ export function PracticeTrailSvg({
   onSelect: (index: number) => void;
 }) {
   const palette = ACCENT_HEX[accent];
+  const compact = total > 10;
+  const windowSize = compact ? 5 : total;
+  const first = compact ? Math.max(0, Math.min(currentIndex - 2, total - windowSize)) : 0;
 
   return (
     <div className="rounded-2xl bg-slate-50/80 border border-slate-200 p-3.5 sm:p-4">
+      {compact && (
+        <label className="mb-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+          Aukeratu ariketa / Elige ejercicio
+          <select
+            className="rounded-lg border border-slate-300 bg-white px-2 py-1.5"
+            value={currentIndex}
+            onChange={(event) => onSelect(Number(event.target.value))}
+          >
+            {Array.from({ length: total }, (_, idx) => (
+              <option key={idx} value={idx}>{idx + 1} / {total}{completedIndices.includes(idx) ? ' ✓' : ''}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="relative flex items-center justify-between gap-2">
         <div
           className="absolute left-5 right-5 top-1/2 -translate-y-1/2 h-1 bg-slate-200 rounded-full"
@@ -352,7 +369,8 @@ export function PracticeTrailSvg({
           aria-hidden="true"
         />
 
-        {Array.from({ length: total }, (_, idx) => {
+        {Array.from({ length: windowSize }, (_, offset) => {
+          const idx = first + offset;
           const isCurrent = idx === currentIndex;
           const isDone = completedIndices.includes(idx);
           return (

@@ -17,7 +17,8 @@ import { useLearning } from './Learning';
 import { SubjectPicker } from '../design/SubjectPicker';
 import { lessonById, metaFor } from '../utils/learning';
 import type { SubjectId } from '../types/subjects';
-import { deserializeDeck } from '../utils/presentations';
+import { checkDeckFileSize, checkRecoveryFileSize, DeckLimitError, deserializeDeck, splitPortableCopy } from '../utils/presentations';
+import { download } from '../design/export';
 import { Artwork } from '../design/Artwork';
 import { blank, collection, prepare, useTemplate, type Design } from '../design/templates';
 import { formats, frame, type Format } from '../design/model';
@@ -202,6 +203,7 @@ export function Presentations({ id }: { id?: string }) {
     lessonById.get(state.recent[0])?.subject ?? 'lengua',
   );
   const [warning, warn] = useState('');
+  const [recovery, setRecovery] = useState<ReturnType<typeof splitPortableCopy>>([]);
   if (id)
     return (
       <div className="sheet">
@@ -227,7 +229,10 @@ export function Presentations({ id }: { id?: string }) {
                 const f = e.target.files?.[0];
                 e.target.value = '';
                 if (!f) return;
+                warn('');
+                setRecovery([]);
                 try {
+                  checkDeckFileSize(f.size);
                   const d = deserializeDeck(await f.text());
                   for (const s of d.slides)
                     for (const url of [s.image, ...(s.art?.layers.map((l) => l.src) ?? [])]) {
@@ -237,16 +242,43 @@ export function Presentations({ id }: { id?: string }) {
                       await img.decode();
                     }
                   present(d);
-                } catch {
+                } catch (error) {
                   warn(
-                    'No se pudo leer el archivo. Elige una copia .maisua descargada desde el editor.',
+                    error instanceof DeckLimitError ? error.message + ' Si es una copia antigua, prueba a recuperarla en partes.' :
+                      'No se pudo leer el archivo. Elige una copia .maisua descargada desde el editor.',
                   );
                 }
               }}
             />
           </label>
+          <label className="attach">
+            Recuperar copia antigua en partes
+            <input type="file" accept=".maisua,application/json" onChange={async (event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (!file) return;
+              warn('');
+              setRecovery([]);
+              try {
+                checkRecoveryFileSize(file.size);
+                setRecovery(splitPortableCopy(await file.text()));
+              } catch (error) {
+                warn(error instanceof DeckLimitError ? error.message : 'No se pudo recuperar el archivo. No se ha modificado la copia original ni tu biblioteca.');
+              }
+            }} />
+          </label>
         </div>
       </div>
+      {recovery.length > 0 && (
+        <section className="panel stack">
+          <p role="status">Copia dividida en {recovery.length} partes. Descarga cada parte y ábrela con «Abrir archivo .maisua». No se ha tocado el original.</p>
+          {recovery.map(({filename, contents}, i) => (
+            <button key={filename} className="link" onClick={() => download(new Blob([contents], {type:'application/json'}), filename)}>
+              Descargar parte {i + 1} de {recovery.length}
+            </button>
+          ))}
+        </section>
+      )}
       {warning && <p role="alert">{warning}</p>}
       <NewFormats subject={subject} />
       {library.decks.length > 0 && (

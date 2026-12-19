@@ -33,6 +33,8 @@ export function createInitialProgress(): CourseProgress {
   });
 
   return {
+    optionHistoryVersion: 1,
+    previousExamAttempts: [],
     points: 0,
     units: {
       u1: emptyUnit(),
@@ -69,7 +71,9 @@ export function loadProgress(): CourseProgress {
     if (!raw) return createInitialProgress();
     const parsed = JSON.parse(raw) as Partial<CourseProgress>;
     const initial = createInitialProgress();
-    return {
+    return migrateCourseOptionHistory({
+      optionHistoryVersion: parsed.optionHistoryVersion,
+      previousExamAttempts: Array.isArray(parsed.previousExamAttempts) ? parsed.previousExamAttempts : [],
       points: typeof parsed.points === 'number' ? parsed.points : 0,
       units: {
         u1: { ...initial.units.u1, ...(parsed.units?.u1 ?? {}) },
@@ -84,16 +88,63 @@ export function loadProgress(): CourseProgress {
       masteredMistakeIds: Array.isArray(parsed.masteredMistakeIds)
         ? parsed.masteredMistakeIds
         : [],
+      previousGameHighScores: parsed.previousGameHighScores,
       gameHighScores: {
         ...initial.gameHighScores,
         ...(parsed.gameHighScores ?? {}),
       },
       bestExam: parsed.bestExam ?? null,
       lastExam: parsed.lastExam ?? null,
-    };
+    });
   } catch {
     return createInitialProgress();
   }
+}
+
+export function migrateCourseOptionHistory(progress: CourseProgress): CourseProgress {
+  if (progress.optionHistoryVersion === 1) return progress;
+  const gameHighScores = { ...progress.gameHighScores };
+  const previousGameHighScores = { ...progress.previousGameHighScores };
+  for (const id of ['trivial-global', 'verdadero-trampa', 'cazapalabras', 'detective-verbos', 'duelo-tildes'] as const) {
+    if (gameHighScores[id] > 0) {
+      previousGameHighScores[id] = gameHighScores[id];
+      gameHighScores[id] = 0;
+    }
+  }
+  return {
+    ...progress,
+    optionHistoryVersion: 1,
+    gameHighScores,
+    previousGameHighScores,
+    units: Object.fromEntries(ALL_UNITS.map((id) => {
+      const unit = progress.units[id];
+      return [id, {
+        ...unit,
+        bestTestBeforeOptionCorrection: unit.bestTestScore !== null,
+        previousTestBest: unit.bestTestScore === null ? undefined : {
+          score: unit.bestTestScore, total: unit.testTotal,
+        },
+      }];
+    })) as CourseProgress['units'],
+    previousExamAttempts: [...(progress.previousExamAttempts ?? []), ...[progress.bestExam, progress.lastExam].filter(
+      (attempt, i, saved): attempt is ExamAttempt =>
+        !!attempt && (i === 0 || !saved[0] || JSON.stringify(saved[0]) !== JSON.stringify(attempt)),
+    ).map((attempt) => ({ ...attempt, beforeOptionCorrection: true }))],
+    bestExam: null,
+    lastExam: null,
+  };
+}
+
+export function storeExamAttempt(progress: CourseProgress, attempt: ExamAttempt): CourseProgress {
+  if (attempt.beforeOptionCorrection) {
+    return { ...progress, previousExamAttempts: [...(progress.previousExamAttempts ?? []), attempt] };
+  }
+  return {
+    ...progress,
+    lastExam: attempt,
+    bestExam: !progress.bestExam || attempt.gradeOver10 > progress.bestExam.gradeOver10
+      ? attempt : progress.bestExam,
+  };
 }
 
 export function saveProgress(progress: CourseProgress): boolean {

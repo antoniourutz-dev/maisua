@@ -4,6 +4,8 @@ import { calculateTotalStars } from './courseEngine';
 import { NON_LENGUA_SUBJECTS } from './subjectsEngine';
 
 export interface DailyEngagementState {
+  optionHistoryVersion?: 1;
+  previousStreakDays?: number;
   lastActiveDate: string; // YYYY-MM-DD
   streakDays: number;
   todayDate: string; // YYYY-MM-DD
@@ -49,6 +51,7 @@ function getPreviousDateKey(dateKey: string): string {
 
 export function createInitialEngagementState(todayKey: string = getLocalDateKey()): DailyEngagementState {
   return {
+    optionHistoryVersion: 1,
     lastActiveDate: '',
     streakDays: 0,
     todayDate: todayKey,
@@ -146,10 +149,23 @@ export function loadEngagementState(): DailyEngagementState {
       ...parsed,
       claimedMissionIds: Array.isArray(parsed.claimedMissionIds) ? parsed.claimedMissionIds : [],
     };
-    return normalizeEngagementForToday(merged);
+    return normalizeEngagementForToday(migrateEngagementOptionHistory({
+      ...merged, optionHistoryVersion: parsed.optionHistoryVersion,
+    }));
   } catch {
     return createInitialEngagementState();
   }
+}
+
+export function migrateEngagementOptionHistory(state: DailyEngagementState): DailyEngagementState {
+  if (state.optionHistoryVersion === 1) return state;
+  return {
+    ...state,
+    optionHistoryVersion: 1,
+    previousStreakDays: state.streakDays || undefined,
+    streakDays: 0,
+    lastActiveDate: '',
+  };
 }
 
 export function saveEngagementState(state: DailyEngagementState): boolean {

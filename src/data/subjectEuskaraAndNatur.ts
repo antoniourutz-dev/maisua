@@ -1,4 +1,7 @@
+import { NATUR_PRACTICES_V1 } from './naturPractice';
 import type { SubjectCourseContent } from '../types/subjects';
+import { t2Items } from './euskaraMaterialT2';
+import { t3Items } from './euskaraMaterialT3';
 
 export const EUSKARA_CONTENT: SubjectCourseContent = {
   id: 'euskara',
@@ -256,6 +259,8 @@ export const EUSKARA_CONTENT: SubjectCourseContent = {
       correctIndex: 0,
       explanation: 'Bertsolaritza ahozko sorkuntza inprobisatua da, errima, doinua eta neurria lotuz.',
     },
+    ...t2Items,
+    ...t3Items,
   ],
   quiz: [
     {
@@ -558,6 +563,7 @@ export const NATUR_ZIENTZIAK_CONTENT: SubjectCourseContent = {
     },
   ],
   practices: [
+    ...NATUR_PRACTICES_V1,
     {
       id: 'nat-p1',
       topicTitle: 'Zelula',

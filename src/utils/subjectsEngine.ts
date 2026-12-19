@@ -37,6 +37,7 @@ export function createInitialSubjectsProgress(): PlatformSubjectsProgress {
     subjects[id] = createEmptySubjectProgress();
   }
   return {
+    optionHistoryVersion: 1,
     points: 0,
     subjects,
   };
@@ -56,7 +57,16 @@ export function loadSubjectsProgress(): PlatformSubjectsProgress {
         ...(parsed.subjects?.[id] ?? {}),
       };
     }
+    if (parsed.optionHistoryVersion !== 1) {
+      for (const id of NON_LENGUA_SUBJECTS) {
+        const rec = mergedSubjects[id];
+        if (rec.bestQuizGrade !== null) {
+          mergedSubjects[id] = { ...rec, bestQuizBeforeOptionCorrection: true, previousBestQuizGrade: rec.bestQuizGrade };
+        }
+      }
+    }
     return {
+      optionHistoryVersion: 1,
       points: typeof parsed.points === 'number' ? parsed.points : 0,
       subjects: mergedSubjects,
     };
@@ -299,8 +309,8 @@ export function mixPrimaryPigments(
         name: 'Cian puro',
         hex: '#0284c7',
         type: 'Primario puro',
-        complementName: 'Rojo-Naranja',
-        complementHex: '#ea580c',
+        complementName: 'Rojo',
+        complementHex: '#dc2626',
         temperature: 'Frío',
       };
     case 'magenta+magenta':
@@ -317,8 +327,8 @@ export function mixPrimaryPigments(
         name: 'Amarillo puro',
         hex: '#eab308',
         type: 'Primario puro',
-        complementName: 'Violeta',
-        complementHex: '#7c3aed',
+        complementName: 'Azul',
+        complementHex: '#2563eb',
         temperature: 'Cálido',
       };
     case 'amarillo+cian':
@@ -332,8 +342,8 @@ export function mixPrimaryPigments(
       };
     case 'amarillo+magenta':
       return {
-        name: 'Naranja / Rojo cálido',
-        hex: '#ea580c',
+        name: 'Rojo',
+        hex: '#dc2626',
         type: 'Secundario',
         complementName: 'Cian',
         complementHex: '#0284c7',
@@ -341,8 +351,8 @@ export function mixPrimaryPigments(
       };
     default:
       return {
-        name: 'Violeta',
-        hex: '#7c3aed',
+        name: 'Azul',
+        hex: '#2563eb',
         type: 'Secundario',
         complementName: 'Amarillo',
         complementHex: '#eab308',

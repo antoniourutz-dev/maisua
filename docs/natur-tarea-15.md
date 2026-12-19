@@ -1,0 +1,29 @@
+# Maisua · Natur · Tarea 15 (borrador para cotejo)
+**Validación pendiente:** revisar el euskera nuevo con un docente euskaldun y el nivel con un docente de Ciencias. Ningún texto ha sido aprobado todavía para publicar. No requiere cuentas ni servicios.
+
+## Trazabilidad
+Fuente: [BOPV, Decreto 77/2023, Anexo III corregido, Ciencias de la Naturaleza de 1.º–2.º](https://www.euskadi.eus/bopv2/datos/2023/07/2303691a.pdf#page=199). Son criterios compartidos, no una secuenciación obligatoria para todos los centros.
+
+| Tema | Saberes y criterios | Evidencia esperada |
+|---|---|---|
+| nat-t1 | [Materia: la célula, microscopía y comparación (p. 204)](https://www.euskadi.eus/bopv2/datos/2023/07/2303691a.pdf#page=204); [3.1 recuperar información de representaciones, 4.3 interpretar resultados (p. 203)](https://www.euskadi.eus/bopv2/datos/2023/07/2303691a.pdf#page=203). | Distingue observación e inferencia; usa la escala; reconoce límites del diseño y justifica una comparación. Interpretar una micrografía no certifica el manejo físico del aparato (4.2). |
+| nat-t4 | [Interacciones y Energía: ecología y sostenibilidad (p. 205)](https://www.euskadi.eus/bopv2/datos/2023/07/2303691a.pdf#page=205); [6.5 analizar ecosistemas cercanos e impacto humano (p. 204)](https://www.euskadi.eus/bopv2/datos/2023/07/2303691a.pdf#page=204). | Interpreta una red, limita una predicción a sus condiciones y contrasta cambios antes/después con distinto acceso. |
+
+Fuentes de contenido: [OpenStax Biology 2e, células eucariotas](https://openstax.org/books/biology-2e/pages/4-3-eukaryotic-cells), [flujo de energía en los ecosistemas](https://openstax.org/books/biology-2e/pages/46-2-energy-flow-through-ecosystems) y [Ataria: fauna de Salburua](https://ataria.vitoria-gasteiz.org/portal/es/fauna-humedales-salburua). Ejemplos y cifras de aula originales y simulados; no son observaciones de Salburua. La práctica rota cinco formas de pensar (evidencia, representación, datos, diseño, detección de error) dentro del formato interactivo existente. [Cuadernillo a ciegas](natur-cotejo-sin-clave.md): no abrir el código de respuestas hasta terminar.
+
+## P4 · Sustitución progresiva del vocabulario que revela su respuesta
+1. Congelar el catálogo legado: `term/<tema>/<ordinal>`, enunciado, opciones canónicas y su clave. No usar la entrada anterior para puntuar la sustituta ni cambiar un ordinal en su sitio.
+2. Para preguntas nuevas: `term-v2/<materia>/<tema>/<concepto>` con cuatro opciones canónicas mediante IDs semánticos. Los distractores se eligen de otros temas de la materia solo cuando encajan en el mismo tipo de decisión, tienen extensión comparable y dejan una única respuesta válida. Ejemplo: en una situación en la que se mide oxígeno, temperatura y organismos, preguntar qué medida distingue la comunidad viva (no pedir el literal «biozenosia»). Si no hay tres distractores plausibles, usar otra tarea.
+3. En cada modalidad, barajar la **presentación** según P1 de Lumi; traducir la opción visible al ID estable o al índice canónico de esa versión antes de guardar. Mantener sin cambios el orden canónico entre actualizaciones de una misma versión. Evitar explicaciones dependientes de letras.
+4. Filtrar los IDs legados del selector de sesiones nuevas y de los contadores de práctica activa **solo cuando** exista una sustitución aprobada. El historial y su catálogo legado permanecen consultables, y se muestra la etiqueta de P2. Sin migrar antiguos aciertos a la versión nueva, sin restar puntos ya ganados, y sin interpretar selecciones históricas contra opciones nuevas. No se toca el selector global en este PR: se entregan 40 ítems nuevos de aplicación con sus propios IDs.
+5. QA del siguiente PR: perfil ficticio con un acierto y un error legados y otro limpio; antes/después de recargar se mantienen sus claves, selecciones y acierto; las sesiones nuevas excluyen solo los ítems sustituidos; respuesta y explicación siguen unidas al concepto aunque cambie la posición; no hay duplicados ni «respuestas por patrón».
+
+## Reto vivo · propuesta para el slot semanal existente
+- Una misión de 4–6 minutos, fechada por semana ISO local, con 3 pasos: comprender una representación, elegir qué afirma la evidencia y, al final, leer un contraejemplo. Alternar materias: semana A Natur (Salburua), B Euskara (revisión de mensaje), C otra materia con reto ya revisado. Fechas y contenido no cambian al recargar.
+- Semana Natur: caso municipal de gestión de vegetación. Vista de alumno: «Simulación didáctica, no mediciones reales». Tabla paralela nueva (3 parcelas por condición, misma superficie y fecha). Primero seleccionar cómo comparar; luego interpretar el patrón sin atribuir causalidad; último paso: explicar qué comprobar al año siguiente. La devolución se muestra después de responder. No repetir los porcentajes del ejemplo resuelto.
+- Al regresar, mostrar «Reto nuevo» y la habilidad de la semana en lugar de una racha castigada. Archivar el reto pasado como opcional y guardar solo el ID semanal y sus resultados en el progreso local existente. No cuentas nuevas ni servicios. Una sola finalización puntúa; el reintento es práctica.
+- Criterio de producto: un adulto de QA recorre 20 minutos y vuelve la semana simulada siguiente; debe encontrar un caso distinto, no otra tarea del glosario ni un reinicio de progreso.
+
+## Qué cambia al abrir la preview
+- En **Natur → Ikasgaiak → Ekosistemak**, el alumno predice qué puede ocurrir al caer el número de zorros y vuelve a decidir al añadir sequía. La explicación no se muestra antes de elegir. Sirve para detectar que dos efectos opuestos impiden una predicción tajante. No se añade sonido decorativo.
+- En **Natur → Praktika**, el alumno elige entre células y ecosistemas, navega por 20 ítems por tema y conserva las prácticas anteriores. Puede ver lo ya resuelto tras recargar sin crear cuenta.

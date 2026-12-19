@@ -217,7 +217,8 @@ export function HomeDashboard({
               <p>{u.subtitle}</p>
               <span>
                 {current.bestTestScore !== null
-                  ? 'Prueba · ' + current.bestTestScore + '/' + current.testTotal
+                  ? 'Prueba · ' + current.bestTestScore + '/' + current.testTotal +
+                    (current.bestTestBeforeOptionCorrection ? ' · anterior a la corrección' : '')
                   : 'Abrir unidad'}
                 <ArrowRight />
               </span>

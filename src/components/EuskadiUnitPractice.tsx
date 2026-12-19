@@ -1,3 +1,4 @@
+import { useOptionOrder } from '../utils/useOptionOrder';
 import { useState } from 'react';
 import { CheckCircle2, Lightbulb, RotateCcw, XCircle } from 'lucide-react';
 import type { ConceptChoiceExercise } from '../types/course';
@@ -44,6 +45,7 @@ export function EuskadiUnitPractice({
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [showHint, setShowHint] = useState(false);
 
+  const ordering = useOptionOrder(exercises);
   const current = exercises[activeIdx] ?? exercises[0];
   const style = TONE_MAP[accentTone];
   const isAnswered = selectedIdx !== null;
@@ -124,7 +126,7 @@ export function EuskadiUnitPractice({
         )}
 
         <div className="space-y-2.5">
-          {current.options.map((opt, idx) => {
+          {(ordering.options[activeIdx] ?? ordering.options[0]).map(({ text: opt, originalIndex: idx }) => {
             const picked = selectedIdx === idx;
             const right = idx === current.correctIndex;
             let cls = `bg-white text-slate-800 border-slate-200 ${style.hoverOpt}`;

@@ -474,7 +474,7 @@ export const GEO_VALORES_EF_LESSONS: SubjectLessonEnrichment[] = [
       ],
       correctIndex: 2,
       explanation:
-        'La respuesta C expresa el límite con claridad y respeto, sin sumisión pasiva ni agresividad.',
+        '«Pídemelo antes, por favor» expresa el límite con claridad y respeto, sin sumisión pasiva ni agresividad.',
     },
   },
   {

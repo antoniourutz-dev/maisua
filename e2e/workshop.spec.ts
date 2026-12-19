@@ -73,7 +73,7 @@ test('Mover una forma y recuperar un diseño con sus notas tras volver a abrirlo
   await page.reload();
   await studio(page);
   await button(page, 'Diseños').click();
-  await page.locator('.attach input').setInputFiles(normal);
+  await page.locator('.attach input').first().setInputFiles(normal);
   await button(page, 'Notas y revisión').click();
   await expect(page.locator('.panelContent textarea')).toHaveValue('Revisar el mapa.');
   await button(page, 'Volver a mis diseños').click();
@@ -97,4 +97,104 @@ test.describe('Pantalla táctil', () => {
     await expect(page.locator('dialog')).toContainText('Nire kartela');
     await button(page, 'Salir').tap();
   });
+});
+
+test('Una copia con demasiadas diapositivas no cambia la biblioteca', async ({ page }) => {
+  await page.goto('/');
+  await studio(page);
+  await page.locator('.templates button').first().click();
+  await button(page, 'Volver a mis diseños').click();
+  const deckCount = await page.locator('.deck-cover').count();
+  expect(deckCount).toBe(1);
+  await button(page, 'Diseños').click();
+  const deck = {
+    title: 'Ejemplo de prueba', format: 'maisua-slides-v1', theme: 'bosque', subject: 'lengua',
+    slides: Array.from({ length: 61 }, () => ({ layout: 'text', title: 'Ejemplo', body: '', notes: '' })),
+  };
+  await page.locator('.attach input').first().setInputFiles({
+    name: 'ejemplo.maisua', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(deck)),
+  });
+  await expect(page.getByRole('alert')).toContainText('supera 60 diapositivas');
+  await expect(page.locator('.deck-cover')).toHaveCount(deckCount);
+});
+
+test('Un proyecto breve se guarda y ofrece una copia fechada y una vista de impresión', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.mast nav button').filter({ hasText: 'Proyectos' }).click();
+  await page.locator('.cards.projects button').first().click();
+  await page.getByLabel('Mi propuesta').fill('Usaré un esquema con dos ejemplos.');
+  await expect(page.getByText('Prueba a escribir unas 40 palabras.', { exact: false })).toBeVisible();
+  for (const checkbox of await page.getByRole('checkbox').all()) await checkbox.check();
+  await button(page, 'Finalizar proyecto').click();
+  await expect(page.getByText('Guardado aquí. No se ha enviado a tu centro.')).toBeVisible();
+  const download = page.waitForEvent('download');
+  await button(page, 'Descargar').click();
+  expect((await download).suggestedFilename()).toMatch(/^[a-z0-9-]+-\d{4}-\d{2}-\d{2}\.txt$/);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('p').filter({ hasText: 'Usaré un esquema con dos ejemplos.' })).toBeVisible();
+  await expect(button(page, 'Descargar')).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+  await page.reload();
+  await page.locator('.mast nav button').filter({ hasText: 'Proyectos' }).click();
+  await page.locator('.cards.projects button').first().click();
+  await expect(page.getByLabel('Mi propuesta')).toHaveValue('Usaré un esquema con dos ejemplos.');
+  await expect(page.getByText('Guardado aquí. No se ha enviado a tu centro.')).toBeVisible();
+});
+
+const sampleCopy = (size: number) => ({
+  title: 'Copia de prueba', format: 'maisua-slides-v1', theme: 'bosque', subject: 'lengua',
+  slides: Array.from({length:size}, (_,i)=>({layout:'text',title:'Página '+(i+1),body:'',notes:'Nota '+(i+1)})),
+});
+
+test('Una copia de 60 se reabre y el editor avisa antes de exportar una copia incompatible', async ({page},testInfo) => {
+  await page.goto('/');
+  await studio(page);
+  await button(page,'Diseños').click();
+  const picker = page.locator('.attach input').first();
+  await picker.setInputFiles({name:'tope.maisua', mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sampleCopy(60)))});
+  await button(page,'Descargar').click();
+  const valid = page.waitForEvent('download');
+  await page.getByRole('button',{name:/Copia \.maisua/}).click();
+  const validPath = testInfo.outputPath('válida.maisua');
+  await (await valid).saveAs(validPath);
+  expect(JSON.parse(await readFile(validPath,'utf8')).slides).toHaveLength(60);
+  await button(page,'Volver a mis diseños').click();
+  await picker.setInputFiles(validPath);
+  await expect(page.locator('.artPaper')).toBeVisible();
+
+  await button(page,'Añadir página').click();
+  await button(page,'Descargar').click();
+  const downloadEvents: string[] = [];
+  page.on('download', d=>downloadEvents.push(d.suggestedFilename()));
+  await page.getByRole('button',{name:/Copia \.maisua/}).click();
+  await expect(page.getByRole('alert')).toContainText('supera 60 diapositivas');
+  expect(downloadEvents).toEqual([]);
+  await expect(page.getByRole('button',{name:/PowerPoint/})).toBeEnabled();
+  await expect(page.getByRole('button',{name:/PDF Todas/})).toBeEnabled();
+  await button(page,'Preparar .maisua por partes').click();
+  await expect(button(page,'Descargar parte 2 de 2')).toBeVisible();
+  await expect(page.locator('.artPaper')).toBeVisible();
+});
+
+test('Recupera una copia antigua de 61 sin tocar biblioteca ni original', async ({page},testInfo) => {
+  await page.goto('/');
+  await studio(page);
+  await button(page,'Diseños').click();
+  await page.locator('.attach input').nth(1).setInputFiles({
+    name:'antigua.maisua', mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sampleCopy(61))),
+  });
+  await expect(page.getByRole('status')).toContainText('Copia dividida en 2 partes');
+  await expect(page.locator('.deck-cover')).toHaveCount(0);
+  const files = [];
+  for(let i=1;i<=2;i++){
+    const downloading=page.waitForEvent('download');
+    await button(page,'Descargar parte '+i+' de 2').click();
+    const path = testInfo.outputPath('recuperada-'+i+'.maisua');
+    await (await downloading).saveAs(path);
+    files.push(path);
+  }
+  expect(JSON.parse(await readFile(files[0],'utf8')).slides).toHaveLength(60);
+  expect(JSON.parse(await readFile(files[1],'utf8')).slides[0].notes).toBe('Nota 61');
+  await page.locator('.attach input').first().setInputFiles(files[1]);
+  await expect(page.locator('.artPaper')).toBeVisible();
 });

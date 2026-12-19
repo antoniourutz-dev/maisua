@@ -91,51 +91,46 @@ export function SubjectSwitcherPopover({
   onSelectSubject,
 }: SubjectSwitcherPopoverProps) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const dismiss = () => {
+    dialogRef.current?.close();
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
 
   const currentMeta =
     ALL_SUBJECTS_CATALOG.find((s) => s.id === currentSubjectId) ?? ALL_SUBJECTS_CATALOG[0];
   const t = SWITCHER_STRINGS[language];
 
   useEffect(() => {
-    if (!open) return;
-
-    const handleClickOutside = (event: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
+    const dialog = dialogRef.current;
+    if (open && dialog && !dialog.open) {
+      dialog.showModal();
+      closeRef.current?.focus();
+    }
   }, [open]);
 
+
   return (
-    <div ref={rootRef} className="relative">
+    <div className="relative">
       <button
         type="button"
+        ref={triggerRef}
+        aria-label={t.triggerPrefix + ' · ' + currentMeta.shortTitle}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((v) => !v)}
-        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-colors min-h-[40px] ${
+        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-colors min-h-[44px] ${
           open
             ? 'bg-violet-700 border-violet-700 text-white shadow-xs'
             : 'bg-white border-violet-200 text-slate-800 hover:bg-violet-50 hover:border-violet-300'
         }`}
       >
         <LayoutGrid className="w-4 h-4 shrink-0" />
-        <span className="hidden sm:inline text-opacity-80">{t.triggerPrefix}:</span>
-        <span className="font-bold truncate max-w-[140px] sm:max-w-[180px]">
+        <span className="text-opacity-80">{t.triggerPrefix}</span>
+        <span className="hidden sm:inline font-bold truncate max-w-[180px]">
           {currentMeta.shortTitle}
         </span>
         <span
@@ -151,17 +146,22 @@ export function SubjectSwitcherPopover({
       </button>
 
       {open && (
-        <>
-          <div
-            className="fixed inset-0 bg-slate-900/20 z-40 sm:hidden"
-            aria-hidden="true"
-            onClick={() => setOpen(false)}
-          />
-          <div
-            role="dialog"
-            aria-label={t.panelTitle}
-            className="fixed inset-x-3 top-20 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 z-50 sm:w-[680px] rounded-2xl border border-slate-200 bg-white shadow-xl p-4 sm:p-5 space-y-4"
-          >
+        <dialog
+          ref={dialogRef}
+          aria-label={t.panelTitle}
+          onCancel={(event) => {
+            event.preventDefault();
+            dismiss();
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              const bounds = event.currentTarget.getBoundingClientRect();
+              if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                  event.clientY < bounds.top || event.clientY > bounds.bottom) dismiss();
+            }
+          }}
+          className="subject-picker rounded-2xl border border-slate-200 bg-white shadow-xl p-4 sm:p-5 space-y-4"
+        >
           <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
               <h2 className="font-display text-base sm:text-lg font-bold text-slate-900">
@@ -171,7 +171,8 @@ export function SubjectSwitcherPopover({
             </div>
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              ref={closeRef}
+              onClick={dismiss}
               aria-label={t.closeLabel}
               className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 shrink-0"
             >
@@ -179,7 +180,7 @@ export function SubjectSwitcherPopover({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[70vh] overflow-y-auto pr-0.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 subject-picker-list overflow-y-auto pr-0.5">
             {AREA_ORDER.map((areaId) => {
               const items = ALL_SUBJECTS_CATALOG.filter((s) => s.area === areaId);
               return (
@@ -194,7 +195,10 @@ export function SubjectSwitcherPopover({
                         <button
                           key={subj.id}
                           type="button"
+                          aria-current={isCurrent ? 'true' : undefined}
                           onClick={() => {
+                            if (isCurrent) return dismiss();
+                            dialogRef.current?.close();
                             setOpen(false);
                             onSelectSubject(subj.id);
                           }}
@@ -230,8 +234,7 @@ export function SubjectSwitcherPopover({
               );
             })}
           </div>
-          </div>
-        </>
+        </dialog>
       )}
     </div>
   );

@@ -292,15 +292,10 @@ export const ENGLISH_CONTENT: SubjectCourseContent = {
     },
     {
       id: 'eng-q7',
-      prompt: 'What is the correct adverb order?',
-      options: [
-        'She always is late.',
-        'She is always late.',
-        'Always she is late.',
-        'She is late always.',
-      ],
+      prompt: 'Choose the word that completes this neutral statement about a regular habit: «She is ___ late for class.»',
+      options: ['yesterday', 'always', 'tomorrow', 'last week'],
       correctIndex: 1,
-      explanation: 'Frequency adverbs go AFTER the verb TO BE: She is always late.',
+      explanation: 'Always tells us how often something happens. In a neutral statement it normally follows the verb be: She is always late. The other options point to particular times, not a regular habit.',
     },
     {
       id: 'eng-q8',

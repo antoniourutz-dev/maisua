@@ -132,6 +132,7 @@ export interface SubjectFlashcard {
 
 export interface SubjectPracticeQuestion {
   id: string;
+  topicId?: string;
   topicTitle: string;
   prompt: string;
   context?: string;
@@ -203,10 +204,13 @@ export interface SubjectProgressRecord {
   masteredFlashcardIds: string[];
   completedPracticeIds: string[];
   bestQuizGrade: number | null; // over 10
+  previousBestQuizGrade?: number;
+  bestQuizBeforeOptionCorrection?: boolean;
   bestQuickScore: number;
 }
 
 export interface PlatformSubjectsProgress {
+  optionHistoryVersion?: 1;
   points: number;
   subjects: Record<NonLenguaSubjectId, SubjectProgressRecord>;
 }

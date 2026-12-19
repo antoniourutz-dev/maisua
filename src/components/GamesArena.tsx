@@ -1,3 +1,4 @@
+import { useOptionOrder } from '../utils/useOptionOrder';
 import { Rocket, ListOrdered, Puzzle, Lightbulb, Search, Clock, Network } from 'lucide-react';
 import { useLearning } from './Learning';
 import { quizSet, shuffled } from '../utils/play';
@@ -51,6 +52,7 @@ const TROPHY_IMG = '/src/assets/images/trophy_celebration_1797485760927.jpg';
 interface GamesArenaProps {
   initialSubject?: Exclude<ArenaSubjectFilter, 'mixto'>;
   highScores: Record<GameId, number>;
+  previousHighScores?: Partial<Record<GameId, number>>;
   onFinishGame: (gameId: GameId, score: number, subjectFilter?: ArenaSubjectFilter) => void;
 }
 
@@ -297,7 +299,7 @@ const GAME_UI_LOCALE: Record<
   },
 };
 
-export function GamesArena({ initialSubject, highScores, onFinishGame }: GamesArenaProps) {
+export function GamesArena({ initialSubject, highScores, previousHighScores, onFinishGame }: GamesArenaProps) {
   const [selectedFilter, setSelectedFilter] = useState<ArenaSubjectFilter>(initialSubject ?? 'mixto');
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const { state, today, go } = useLearning();
@@ -557,6 +559,9 @@ export function GamesArena({ initialSubject, highScores, onFinishGame }: GamesAr
               </div>
               <h3>{g.title}</h3>
               <p>{goals[i]}</p>
+              {!!previousHighScores?.[g.id] && (
+                <small>{previousHighScores[g.id]} pts · récord anterior a la corrección</small>
+              )}
               <div className="actions">
                 <button className="primary" onClick={() => launch(g.id, false)}>
                   {quiz ? 'Desafío' : 'Jugar'}
@@ -592,6 +597,7 @@ function QuizMatch({
   const { answer, state, today, go, studio, updateStudio } = useLearning();
   const draw = () => quizSet(filter, tf, state.results, today);
   const [rounds, setRounds] = useState(draw);
+  const quizOrder = useOptionOrder(rounds);
   const [i, advance] = useState(0);
   const [misses, miss] = useState<Question[]>([]);
   const [practice, train] = useState(free);
@@ -610,6 +616,7 @@ function QuizMatch({
   const last = i === rounds.length - 1 || (!practice && misses.length >= 3);
   function restart(retry = false) {
     setRounds(retry ? shuffled(misses) : draw());
+    quizOrder.reshuffle();
     advance(0);
     miss([]);
     train(retry || free);
@@ -698,7 +705,7 @@ function QuizMatch({
           {q.context && <p>{q.context}</p>}
           <h2>{q.prompt}</h2>
           <div className="answers">
-            {q.options.map((o, n) => (
+            {quizOrder.options[i].map(({ text: o, originalIndex: n }) => (
               <button
                 key={n}
                 disabled={picked !== undefined || hidden.includes(n)}
@@ -1121,11 +1128,25 @@ function ActiveGameRunner({
   const [record, keepScore] = useState(bestScore);
   const drawOrder = () => shuffled(Array.from({ length: totalRounds }, (_, i) => i));
   const [order, reorder] = useState(drawOrder);
+  const gameOptions = useOptionOrder(order.map((i) => {
+    if (gameId === 'cazapalabras') {
+      const r = CAZAPALABRAS_ROUNDS[i];
+      return { options: r.options, correctIndex: r.options.indexOf(r.correctCategory) };
+    }
+    if (gameId === 'detective-verbos') return DETECTIVE_VERB_ROUNDS[i];
+    if (gameId === 'duelo-tildes') {
+      const r = ACCENT_DUEL_ROUNDS[i];
+      return { options: r.options, correctIndex: r.options.indexOf(r.correctAnswer) };
+    }
+    // A sentence/constituent selection is not a choice list: its order is meaningful.
+    return { options: [], correctIndex: -1 };
+  }));
   const supportsComodin = gameId === 'cazapalabras' || gameId === 'detective-verbos';
 
   const handleRestart = () => {
     keepScore(Math.max(score, record));
     reorder(drawOrder());
+    gameOptions.reshuffle();
     setRoundIdx(0);
     setLives(3);
     setScore(0);
@@ -1278,7 +1299,7 @@ function ActiveGameRunner({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {r.options.map((opt) => {
+                  {gameOptions.options[roundIdx].map(({ text: opt }) => {
                     const eliminated = eliminatedKeys.includes(opt);
                     const chosen = feedback?.chosenKey === opt;
                     const isAnswer = opt === r.correctCategory;
@@ -1325,7 +1346,7 @@ function ActiveGameRunner({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {r.options.map((opt, idx) => {
+                  {gameOptions.options[roundIdx].map(({ text: opt, originalIndex: idx }) => {
                     const key = String(idx);
                     const eliminated = eliminatedKeys.includes(key);
                     const chosen = feedback?.chosenKey === key;
@@ -1455,7 +1476,7 @@ function ActiveGameRunner({
                 </div>
 
                 <div className="flex flex-wrap justify-center gap-3">
-                  {r.options.map((opt) => {
+                  {gameOptions.options[roundIdx].map(({ text: opt }) => {
                     const isAnswer = opt === r.correctAnswer;
                     const chosen = feedback?.chosenKey === opt;
                     return (
