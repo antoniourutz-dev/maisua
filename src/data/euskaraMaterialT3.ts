@@ -1,0 +1,285 @@
+import type { SubjectPracticeQuestion } from '../types/subjects';
+
+// Irakasle euskaldunak berrikusteko. Ikusi docs/maisua-t15-euskara.md.
+const title = 'Ortografia (H, S/Z/X, TS/TZ/TX) eta Testu-motak';
+
+export const t3Sections = [
+  {
+    heading: '3. Hitzak banan-banan egiaztatu',
+    paragraphs: [
+      'Ahoskerak pistak eman ditzake, baina ez du ortografia beti argitzen. H hizkera guztietan ez da berdin ahoskatzen; hala ere, euskara batuan «hamar», «herria» eta «behar» idazten ditugu. Zalantza baduzu, bilatu hitza Euskaltzaindiaren Hiztegian. Koadernoan idatzi hitz osoa, eta erabili zure esaldi batean: «Hamar ikasle elkartu gara plazan».',
+      'Bereizi s, z eta x, baita ts, tz eta tx ere. Alde txiki batek esanahia alda dezake: «hotza sumatu dugu» eta «danborraren hotsa entzun dugu» ez dira gauza bera. «Etxe» hitzean, berriz, tx idazten da. Amaierako a aztertzeko, egin «bat» proba: «makina bat», baina «etxe bat». Saiatu orain «hizkuntza» eta «liburu» hitzekin: zeinek gordetzen du azken a?',
+    ],
+  },
+  {
+    heading: '4. Gaia bera, lau helburu',
+    paragraphs: [
+      'Pentsa eskolako baratzean. Gertatutakoa kontatu nahi baduzu, jarri ekintzak denboran: «Atzo lurra prestatu genuen; gero, haziak erein genituen». Nolakoa den erakusteko, kokatu xehetasunak: «Atearen ondoan bi lorontzi daude; atzean, mahuka». Sistema bat ulertarazteko, azaldu haren funtzionamendua: «Ontziko ura hoditik jaisten da eta tantaka heltzen da landareetara». Iritzia defendatzeko, esan zer proposatzen duzun eta zergatik: «Nire ustez, beste apal bat behar dugu, tresnak lurrean ez uzteko».',
+      'Benetako testuek mota bat baino gehiago nahas ditzakete. Adibidez, kronika batek zer gertatu den konta dezake eta lekuaren deskribapen laburra tartekatu. Mota nagusia aukeratzeko, galdetu zer lortu nahi duen testuak, ez soilik zein hitz erabiltzen dituen.',
+    ],
+  },
+  {
+    heading: '5. Lotu ideiak, eta irakurri berriz',
+    paragraphs: [
+      'Lehenengo, erabaki ideien arteko harremana: denbora-ordena («gero»), gehikuntza («gainera»), kontrastea («hala ere»), ondorioa («horregatik») edo adibidea («adibidez»). Probatu: «Haize handia zegoen. ___, patioan jokatu genuen». Bigarren gertakaria ustekabekoa bada, «hala ere» hobeto dagokio «horregatik» baino.',
+      'Azken irakurketan, egin hiru galdera: ideia nagusia argi al dago? Antolatzaileek esan nahi dudana adierazten al dute? Idazkera egiaztatu al dut? «Hark» bezalako hitz batek bi pertsonari egin badiezaieke erreferentzia, izena berriz idaztea lagungarria da.',
+    ],
+  },
+];
+
+const t3Draft: SubjectPracticeQuestion[] = [
+  {
+    id: 'eus-t3-pack-01',
+    topicTitle: title,
+    prompt: 'Aukeratu bi hutsuneak zuzen betetzen dituen bikotea: «___ ikaslek bisitatu dute ___ko liburutegia».',
+    hint: 'Zenbakia eta liburutegia non dagoen adierazten duen hitza bereiz egiaztatu.',
+    options: ['Iru / herri', 'Hiru / herri', 'Hiru / erri', 'Iru / erri'],
+    correctIndex: 1,
+    explanation: '«Hiru» eta «herri» hasierako h-rekin idazten dira batuan: «Hiru ikaslek bisitatu dute herriko liburutegia».',
+  },
+  {
+    id: 'eus-t3-pack-02',
+    topicTitle: title,
+    prompt: 'Zein formak adierazten du entzundakoa? «Danborraren ___ entzun dugu pasilloan».',
+    hint: 'Ez gara tenperaturaz ari.',
+    options: ['hotza', 'hosta', 'hozta', 'hotsa'],
+    correctIndex: 3,
+    explanation: 'Entzuten den soinua «hotsa» da (ts); tenperaturaz ari garenean, berriz, «hotza» da (tz).',
+  },
+  {
+    id: 'eus-t3-pack-03',
+    topicTitle: title,
+    prompt: 'Eskola amaitutakoan, nora doa ikaslea? Aukeratu esaldia zuzen osatzen duen forma: «___ noa».',
+    hint: 'Pentsatu «etxe» izenaz eta norabidea adierazten duen atzizkiaz.',
+    options: ['Etxera', 'Etsera', 'Etzera', 'Exera'],
+    correctIndex: 0,
+    explanation: '«Etxe» hitzak tx du, eta «-ra» gehituta norabidea adierazten dugu: «etxera».',
+  },
+  {
+    id: 'eus-t3-pack-04',
+    topicTitle: title,
+    prompt: 'Bete hutsunea: «Teknologia-gelan ___ bat konpondu dugu». Erabili «makina» izena.',
+    hint: '«Bat» aurretik ez dugu izenaren berezko a kentzen.',
+    options: ['makin', 'makinak', 'makina', 'makinaren'],
+    correctIndex: 2,
+    explanation: '«Makina» hitzaren azken a izenarena da, ez artikulua. Horregatik esaten dugu «makina bat».',
+  },
+  {
+    id: 'eus-t3-pack-05',
+    topicTitle: title,
+    prompt: 'Zein formak izendatzen du eskuko ataletako bat: «___ zikindu zait margoarekin»?',
+    hint: 'Eskuko ataletako bat izendatu behar duzu, ez arnasa.',
+    options: ['Hatza', 'Hatsa', 'Atza', 'Haxa'],
+    correctIndex: 0,
+    explanation: 'Eskuko atala «hatza» da, hasierako h-rekin eta tz-rekin. «Hatsa» hitzak, aldiz, arnasa adieraz dezake.',
+  },
+  {
+    id: 'eus-t3-pack-06',
+    topicTitle: title,
+    prompt: 'Zein da pasarte honen helburu nagusia?',
+    context: '«Goizean, taldeak geltokian elkartu ziren. Autobusa berandu iritsi zen; bitartean, irakasleak ibilbidea azaldu zien. Museoan, tailerra garaiz hasi zuten».',
+    hint: 'Begiratu pasartean gertakariek nolako ordena duten.',
+    options: ['Autobus baten itxura zehaztea', 'Museoaren funtzionamendua azaltzea', 'Irteeran gertatutakoa kontatzea', 'Irteera baten aldeko arrazoiak ematea'],
+    correctIndex: 2,
+    explanation: 'Pasarteak irteerako ekintzak denboran zehar kontatzen ditu. Horixe da hemen narrazioaren egitekoa.',
+  },
+  {
+    id: 'eus-t3-pack-07',
+    topicTitle: title,
+    prompt: 'Irakurleak aretoa irudikatzea nahi duzu. Zein pasarte da egokiena?',
+    hint: 'Aukerak gai berari buruzkoak dira. Bilatu kokapena eta itxura adierazten dituena.',
+    options: [
+      'Atzo aretoan elkartu ginen, eta gero eserlekuak zenbatu genituen.',
+      'Areto luzea da: sarreran bi banku daude, eta erdian zurezko oholtza bat.',
+      'Aretoaren ateak sentsore bati esker irekitzen dira, norbait hurbiltzen denean.',
+      'Aretoa goizago ireki beharko lukete, taldeek lasaiago entsea dezaten.',
+    ],
+    correctIndex: 1,
+    explanation: 'Luzera, materiala eta objektuen kokapena zehaztuta, deskribapenak aretoa irudikatzeko laguntza ematen du.',
+  },
+  {
+    id: 'eus-t3-pack-08',
+    topicTitle: title,
+    prompt: 'Pasarteak ez du erabilera agintzen, ezta une jakin bateko gertaera kontatzen ere. Zer egiten du?',
+    context: '«Eguzki-panelak argiaren energia elektrizitate bihurtzen du. Panelak argi gutxi jasotzen duenean, elektrizitate gutxiago sortzen du».',
+    hint: 'Begiratu pasarteak zeri buruz ematen duen azalpena.',
+    options: ['Eguzki-panela marrazteko urratsak ematen ditu', 'Energia aurrezteko neurri bat defendatzen du', 'Panel jakin baten itxura irudikatzen du', 'Eguzki-panelaren funtzionamendua azaltzen du'],
+    correctIndex: 3,
+    explanation: 'Pasarteak energia nola eraldatzen den eta argiak zer eragin duen azaltzen du; ez du neurri baten alde egiten.',
+  },
+  {
+    id: 'eus-t3-pack-09',
+    topicTitle: title,
+    prompt: 'Eskola-aldizkarirako iritzi bat idatzi behar duzu, arrazoi batekin. Aukeratu hasteko esaldirik egokiena.',
+    hint: 'Proposamen bat eta hura defendatzeko arrazoi bat behar dituzu.',
+    options: [
+      'Bigarren solairuan mahaiak daude, leiho handi baten ondoan.',
+      'Atzo, atsedenaldian, bigarren solairuko gelan elkartu ginen.',
+      'Leihoa irekitzean, kanpoko airea barrura sartzen da.',
+      'Nire ustez, irakurtzeko txokoa behar dugu, atsedenaldian lasai egoteko.',
+    ],
+    correctIndex: 3,
+    explanation: '«Nire ustez» iritzia adierazten du, eta «atsedenaldian lasai egoteko» proposamenaren arrazoia da.',
+  },
+  {
+    id: 'eus-t3-pack-10',
+    topicTitle: title,
+    prompt: 'Lehen esaldia deskribatzailea da. Hala ere, zein da pasarte osoaren funtzio nagusia?',
+    context: '«Gela txikia eta argitsua zen. Txirrina jo zuenean, Ane barrura sartu zen. Mahai gaineko kutxa ireki, eta barruan zegoen mapa hartu zuen».',
+    hint: 'Ez hartu erabakia lehen esaldia bakarrik irakurrita.',
+    options: ['Gelaren altzariei buruzko argibideak ematea', 'Anek maparekin topo egin zuenekoa kontatzea', 'Mapa barruan gordetzea proposatzea', 'Gelako argia nondik datorren azaltzea'],
+    correctIndex: 1,
+    explanation: 'Gelaren deskribapenak giroa prestatzen du. Gainerako esaldiek Aneren ekintzak kontatzen dituzte; horregatik da narrazioa nagusi.',
+  },
+  {
+    id: 'eus-t3-pack-11',
+    topicTitle: title,
+    prompt: 'Bigarren ekintza lehenengoaren ONDOREN gertatu dela adierazi: «Lehenik, materiala bildu dugu. ___, lanari ekin diogu».',
+    hint: 'Helburua denboran kokatzea da, ez kontrastea egitea edo adibide bat ematea.',
+    options: ['Hala ere', 'Adibidez', 'Gero', 'Bestalde'],
+    correctIndex: 2,
+    explanation: '«Gero» antolatzaileak bigarren ekintza denboran kokatzen du: materiala bildu, eta ondoren lanean hasi.',
+  },
+  {
+    id: 'eus-t3-pack-12',
+    topicTitle: title,
+    prompt: 'Osatu pasartea, bigarren esaldia ustekabekoa dela adieraziz: «Euria ari zuen. ___, patioan jokatu genuen».',
+    hint: 'Euriagatik normalean barruan geratuko ginatekeela pentsa dezakegu.',
+    options: ['Hala ere', 'Horregatik', 'Adibidez', 'Lehenik'],
+    correctIndex: 0,
+    explanation: '«Hala ere» lokailuak kontrastea adierazten du: euria egin arren, patioan jokatu genuen.',
+  },
+  {
+    id: 'eus-t3-pack-13',
+    topicTitle: title,
+    prompt: 'Lotu kausa eta ondorioa esplizituki: «Bozgorailuaren bolumena igo zuten. ___, ondoko gelatik ere entzun zen».',
+    hint: 'Bigarren esaldian lehenengo ekintzaren ondorioa agertzen da.',
+    options: ['Aldiz', 'Adibidez', 'Hasteko', 'Horregatik'],
+    correctIndex: 3,
+    explanation: '«Horregatik» lokailuak kausa eta ondorioa lotzen ditu: bolumena igo zutenez, soinua ondoko gelatik ere entzun zen.',
+  },
+  {
+    id: 'eus-t3-pack-14',
+    topicTitle: title,
+    prompt: 'Erantsi bigarren abantaila, kontrasterik edo kausa-ondoriorik adierazi gabe: «Gela argitsua da. ___, zarata gutxi entzuten da han».',
+    hint: 'Argia eta lasaitasuna bi abantaila dira; batak ez du bestea eragiten.',
+    options: ['Hala ere', 'Gainera', 'Horregatik', 'Aldiz'],
+    correctIndex: 1,
+    explanation: '«Gainera» lokailuak informazio berria gehitzen du: argiaz gain, gelak lasaitasuna ere eskaintzen du.',
+  },
+  {
+    id: 'eus-t3-pack-15',
+    topicTitle: title,
+    prompt: 'Zein loturak aurkezten du ohitura orokor baten adibide zehatz bat?',
+    context: '«Motxilak prest uzteak denbora aurrezten lagun dezake. ___, ostegunetan kirolerako arropa bezperan sartzen dut motxilan».',
+    hint: 'Ostegunetako ekintza baieztapen orokorrarekin bat datorren kasu zehatza da.',
+    options: ['Adibidez', 'Ondorioz', 'Hala ere', 'Aldiz'],
+    correctIndex: 0,
+    explanation: '«Adibidez» lokailuak lehen ideia zehazten du: kirolerako arropa aurrez sartzea motxila prest uzteko modu bat da.',
+  },
+  {
+    id: 'eus-t3-pack-16',
+    topicTitle: title,
+    prompt: 'Zein ordenak errespetatzen du gertaeren denbora-ordena?',
+    context: 'A: Eguerdian, lagunekin bazkaldu nuen. B: Arratsaldeko lauretan, etxera itzuli nintzen. C: Goizeko bederatzietan, museora iritsi nintzen.',
+    hint: 'Ordenatu goizetik arratsaldera, ez letra-ordenaren arabera.',
+    options: ['A → C → B', 'C → B → A', 'C → A → B', 'B → A → C'],
+    correctIndex: 2,
+    explanation: 'Lehenik goizeko bederatzietan iritsi zen, gero eguerdian bazkaldu, eta azkenik lauretan itzuli zen.',
+  },
+  {
+    id: 'eus-t3-pack-17',
+    topicTitle: title,
+    prompt: 'Paragrafoak jantokian janaria gutxiago alferrik galtzeko neurriak azaldu behar ditu. Zein esaldi kenduko zenuke?',
+    hint: 'Ez bilatu esaldi okerra: gaiarekin loturarik ez duena bilatu.',
+    options: [
+      'Lehenik, jan ahal dugun kopurua hartuko dugu.',
+      'Gose bagara, bigarren aldiz har dezakegu.',
+      'Janari-hondarrak egunero neurtuko ditugu.',
+      'Gimnasioko saskiak udan aldatu zituzten.',
+    ],
+    correctIndex: 3,
+    explanation: 'Gainerako esaldiek jantokiko ohiturak edo neurketak aipatzen dituzte. Gimnasioko saskiek ez dute paragrafoaren gaia garatzen.',
+  },
+  {
+    id: 'eus-t3-pack-18',
+    topicTitle: title,
+    prompt: 'Leirek ireki du gutuna. Nola berridatziko zenuke bigarren esaldia zalantzarik ez uzteko?',
+    context: '«Amaiak Leireri gutun bat eman dio. Hark gutuna ireki du».',
+    hint: 'Simetria hautsi: ordeztu «hark» ekintza egin duenaren izenarekin.',
+    options: ['Amaiak gutuna ireki du.', 'Leirek gutuna ireki du.', 'Hark gutuna ireki du.', 'Haietako batek gutuna ireki du.'],
+    correctIndex: 1,
+    explanation: '«Hark» Amaiari edo Leireri buruzkoa izan daiteke testuinguru honetan. «Leirek» idatzita, ekintzaren egilea argi geratzen da.',
+  },
+  {
+    id: 'eus-t3-pack-19',
+    topicTitle: title,
+    prompt: 'Liburuzainari itzulera-data aldatzeko mezu bat idatzi behar diozu. Zein da eskari argi eta adeitsuena?',
+    hint: 'Esan zer aldatu nahi duzun eta zein den data berria.',
+    options: [
+      'Egun on. Ostiralaren ordez, astelehenean itzul al dezaket liburua?',
+      'Utzi liburua hemen, astelehenean bila joango naiz eta.',
+      'Egun on. Ostiralean liburutegira joango gara taldearekin.',
+      'Ostiralean ez dut itzuliko; badakizu egun horretan ezetz.',
+    ],
+    correctIndex: 0,
+    explanation: 'Hartzaileari agur egiten dio, baimena eskatzen du eta itzulera-data berria zehazten du.',
+  },
+  {
+    id: 'eus-t3-pack-20',
+    topicTitle: title,
+    prompt: 'Zuzendu idazkera eta adierazi BIGARREN ESALDIAREN kontrastea, ez kausa: «Amar ikaslek egin dute proba. ___, beste ikasle batzuek bihar egingo dute».',
+    hint: 'Begiratu zenbakiaren lehen letra eta pentsatu bi ikasle taldeez.',
+    options: ['Amar ikaslek / Hala ere', 'Hamar ikaslek / Horregatik', 'Hamar ikaslek / Aldiz', 'Amar ikaslek / Horregatik'],
+    correctIndex: 2,
+    explanation: '«Hamar» h-rekin idazten da. «Aldiz» lokailuak bi egoera jartzen ditu elkarren ondoan: batzuek proba egin dute; beste batzuek bihar egingo dute.',
+  },
+];
+
+export const t3Items: SubjectPracticeQuestion[] = t3Draft.map(({ context, prompt, ...item }) => ({
+  ...item,
+  prompt: context ? prompt + ' ' + context : prompt,
+}));
+
+export const t3Writing = {
+  title: 'Irakurtzeko txoko bat eskolan',
+  prompt:
+    'Idatzi 55–75 hitzeko mezu bat ikastetxeko zuzendaritzari. Proposatu atsedenaldian irakurtzeko txoko bat. Deskribatu kokapen posible bat, eman arrazoi bat, eta aipatu oztopo bat eta hari aurre egiteko ideia bat. Itxi mezua eskari zehatz eta adeitsu batekin.',
+  checklist: [
+    'Hartzailea eta mezua bidaltzeko arrazoia argi daude.',
+    'Irakurleak txokoa non egongo litzatekeen eta zertarako erabiliko litzatekeen badaki.',
+    'Gutxienez bi antolatzaile erabili ditut; bakoitzak ideia-harreman argia du.',
+    'Hitz zalantzagarriak egiaztatu ditut: h, txistukariak eta amaierako a.',
+  ],
+  example:
+    'Egun on. Atsedenaldirako irakurketa-txoko bat proposatu nahi dizuet. Lehen solairuko leihoaren ondoan bi aulki jar genitzake. Leku lasaia da, eta ikasle batzuek han gustura irakurriko lukete. Hala ere, pasabidea libre utzi behar dugu. Horregatik, aulkiak hormaren kontra jartzea proposatzen dut. Gela horretan proba bat egin al dezakegu datorren astean? Eskerrik asko.',
+  teacherReview: true,
+};
+
+export const t3Metadata = {
+  topicId: 'eus-t3',
+  level: '1. DBH · A2/B1 (orientagarria, ez kalibratua)',
+  teacherReview: 'Euskara eta maila irakasle euskaldunak berrikusteko.',
+  originalExamples: true,
+  curriculum: {
+    source: 'https://www.euskadi.eus/bopv2/datos/2023/07/2303691e.pdf#page=118',
+    explainedCoverage: 'B. Komunikazioa: egokitasuna, koherentzia, kohesioa eta zuzentasuna; irakurmena eta idatzizko ekoizpena berariaz; 4.1, 5.1 eta 5.2 irizpideetarako entrenamendu partziala.',
+    assessmentLimit: 'Aukera anitzeko itemek ez dute 5.1 eta 5.2 irizpideen ekoizpena berez ebaluatzen; idazketa-lana erabili eta irakaslearen feedbacka jaso.',
+  },
+  languageSources: [
+    'https://www.euskaltzaindia.eus/index.php?kodea=42&lang=eu&option=com_liburuak&task=gramatika',
+    'https://www.euskaltzaindia.eus/index.php?Itemid=1715&id=740&lang=es&option=com_ebe&task=bilaketa&view=bilaketa',
+    'https://www.euskaltzaindia.eus/index.php?Itemid=1715&id=1317&lang=eu&option=com_ebe&task=bilaketa&view=bilaketa',
+    'https://www.euskaltzaindia.eus/index.php?Itemid=1715&id=5&lang=eu&option=com_ebe&task=bilaketa&view=bilaketa',
+  ],
+  formats: [
+    { first: 'eus-t3-pack-01', last: 'eus-t3-pack-05', format: 'Testuinguruko zuzenketa ortografikoa', curriculum: 'B; zuzentasuna' },
+    { first: 'eus-t3-pack-06', last: 'eus-t3-pack-10', format: 'Testuaren helburua edo mota ondorioztatzea', curriculum: 'B; 4.1 irakurmena' },
+    { first: 'eus-t3-pack-11', last: 'eus-t3-pack-15', format: 'Ideien arteko lotura hautatzea', curriculum: 'B; kohesioa' },
+    { first: 'eus-t3-pack-16', last: 'eus-t3-pack-20', format: 'Paragrafoak eta mezuak berrikustea', curriculum: 'B; egokitasuna, koherentzia eta zuzentasuna' },
+  ],
+  integrationNotes: [
+    'Kendu aurreko teoriako «sekula ez da H idazten ... kontsonanteen ondoan» baieztapen absolutua: atal berriko ahoskeraren eta grafiaren arteko azalpenak ordezka dezala. Ez irakatsi digrama atzizki guztietatik asmatzen.',
+    'A itsatsiari buruzko «sekula ez da galtzen» mugatu hemen lantzen diren inguruneetara: bat, asko, batzuk edo adjektibo baten aurrean, adibidez. «Natura» bakarrik ez da bat probaren adibidea; erabili «makina bat».',
+  ],
+};

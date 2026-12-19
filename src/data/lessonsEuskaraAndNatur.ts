@@ -1,4 +1,6 @@
 import type { SubjectLessonEnrichment } from '../types/subjects';
+import { t2Sections } from './euskaraMaterialT2';
+import { t3Sections, t3Writing } from './euskaraMaterialT3';
 
 export const LESSONS_EUSKARA_AND_NATUR: Record<string, SubjectLessonEnrichment> = {
   /* ==================== EUSKARA ETA LITERATURA (4 IKASGAI OSO — EUSKARA HUTSEAN) ==================== */
@@ -93,12 +95,12 @@ export const LESSONS_EUSKARA_AND_NATUR: Record<string, SubjectLessonEnrichment> 
       {
         heading: '1. Mugatua (singularra eta plurala) vs. Mugagabea',
         paragraphs: [
-          'Euskaraz atzizkiak izen-sintagmaren azken hitzari eransten zaizkio, ez hitz bakoitzari («etxe handian», ez «etxean handian»). Hiru numero bereizten ditugu: singularra (etxea, etxean), plurala (etxeak, etxeetan) eta mugagabea (zenbat etxe? hiru etxetan, zein etxetan?).',
-          'Mugagabea erabiltzen da izen bereziekin (Bilbon, Aneri), zenbatzaile zehaztugabeekin (zenbait lagunek, hainbat herritan) eta galdetzaileekin (zein herritan?, zer ordutan?). Zenbakiekin ere mugagabea erabiltzen da kopurua orokorra denean: «hiru lagunek deitu dute».',
+          'Euskaraz atzizkiak izen-sintagmaren azken hitzari eransten zaizkio, ez hitz bakoitzari («etxe handian», ez «etxean handian»). Hiru molde bereiziko ditugu: singularra (etxea, etxean), plurala (etxeak, etxeetan) eta mugagabea (zenbat etxe? hiru etxetan, zein etxetan?).',
+          'Izen bereziak berezko erreferentziaz erabiltzen dira, artikulurik gabe (Bilbon, Aneri). Izen arruntekin, mugagabea ohikoa da galdetzaileekin eta zenbatzaile zehaztugabeekin: «zein herritan?», «zenbait lagunek». Kopuru jakin bat emateak ez du esan nahi multzoa ezaguna denik: «hiru lagunek deitu dute».',
         ],
         callout: {
           label: 'Kontuz izen berezien bokal eta kontsonanteekin!',
-          text: 'Bokalez amaitutako leku-izenek -n / -ra / -tik hartzen dute (Bilbon, Donostiara). Kontsonantez amaitutakoek -en / -era / -etik (Gasteizen, Eibarrera, Irundik).',
+          text: 'Hiri-izenak artikulurik gabe deklinatzen dira erabilera honetan: Bilbon, Bilbora, Bilbotik; Gasteizen, Gasteizera, Gasteiztik. Ez asmatu forma guztiak amaiera bakarretik; zalantzan, begiratu ereduei.',
         },
       },
       {
@@ -108,9 +110,10 @@ export const LESSONS_EUSKARA_AND_NATUR: Record<string, SubjectLessonEnrichment> 
           'Pertsona eta animaliekin (bizidunak) leku-kasuak erabiltzean, -GAN atzizkia behar dugu: «medikuarengana noa» (NORA), «lagunarengan konfiantza dut» (NON), «irakaslearengandik ikasi dut» (NONDIK).',
         ],
       },
+      ...t2Sections,
     ],
     referenceTable: {
-      title: 'Deklinabide kasu nagusien taula (adibidea: mendi / etxe)',
+      title: 'Deklinabide kasu nagusien taula (adibidea: mendi)',
       headers: ['Kasua', 'Galdera', 'Mugagabea', 'Singularra', 'Plurala'],
       rows: [
         ['NOR', 'Nor / Zer?', 'mendi', 'mendia', 'mendiak'],
@@ -129,12 +132,12 @@ export const LESSONS_EUSKARA_AND_NATUR: Record<string, SubjectLessonEnrichment> 
       steps: [
         {
           label: '1. urratsa: «hiru lagun» + NOREKIN',
-          explanation: 'Zenbaki bat aurretik doanean mugagabea erabiltzen dugu (kontsonantez amaitua: -ekin).',
+          explanation: 'Adibide honetan hiru lagun aipatzen dira, aurrez zehaztu gabekoak; horregatik, hiru lagunekin idatziko dugu.',
           result: 'hiru lagunekin',
         },
         {
           label: '2. urratsa: «Gasteiz» + NORA',
-          explanation: 'Gasteiz izen berezia da eta kontsonantez (-z) amaitzen da, beraz -era hartzen du.',
+          explanation: 'Gasteiz da helmuga; kasu honetan Gasteizera da NORA forma.',
           result: 'Gasteizera',
         },
         {
@@ -146,16 +149,16 @@ export const LESSONS_EUSKARA_AND_NATUR: Record<string, SubjectLessonEnrichment> 
       finalAnswer: '«Gaur hiru lagunekin Gasteizera joango gara eta lagunen etxean bazkalduko dugu.»',
     },
     glossary: [
-      { term: 'Mugagabea', definition: 'Singularra edo plurala zehazten ez duen deklinabide-forma (zenbat, zein, izen bereziak…).' },
+      { term: 'Mugagabea', definition: 'Hemen izen arruntekin aztertuko dugu: zenbait galderatan eta zehaztu gabeko kopuruetan erabiltzen den moldea.' },
       { term: 'NORI kasua', definition: 'Ekintzaren hartzailea adierazten duen kasua (-ri, -ari, -ei).' },
       { term: 'Leku-kasuak', definition: 'Espazioa eta mugimendua adierazten duten kasuak: NON, NORA, NONDIK, NORAINO.' },
       { term: '-GAN atzizkia', definition: 'Bizidunekin leku-kasuak sortzeko erabiltzen den marka (amarengana, irakaslearengan).' },
     ],
     quickCheck: {
-      question: 'Nola esaten da zuzen «en tres pueblos» euskaraz?',
+      question: 'Aurretik herririk aipatu ez bada, nola esango duzu «en tres pueblos»?',
       options: ['hiru herrian', 'hiru herrietan', 'hiru herritan', 'hiru herriak'],
       correctIndex: 2,
-      explanation: 'Zenbatzailearekin mugagabea erabiltzen da: NON mugagabea = -tan → hiru herritan.',
+      explanation: 'Hiru herritan formak zehaztu gabeko hiru herri adierazten ditu. Hiru herrietan forma erabil dezakezu aurrez zehaztutako hirurak aipatzeko.',
     },
   },
 
@@ -170,8 +173,8 @@ export const LESSONS_EUSKARA_AND_NATUR: Record<string, SubjectLessonEnrichment> 
       {
         heading: '1. Euskara batuko ortografia: H, txistukariak eta A itsatsia',
         paragraphs: [
-          'Euskara batuan H letra mutua da Hegoaldean, baina idazterakoan derrigorrezkoa da zenbait hitzetan: zenbaki askotan (hiru, hamar, hogei, ehun), erakusleetan (hau, hori, hura) eta hitz arruntetan (herri, harri, handi, behar, lehen, zahar). Kontuz: sekula ez da H idazten p, t, k, b, d, g kontsonanteen ondoan.',
-          'Txistukariak bi taldetan banatzen dira: igurzkariak (s, z, x) eta afrikatuak (ts, tz, tx). Gogoratu arau erabilgarri bat: atzizki gehienetan -tzat, -tzaile, -tzeko, -tzen afrikatuak dira. Bestalde, hitz batzuek A itsatsia dute erroan bertan (gauza, kultura, historia, hizkuntza): ez da sekula galtzen! Horregatik «gauza bat» eta «kultura handia» idazten da (ez «gauz bat»).',
+          'Euskara batuan H letra mutua da Hegoaldean, baina idazterakoan derrigorrezkoa da zenbait hitzetan: zenbaki askotan (hiru, hamar, hogei, ehun), erakusleetan (hau, hori, hura) eta hitz arruntetan (herri, harri, handi, behar, lehen, zahar). Zalantzan, egiaztatu hitz osoa hiztegian.',
+          'Txistukariak bi taldetan banatzen dira: igurzkariak (s, z, x) eta afrikatuak (ts, tz, tx). Erreparatu forma osoari: «hitz», «hiztegi», «hots» eta «etxe» ez dira berdin idazten. Bestalde, hitz batzuek A itsatsia dute erroan bertan (gauza, kultura, historia, hizkuntza): «bat» jartzean, ikusi ea a hori mantentzen den. Horregatik «gauza bat» eta «kultura handia» idazten da (ez «gauz bat»).',
         ],
         callout: {
           label: 'A itsatsiaren proba erraza',
@@ -184,6 +187,15 @@ export const LESSONS_EUSKARA_AND_NATUR: Record<string, SubjectLessonEnrichment> 
           'Testu bat idaztean, helburuaren arabera aukeratzen dugu mota: narrazioak gertaerak kontatzen ditu denboran zehar (hasiera, korapiloa, amaiera); deskribapenak pertsonak, objektuak edo paisaiak nolakoak diren azaltzen du adjektiboekin; azalpen-testuak gai bat argi irakasten du datu objektiboekin; iritzi-testuak (argudiozkoak) ikuspuntu bat defendatzen du arrazoiekin.',
           'Idazlan on batek testu-antolatzaileak behar ditu paragrafoak josteko: hasieran (Lehenik eta behin, Hasteko), ideiak gehitzeko (Gainera, Bestalde), kontrajarpena egiteko (Hala ere, Baina, Aldiz) eta amaitzeko (Azkenik, Laburbilduz, Ondorioz).',
         ],
+      },
+      ...t3Sections,
+      {
+        heading: 'Idazketa-lana: ' + t3Writing.title,
+        paragraphs: [t3Writing.prompt, ...t3Writing.checklist],
+        callout: {
+          label: 'Eredua (irakurri zeure bertsioa idatzi ondoren)',
+          text: t3Writing.example,
+        },
       },
     ],
     referenceTable: {
