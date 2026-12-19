@@ -25,9 +25,15 @@ En **Materias → English o Français → Práctica oral**, selecciona ES o EU. 
 - La lectura de frases, palabras, resúmenes y párrafos utiliza las voces disponibles del navegador. La velocidad se puede reducir. Si no hay voz compatible, se puede practicar leyendo el texto.
 - La evaluación es orientativa. Mostramos la nota de Azure sin modificarla. El desglose de pesos aparece cuando se puede reproducir la nota a una décima con la [fórmula de lectura sin prosodia](https://learn.microsoft.com/azure/ai-services/speech-service/how-to-pronunciation-assessment). El valor más bajo entre precisión, fluidez y completitud pesa un 60 % y los demás un 20 % cada uno. Pulsa una palabra para volver a escucharla. Verde indica 80 o más sin errores, ámbar desde 60 hasta menos de 80 o una incidencia con nota alta y rojo menos de 60 o una omisión. Las omisiones, inserciones y pronunciaciones a revisar llevan etiquetas. La comparación con el intento anterior se limita a la misma frase durante la sesión. No se guarda audio, texto reconocido ni puntuaciones en el progreso.
 
+### Privacidad antes de grabar
+
+La práctica libre se abre por defecto incluso si la corrección está configurada. La evaluación en línea requiere seleccionar **Repite y corrige** y activar la casilla del aviso antes de iniciar el micrófono. Esta elección solo dura mientras se permanece en ese modo y tema; no se guarda en el navegador. Escuchar el modelo no envía la voz del alumno. Se puede cancelar antes del envío o volver a practicar localmente.
+
+El aviso de la grabación no sustituye a la política de privacidad de Maisua ni a las autorizaciones para uso con menores. Antes de publicar la evaluación en línea, verificar la región configurada para Azure Speech (documentada abajo como France Central), el tratamiento de metadatos de Supabase, el contacto y la información aplicable a la cuenta/centro. Las pruebas de esta interfaz usan audio sintético y evaluaciones simuladas, sin llamadas a Azure.
+
 ### Activar la corrección
 
-1. Copia `.env.example` a `.env.local` y completa solo `VITE_SUPABASE_PUBLISHABLE_KEY` con la clave pública del proyecto. Conserva `VITE_SUPABASE_URL`. Reinicia Vite. Si falta alguna variable se abre la práctica libre.
+1. Copia `.env.example` a `.env.local` y completa solo `VITE_SUPABASE_PUBLISHABLE_KEY` con la clave pública del proyecto. Conserva `VITE_SUPABASE_URL`. Reinicia Vite. Si falta alguna variable, la corrección en línea no estará disponible.
 2. En producción, Vite lee las dos variables públicas de `.env.production` al compilar. El despliegue de Vercel está conectado a `main`. Si defines los mismos nombres en el panel de Vercel, esos valores tienen prioridad y requieren un nuevo despliegue. El archivo está versionado y sus valores son públicos. Solo debe contener la URL del proyecto y la clave publishable de Supabase. Nunca añadas credenciales privadas. La clave de Azure permanece en Supabase.
 3. Usa localhost o HTTPS y permite el micrófono. Comprueba en inglés «The weather is nice today.» y en francés «Bonjour, comment ça va ?». Verifica que hay una sola petición al parar, que se muestra el texto reconocido y que los errores permiten volver a practicar. Las pruebas automáticas interceptan las evaluaciones. Para comprobar los resultados simulados en Playwright, compila con ambas variables configuradas.
 

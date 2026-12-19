@@ -110,6 +110,13 @@ test('El silencio se descarta sin generar una nota', async ({ page, browserName 
   await expect(page.locator('.speechFeedback')).toHaveCount(0);
 });
 const endpoint = '**/functions/v1/maisua-voz-piloto';
+const allowOnline = (page: Page) =>
+  page.getByRole('checkbox', { name: 'Quiero enviar mi voz para corregir la pronunciación' });
+async function online(page: Page) {
+  await btn(page, 'Repite y corrige').click();
+  test.skip(!(await allowOnline(page).count()), 'Necesita configuración de voz');
+  await allowOnline(page).check();
+}
 const reference = 'The weather is nice today.';
 const result = {
   recognizedText: 'The weather is nice.',
@@ -177,6 +184,51 @@ test.describe('Micrófono y corrección', () => {
     expect(calls).toBe(0);
   });
 
+  test('El aviso precede al micrófono y el permiso no se conserva al salir del modo', async ({ page }) => {
+    let requests = 0;
+    await page.route(endpoint, (route) => {
+      requests++;
+      return route.abort();
+    });
+    await start(page);
+    await expect(btn(page, 'Práctica libre')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.privacy')).toContainText('Tu grabación no se envía');
+    await btn(page, 'Repite y corrige').click();
+    test.skip(!(await allowOnline(page).count()), 'Necesita configuración de voz');
+    await btn(page, 'Escuchar frase').click();
+    const notice = page.locator('.voicePrivacy');
+    await expect(notice).toContainText('Microsoft Azure Speech a través de Supabase');
+    await expect(notice).toContainText('30 segundos');
+    await expect(allowOnline(page)).not.toBeChecked();
+    await expect(btn(page, 'Grabar mi voz')).toBeDisabled();
+    expect(await page.evaluate(() => (window as any).mockStream)).toBeUndefined();
+    await fits(page, 320);
+    await allowOnline(page).focus();
+    await page.keyboard.press('Space');
+    await expect(btn(page, 'Grabar mi voz')).toBeEnabled();
+    await btn(page, 'Grabar mi voz').click();
+    await expect(page.locator('.recordMeter')).toBeVisible();
+    await btn(page, 'Cancelar').click();
+    await expect(page.locator('.recordMeter')).toHaveCount(0);
+    await allowOnline(page).uncheck();
+    await expect(btn(page, 'Grabar mi voz')).toBeDisabled();
+    await allowOnline(page).check();
+    await btn(page, 'Práctica libre').click();
+    await btn(page, 'Repite y corrige').click();
+    await expect(allowOnline(page)).not.toBeChecked();
+    await btn(page, 'Euskara').click();
+    await expect(notice).toContainText('Grabatu aurretik: lineako zuzenketa');
+    await expect(btn(page, 'Grabatu nire ahotsa')).toBeDisabled();
+    await fits(page, 390);
+    await fits(page, 820);
+    await page.locator('nav[data-count] button').nth(1).click();
+    await expect(btn(page, 'Praktika librea')).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await open(page, 'English');
+    await expect(btn(page, 'Praktika librea')).toHaveAttribute('aria-pressed', 'true');
+    expect(requests).toBe(0);
+  });
+
   test('Una única petición WAV con margen final, etiquetas, colores y resultados bilingües', async ({
     page,
   }) => {
@@ -225,12 +277,13 @@ test.describe('Micrófono y corrección', () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await start(page);
       await btn(page, 'Repite y corrige').click();
-      if (!(await page.locator('.privacy').count())) {
+      if (!(await allowOnline(page).count())) {
         await expect(page.locator('.oral')).toContainText('aún no está disponible');
         await expect(btn(page, 'Grabar mi voz')).toHaveCount(0);
         expect(calls).toBe(0);
         return;
       }
+      await allowOnline(page).check();
       await record(page);
       const stop = Date.now();
       await btn(page, 'Terminar').click();
@@ -299,10 +352,7 @@ test.describe('Micrófono y corrección', () => {
       return route.fulfill({ json: result });
     });
     await start(page);
-    test.skip(
-      (await btn(page, 'Práctica libre').getAttribute('aria-pressed')) === 'true',
-      'Necesita las variables públicas de compilación',
-    );
+    await online(page);
     await record(page);
     await btn(page, 'Terminar').click();
     await btn(page, 'Escuchar mi voz').click();
@@ -352,10 +402,7 @@ test.describe('Micrófono y corrección', () => {
       await route.fulfill({ status, json: { error: 'no_recognition' } });
     });
     await start(page, 'Français');
-    test.skip(
-      (await btn(page, 'Práctica libre').getAttribute('aria-pressed')) === 'true',
-      'Necesita las variables públicas de compilación',
-    );
+    await online(page);
     await btn(page, 'Escuchar frase').click();
     for (const [i, msg] of messages.entries()) {
       await btn(page, 'Grabar mi voz').click();
@@ -426,10 +473,7 @@ test('Un 100 en todo ofrece la prueba de omisión sin sumar otro ejercicio ni re
     await route.fulfill({ json: perfect });
   });
   await start(page);
-  test.skip(
-    (await btn(page, 'Práctica libre').getAttribute('aria-pressed')) === 'true',
-    'Necesita configuración de compilación',
-  );
+  await online(page);
   await record(page);
   await btn(page, 'Terminar').click();
   await expect(page.locator('.scoreLine h4 b')).toHaveText('100 / 100');
@@ -515,10 +559,7 @@ test('Sonidos por palabra en dos idiomas de interfaz y sin nuevas llamadas', asy
     });
   });
   await start(page);
-  test.skip(
-    (await btn(page, 'Práctica libre').getAttribute('aria-pressed')) === 'true',
-    'Necesita configuración de compilación',
-  );
+  await online(page);
   await record(page);
   await btn(page, 'Terminar').click();
   const lab = page.locator('.soundLab');

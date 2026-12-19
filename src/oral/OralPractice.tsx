@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   AudioLines,
   ChevronLeft,
@@ -264,7 +264,9 @@ export function OralPractice({
 }) {
   const { update } = useLearning();
   const { t, language } = v;
-  const [guided, setGuided] = useState(v.configured);
+  const [guided, setGuided] = useState(false);
+  const [sendVoice, setSendVoice] = useState(false);
+  const noticeId = useId();
   const [advanced, setAdvanced] = useState(false);
   const [checking, setChecking] = useState(false);
   const [answers, setAnswers] = useState<Answers>({});
@@ -277,6 +279,7 @@ export function OralPractice({
   const prompts = advanced ? tasks : basics;
   const control = controlReading[locale];
   const canRecord = checking || advanced || v.canRecord;
+  const mayRecord = canRecord && !v.playing && (!guided || (v.configured && sendVoice));
   const instruction =
     guided && !v.configured
       ? t.unavailable
@@ -365,7 +368,7 @@ export function OralPractice({
               ))}
             </div>
             <div className="oralModes">
-              {[true, false].map((flag) => (
+              {[false, true].map((flag) => (
                 <button
                   key={String(flag)}
                   disabled={v.busy}
@@ -374,6 +377,7 @@ export function OralPractice({
                     if (guided !== flag) {
                       move(index);
                       setGuided(flag);
+                      setSendVoice(false);
                     }
                   }}
                 >
@@ -514,17 +518,49 @@ export function OralPractice({
               {own && !guided ? <Recording voice={v} /> : !v.result && <p>{instruction}</p>}
               {(!guided || v.configured) && (
                 <>
+                  <div id={noticeId} className={guided ? 'voicePrivacy' : undefined}>
+                    {guided ? (
+                      <>
+                        <strong>{t.privacyTitle}</strong>
+                        <p>{t.privacy}</p>
+                        <p>
+                          {t.privacyStorage}{' '}
+                          <a
+                            href="https://learn.microsoft.com/en-us/legal/cognitive-services/speech-service/speech-to-text/data-privacy-security#data-storage-and-retention"
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {t.privacySource}
+                          </a>
+                        </p>
+                        <label className="voicePermission">
+                          <input
+                            type="checkbox"
+                            checked={sendVoice}
+                            aria-describedby={noticeId + '-choice'}
+                            onChange={(event) => setSendVoice(event.target.checked)}
+                          />
+                          {t.privacyAllow}
+                        </label>
+                        <p id={noticeId + '-choice'}>{t.privacyChoice}</p>
+                      </>
+                    ) : (
+                      <p className="privacy">{t.local}</p>
+                    )}
+                  </div>
                   <div className="oralButtons">
                     <button
                       className={!guided && own ? '' : 'listen'}
-                      disabled={!canRecord || !!v.playing}
-                      onClick={() => v.record(guided ? reference : undefined)}
+                      aria-describedby={noticeId}
+                      disabled={!mayRecord}
+                      onClick={() => {
+                        if (mayRecord) v.record(guided ? reference : undefined);
+                      }}
                     >
                       <Mic />
                       {completed ? t.retry : t.record}
                     </button>
                   </div>
-                  <p className="privacy">{guided ? t.privacy : t.local}</p>
                 </>
               )}
             </>

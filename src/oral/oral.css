@@ -630,3 +630,39 @@
   height: 0.25rem;
   background: currentColor;
 }
+
+.oralTry .voicePrivacy {
+  min-width: 0;
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  border: 1px solid #c5dfd7;
+  border-radius: 0.75rem;
+  background: #f0faf6;
+  color: #173c36;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+.voicePrivacy a {
+  text-decoration: underline;
+  text-underline-offset: 0.13em;
+}
+.voicePrivacy .voicePermission {
+  display: flex;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  align-items: center;
+  font-weight: 720;
+  cursor: pointer;
+}
+.voicePermission input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  accent-color: #14594b;
+}
+.voicePermission input:focus-visible,
+.voicePrivacy a:focus-visible {
+  outline: 2px solid #14594b;
+  outline-offset: 3px;
+}
