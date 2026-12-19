@@ -1,7 +1,7 @@
 import type { SubjectPracticeQuestion } from '../types/subjects';
 
 // Euskarazko testu berria: irakasle euskaldunak berrikusteko.
-// Curriculum: Ciencias de la Naturaleza, 1.º–2.º ESO, 77/2023 Annex II (2023-07-31).
+// Curriculum: Ciencias de la Naturaleza, 1.º–2.º ESO, 77/2023 Annex III (2023-07-31).
 type Kind = 'ebidentzia' | 'eredua' | 'datuak' | 'diseinua' | 'akatsa';
 type Row = [slug: string, type: Kind, prompt: string, options: [string, string, string, string], key: 0|1|2|3, hint: string, explanation: string];
 const cell: Row[] = [

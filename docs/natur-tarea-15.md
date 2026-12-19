@@ -2,7 +2,7 @@
 **Validación pendiente:** revisar el euskera nuevo con un docente euskaldun y el nivel con un docente de Ciencias. Ningún texto ha sido aprobado todavía para publicar. No requiere cuentas ni servicios.
 
 ## Trazabilidad
-Fuente: [BOPV, Decreto 77/2023, Anexo II corregido, Ciencias de la Naturaleza de 1.º–2.º](https://www.euskadi.eus/bopv2/datos/2023/07/2303691a.pdf#page=199). Son criterios compartidos, no una secuenciación obligatoria para todos los centros.
+Fuente: [BOPV, Decreto 77/2023, Anexo III corregido, Ciencias de la Naturaleza de 1.º–2.º](https://www.euskadi.eus/bopv2/datos/2023/07/2303691a.pdf#page=199). Son criterios compartidos, no una secuenciación obligatoria para todos los centros.
 
 | Tema | Saberes y criterios | Evidencia esperada |
 |---|---|---|
