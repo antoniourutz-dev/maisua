@@ -1,3 +1,4 @@
+import { NATUR_PRACTICES_V1 } from './naturPractice';
 import type { SubjectCourseContent } from '../types/subjects';
 
 export const EUSKARA_CONTENT: SubjectCourseContent = {
@@ -558,6 +559,7 @@ export const NATUR_ZIENTZIAK_CONTENT: SubjectCourseContent = {
     },
   ],
   practices: [
+    ...NATUR_PRACTICES_V1,
     {
       id: 'nat-p1',
       topicTitle: 'Zelula',

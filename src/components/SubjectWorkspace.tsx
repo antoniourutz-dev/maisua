@@ -163,6 +163,7 @@ export function SubjectWorkspace({
   onFinishQuickChallenge,
 }: SubjectWorkspaceProps) {
   // Default false for true full-language immersion in Euskera, English, and Français!
+  const [naturGroup, setNaturGroup] = useState('nat-t1');
   const [showSpanishHelper, setShowSpanishHelper] = useState(false);
   const [showCurriculum, setShowCurriculum] = useState(false);
   const { updateStudio, go, state } = useLearning();
@@ -385,18 +386,40 @@ export function SubjectWorkspace({
         )}
 
         {activeTab === 'practica' && (
-          <GuidedPracticeRunner
-            key={subjectId}
-            subjectId={subjectId}
-            language={content.language}
-            accent={meta.accent}
-            topicIds={content.topics.map((tp) => tp.id)}
-            questions={content.practices}
-            completedIds={record.completedPracticeIds}
-            accentBtn={style.primaryBtn}
-            accentText={style.text}
-            onComplete={onCompletePractice}
-          />
+          <>
+            {subjectId === 'natur-zientziak' && (
+              <label className="block text-sm font-bold">
+                Praktika aukeratu
+                <select
+                  className="field mt-2"
+                  value={naturGroup}
+                  onChange={(event) => setNaturGroup(event.target.value)}
+                >
+                  <option value="nat-t1">Zelulak eta ebidentziak · 20</option>
+                  <option value="nat-t4">Ekosistemak eta datuak · 20</option>
+                  <option value="legacy">Aurreko ariketak</option>
+                </select>
+              </label>
+            )}
+            <GuidedPracticeRunner
+              key={subjectId === 'natur-zientziak' ? naturGroup : subjectId}
+              subjectId={subjectId}
+              language={content.language}
+              accent={meta.accent}
+              topicIds={subjectId === 'natur-zientziak' && naturGroup !== 'legacy'
+                ? [naturGroup]
+                : content.topics.map((tp) => tp.id)}
+              questions={subjectId === 'natur-zientziak'
+                ? content.practices.filter((question) => naturGroup === 'legacy'
+                  ? !/^nat-t[14]-v1-/.test(question.id)
+                  : question.id.startsWith(naturGroup + '-v1-'))
+                : content.practices}
+              completedIds={record.completedPracticeIds}
+              accentBtn={style.primaryBtn}
+              accentText={style.text}
+              onComplete={onCompletePractice}
+            />
+          </>
         )}
 
         {activeTab === 'reto' && (
@@ -689,13 +712,26 @@ function GuidedPracticeRunner({
 
   return (
     <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-6">
-      <PracticeTrailSvg
-        total={questions.length}
-        currentIndex={idx}
-        completedIndices={completedIndices}
-        accent={accent}
-        onSelect={handleSwitch}
-      />
+      {subjectId === 'natur-zientziak' && questions.length > 12 ? (
+        <label className="block text-sm font-bold">
+          Ariketa aukeratu
+          <select className="field mt-2" value={idx} onChange={(e) => handleSwitch(Number(e.target.value))}>
+            {questions.map((question, i) => (
+              <option key={question.id} value={i}>
+                {i + 1}. ariketa{completedIds.includes(question.id) ? ' · eginda' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <PracticeTrailSvg
+          total={questions.length}
+          currentIndex={idx}
+          completedIndices={completedIndices}
+          accent={accent}
+          onSelect={handleSwitch}
+        />
+      )}
 
       <div>
         <div className={`text-xs font-mono font-bold ${accentText}`}>

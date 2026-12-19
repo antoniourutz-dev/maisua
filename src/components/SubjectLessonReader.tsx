@@ -21,6 +21,7 @@ import type { SubjectAccent, SubjectLanguage, SubjectTopic } from '../types/subj
 import { lessonById } from '../utils/learning';
 import { getLessonEnrichment } from '../data/subjectLessonsIndex';
 import { getImmersionStrings } from '../utils/i18nImmersion';
+import { NaturEcosystemExperiment } from './NaturEcosystemExperiment';
 import { LessonVisualShowcase } from './LessonVisualShowcase';
 import { LessonInteractiveSimulator } from './LessonInteractiveSimulator';
 import { ExamTrapVisualCard, WorkedExampleFlowGraphic } from './TeachingStepGraphics';
@@ -368,6 +369,8 @@ export function SubjectLessonReader({
           language={language}
           accent={accent}
         />
+
+        {topic.id === 'nat-t4' && <NaturEcosystemExperiment key={topic.id} />}
 
         {/* Complete Reference Table */}
         {enrichment && enrichment.referenceTable && (

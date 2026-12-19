@@ -331,7 +331,26 @@ export const LESSONS_EUSKARA_AND_NATUR: Record<string, SubjectLessonEnrichment> 
         heading: '2. Zelula prokariotoa vs. eukariotoa (animalia eta landarea)',
         paragraphs: [
           'Zelula bizitzaren unitate anatomiko eta funtzional txikiena da. Zelula prokariotoek (bakterioak eta arkeoak) EZ dute nukleo-mintzik: beren DNA zitoplasman aske dago. Aldiz, zelula eukariotoek (protistak, onddoak, landareak eta animaliak) nukleo definitua dute mintz batez inguratuta eta organulu konplexuak (mitokondrioak arnasketa zelularrerako, erribosomak proteinak egiteko…).',
-          'Landare-zelula eukariotoak hiru egitura berezi ditu animalia-zelulak ez dituenak: zelula-pareta zurruna (zelulosazkoa, forma prismatikoa ematen diona), kloroplastoak (klorofilarekin fotosintesia egiteko) eta ur-bakuolo handi bakarra.',
+          'Landare-zelula askok zelulosazko pareta eta bakuolo zentral handia dituzte. Fotosintesia egiten duten landare-zeluletan kloroplastoak ere badaude; tipularen erraboileko epidermisaren zelulek, adibidez, normalean ez dute kloroplasto ikusgarririk.',
+        ],
+      },
+      {
+        heading: '3. Ikusten dudana eta ondorioztatzen dudana',
+        paragraphs: [
+          'Mikroskopioko irudi batean ertz zuzenak eta gelaxka itxurako egitura errepikatuak ikusten badituzu, hori behaketa bat da. Irudia tipularen epidermisarena dela esatea, aldiz, ondorio bat da. Pareta zurrunaren itxurak ondorioa babesten du, baina ez du frogatzen zein landaretatik datorren lagina. Laginaren etiketak edo iturri ezaguneko beste lagin batekin egindako alderaketak zalantza argitzen lagunduko lukete.',
+          'Zelulak alderatzean, ez nahastu forma eta tamaina. Irudi bateko zelula handiagoa dirudi handitze handiagoarekin ikusi delako. Erabili eskala-barra: barrak 20 µm adierazten baditu eta zelularen luzeran lau aldiz sartzen bada, zelulak 80 µm inguru ditu. Eskala ez da irudiaren bereizmena: elkarrengandik oso hurbil dauden bi egitura puntu bakar gisa ager litezke.',
+          'Nukleoa ez ikusteak ez du berez prokariotoa dela frogatzen. Baliteke lagina lausotuta egotea edo nukleoa inguruarekiko kontraste txikikoa izatea. Alderatu fokua eta argiztapena, eta begiratu ea lagin ezagun batean antzeko baldintzetan nukleoa bereizten den. «Ez dut ikusi» eta «ez dago» ez dira gauza bera.',
+        ],
+        callout: {
+          label: 'Behaketa, ebidentzia eta muga',
+          text: 'Idatzi hiru esaldi: zer ikusi duzu? Zein azalpenek egiten du bat horrekin? Zer datu falta zaizu ondorioa sendotzeko?',
+        },
+      },
+      {
+        heading: '4. Hipotesi bat bidezko alderaketa batekin probatzea',
+        paragraphs: [
+          'Bi ontzitan mota bereko haziak jarri dituzu. Batean ur gehiago bota duzu, eta, gainera, leiho ondoan utzi duzu. Hazi gehiago ernatu badira, ezin duzu jakin aldeak urarekin edo beste kokapeneko argi eta tenperaturarekin zerikusirik duen. Uraren eragina aztertzeko, beste baldintzak berdindu. Zehaztu zenbat egun behatuko dituzun eta zein seinalerekin esango duzun hazia ernatu dela.',
+          'Errepikapenek zorizko aldeak antzematen laguntzen dute. Ontzi berean hamar hazi edukitzea ez da hamar ontzi bereizi edukitzearen gauza bera: ontzi bakarrean hezetasuna eta baldintza berak partekatzen dituzte. Emaitza laburbiltzean, eman batezbestekoa eta aipatu ontzi guztietan antzeko joera ageri den. Ondorioa saiakeraren baldintzetara mugatu.',
         ],
       },
     ],
@@ -341,8 +360,8 @@ export const LESSONS_EUSKARA_AND_NATUR: Record<string, SubjectLessonEnrichment> 
       rows: [
         ['Nukleo-mintza', 'Ez (DNA zitoplasman)', 'Bai (nukleo barruan)', 'Bai (nukleo barruan)'],
         ['Mitokondrioak (energia)', 'Ez', 'Bai', 'Bai'],
-        ['Zelula-pareta (zelulosa)', 'Bai (peptidoglikanoa)', 'Ez', 'Bai (zelulosa zurruna)'],
-        ['Kloroplastoak (fotosintesia)', 'Ez', 'Ez', 'Bai'],
+        ['Zelula-pareta', 'Bakterio askotan (peptidoglikanoa)', 'Ez', 'Bai (zelulosa)'],
+        ['Kloroplastoak (fotosintesia)', 'Ez', 'Ez', 'Fotosintesia egiten dutenetan'],
         ['Bakuoloak', 'Ez', 'Txikiak eta ugariak', 'Oso handia (erdi-erdian)'],
       ],
     },
@@ -370,7 +389,7 @@ export const LESSONS_EUSKARA_AND_NATUR: Record<string, SubjectLessonEnrichment> 
       { term: 'Prokariotoa', definition: 'Nukleo-mintzik gabeko zelula sinple eta zaharrena (bakterioak eta arkeoak).' },
     ],
     quickCheck: {
-      question: 'Zein hiru egitura ditu landare-zelulak animalia-zelulak EZ dituenak?',
+      question: 'Landare-ehun berde tipikoa eta animalia-ehun tipikoa alderatuz, zein hiru egitura dira landare-zelularen bereizgarriak?',
       options: [
         'Nukleoa, mitokondrioa eta mintz plasmatikoa',
         'Zelula-pareta, kloroplastoak eta bakuolo handia',
@@ -378,7 +397,7 @@ export const LESSONS_EUSKARA_AND_NATUR: Record<string, SubjectLessonEnrichment> 
         'Flageloa, nukleoa eta lisosomak',
       ],
       correctIndex: 1,
-      explanation: 'Zelula-pareta (zelulosa), kloroplastoak (fotosintesia) eta bakuolo zentral handia landare-zelulen ezaugarri bereziak dira.',
+      explanation: 'Ehun berde tipikoan, paretak euskarria ematen du, kloroplastoek fotosintesia egiten dute eta bakuolo zentralak ura eta beste substantzia batzuk gordetzen ditu.',
     },
   },
 
@@ -531,7 +550,7 @@ export const LESSONS_EUSKARA_AND_NATUR: Record<string, SubjectLessonEnrichment> 
         heading: '1. Biotopoa, biozenosia eta elika-kateak',
         paragraphs: [
           'Ekosistema bat bi osagairen batura da: biotopoa (ingurune fisiko bizigabea: argia, tenperatura, ura, lurzorua, harriak) eta biozenosia (bertan bizi diren izaki bizidun guztien komunitatea) + haien arteko harremanak.',
-          'Energia elika-kateen bidez igarotzen da hiru mailatan: (1) Ekoizleak —landareak eta algak—, fotosintesiarekin materia organikoa sortzen dutenak; (2) Kontsumitzaileak —lehen mailako belarjaleak (oreina, untxia), bigarren mailako haragijaleak (azeria) eta hirugarren mailako harrapariak (arranoa)—; eta (3) Deskonposatzaileak —bakterioak eta onddoak—, hondarrak mineral bihurtuz lurzorura itzultzen dituztenak.',
+          'Energia elika-kateen bidez igarotzen da. Katearen arabera, hainbat janari-maila daude: (1) Ekoizleak —landareak eta algak—, fotosintesiarekin materia organikoa sortzen dutenak; (2) Kontsumitzaileak —lehen mailako belarjaleak (oreina, untxia), bigarren mailako haragijaleak (azeria) eta hirugarren mailako harrapariak (arranoa)—; eta (3) Deskonposatzaileak —bakterioak eta onddoak—, hondar organikoak deskonposatu eta mantenugaiak ingurunera askatzen dituztenak.',
         ],
         callout: {
           label: 'Gezien noranzkoa elika-katean',
@@ -544,6 +563,26 @@ export const LESSONS_EUSKARA_AND_NATUR: Record<string, SubjectLessonEnrichment> 
           'Euskadin ekosistema aberats eta babestuak ditugu: Urdaibaiko Biosfera Erreserba (padurak, itsas hegazti migratzaileak), Gorbeia eta Aralarko pagadiak eta hariztiak, eta Arabako hegoaldeko giro mediterraneoa. Espezie inbaditzaileek (liztor asiarra, pampako luma-belarra) eta kutsadurak oreka ekologikoa arriskuan jartzen dute.',
           '77/2023 Dekretuak «Osasun Bakarra» (One Health) ikuspegia nabarmentzen du: gizakien osasuna, animalien osasuna eta ingurumenaren osasuna elkarri lotuta daude. Ur kutsatuak, baso-soiltzeak edo klima-aldaketak zuzenean eragiten diete biodibertsitateari eta gure osasunari.',
         ],
+      },
+      {
+        heading: '3. Kate batetik sare batera: hipotesiek mugak dituzte',
+        paragraphs: [
+          'Elika-kate batek lotura batzuk nabarmentzen ditu, baina sare batean organismo batek elikagai edo harrapari bat baino gehiago izan ditzake. Belarra → untxia eta haziak → sagua bi bide dira. Azeriak bi animalia horiek jaten baditu, bi gezi iritsiko zaizkio. Untxiak gutxituz gero, sareak erakusten du badagoela beste elikagai bat; ez du esaten azeriak zenbat sagu jango dituen.',
+          'Eredu batean aurreikuspen bat egiteko, esan zer mantentzen duzun konstante. Harrapari bat gutxitzean, harrapakina ugaritu liteke epe laburrean baldin eta elikagaia ez bada mugatzailea eta beste harraparien eragina antzekoa bada. Baina lehorteak elikagaia urritzen badu, harrapakina gutxitu ere egin daiteke. Sarearen marrazkiak azalpen bat probatzeko balio du, ez populazioaren neurketa ordezkatzeko.',
+          'Bereizi materia eta energia. Deskonposatzaileek hosto hiletako materia eraldatzen dute, eta mantenugaiak berriro egon daitezke landareen eskura. Energia, aldiz, ez da begizta berean itzultzen: organismoek erabiltzen dute eta zati bat bero gisa barreiatzen da. Horregatik eguzki-argia bezalako energia-sarrera bat behar da.',
+        ],
+      },
+      {
+        heading: '4. Salburua: ebidentziak eta erabakiak',
+        paragraphs: [
+          'Atariak azaltzen duenez, Salburuko hezegunean oreinak sartu zituzten landaredia kontrolatzeko. Sare sinple batean, landareetatik oreinetara doa gezia. Hala ere, landaredia aldatzen ikusteak ez du berez frogatzen zenbatekoa den oreinen eragina. Ur-maila, urtaroa edo lursail bakoitzeko hasierako landaredia ere desberdinak izan daitezke.',
+          'Ikasgelako simulazioa, ez Salburuan egindako neurketa: lurzati batean oreinak sar daitezke; bestea hesituta dago. Hasieran, bi lursailetan, lurzoruaren % 60 dago landarez estalita. Amaieran, sarbidea duen lurzatian % 40 da, eta hesitutakoan % 55. Alboa begiratzeaz gain, alderatu bien aldaketa: 20 eta 5 ehuneko-puntu, hurrenez hurren. Aldea bat dator oreinen eraginarekin, baina bi lursail ez dira nahikoak kausa ziurtatzeko.',
+          'Ondorio sendoago baterako, neurketa-egun eta azalera berdinak erabili, hainbat lurzati alderatu eta ur-maila edo itzala ere erregistratu. Kudeaketa-proposamen bat aukeratzerakoan, esan zein emaitza espero duzun eta nola neurtuko duzun. Ez hartu landare-estaldura mota guztietako biodibertsitatearen ordezkotzat: landare-espezieen kopurua ere neurtu beharko zenuke galdera hori bada.',
+        ],
+        callout: {
+          label: 'Egiaztatu neurria',
+          text: 'Ehunekoak mailak dira; ehuneko-puntuak bi mailen arteko aldea dira. Konparatu aldi bera eta neurketa bera.',
+        },
       },
     ],
     referenceTable: {
@@ -559,20 +598,20 @@ export const LESSONS_EUSKARA_AND_NATUR: Record<string, SubjectLessonEnrichment> 
     },
     workedExample: {
       title: 'Oreka ekologikoaren azterketa elika-kate batean',
-      problem: 'Gorbeiako elika-kate honetan: «Haritz-ezkurra → Urtxintxa → Lepahoria». Zer gertatuko litzateke lepahori guztiak desagertuko balira?',
+      problem: 'Gorbeiako elika-kate honetan: «Haritz-ezkurra → Urtxintxa → Lepahoria». Zer iragartzen du eredu sinpleak lepahoriak gutxituz gero, epe laburrean elikagaia eta beste harraparien presioa antzekoak badira?',
       steps: [
         {
           label: '1. urratsa: Identifikatu maila bakoitza',
           explanation: 'Haritza = ekoizlea; Urtxintxa = 1. kontsumitzailea (belarjalea); Lepahoria = 2. kontsumitzailea (harraparia).',
-          result: 'Harrapari nagusia galtzen da.',
+          result: 'Katean agertzen den harrapari bakarra gutxitzen da.',
         },
         {
           label: '2. urratsa: Aurreikusi katea-erreakzioa',
-          explanation: 'Harraparirik gabe, urtxintxen populazioa gehiegi haziko litzateke; ondorioz ezkur gehiegi jango lituzkete eta hariztiaren berritzea kaltetu.',
-          result: 'Ekosistemaren oreka hautsi egiten da.',
+          explanation: 'Beste baldintzak antzekoak badira, harraparien presioa txikiagoa izanik urtxintxa gehiago egon litezke. Horrek ezkur gehiago kontsumitzea ekar lezake.',
+          result: 'Ereduaren aurreikuspen baldintzatua da; ez da Gorbeian neurtutako emaitza.',
         },
       ],
-      finalAnswer: 'Urtxintxak gehiegi ugarituko lirateke eta haritz-ezkurrak murriztu; harrapariak ezinbestekoak dira orekarako.',
+      finalAnswer: 'Urtxintxak ugaritu eta ezkur gehiago kontsumitu litezke eredu horretan. Hori egiaztatzeko, populazioak eta elikagaien eskuragarritasuna behatu beharko lirateke.',
     },
     glossary: [
       { term: 'Biotopoa', definition: 'Ekosistema baten ingurune fisiko eta kimiko bizigabea (argia, ura, klima, lurzorua).' },
