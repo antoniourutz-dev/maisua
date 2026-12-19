@@ -25,12 +25,12 @@ export function NaturEcosystemExperiment() {
         <label className="block"><input type="radio" name="nature-scenario" checked={dry} onChange={() => changeScenario(true)} /> Azeri gutxiago eta lehorteak belarra urritu du</label>
       </fieldset>
       <label className="block font-bold">
-        Epe laburrean, zer gerta liteke untxiekin?
+        Epe laburrean, zein ondorio babesten dute emandako datuek?
         <select className="field mt-2" value={guess} onChange={(e) => { setGuess(e.target.value); setReveal(false); }}>
           <option value="">Aukeratu aurreikuspen bat</option>
-          <option value="igoera">Untxi kopuruak gora egin lezake</option>
-          <option value="jaitsiera">Untxi kopurua nahitaez jaitsiko da</option>
-          <option value="zalantza">Bi eraginek kontrako norabidean joka dezakete</option>
+          <option value="igoera">Harraparien presioa arintzeak ugaritzea erraztuko luke; ez da kontrako eraginik deskribatu</option>
+          <option value="jaitsiera">Elikagai faltak jaitsiera eragingo luke; ez da kontrako eraginik deskribatu</option>
+          <option value="zalantza">Bi eragin kontrajarri daude; ezin dugu aldaketaren noranzkoa erabaki</option>
         </select>
       </label>
       <button type="button" className="secondary" disabled={!guess || reveal} onClick={() => setReveal(true)}>Azalpena ikusi</button>

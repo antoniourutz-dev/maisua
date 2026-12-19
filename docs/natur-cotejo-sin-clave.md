@@ -13,22 +13,22 @@ Pendiente de validación docente. Los datos de Salburua citados como simulación
 
 **2. Lagin ezezagun bateko irudiak gelaxka errepikatuak eta ertz zuzenak ditu. Zein ondorio babesten du irudiak?** · `nat-t1-v1-tipula-ebidentzia`
 
-- A. Itxura bateragarria da landare-ehunarekin
+- A. Ikusitakoa bat dator landare-ehunarekin
 - B. Irudiak tipularen espeziea zehazten du
 - C. Zelula guztiek kloroplastoak dituzte
-- D. Lagina nahitaez hazi batetik dator
+- D. Lagina nahitaez landare-hazi batetik dator
 
 **3. Irudia lausoa da eta ez duzu nukleorik ikusten. Ikaskideak lagina bakterioa dela dio. Zein da arazoa?** · `nat-t1-v1-nukleorik-ez`
 
 - A. Bakterio guztiak lagin lausotan baino ez dira ikusten
-- B. Irudia lausoa bada, zelularik ezin da egon
+- B. Lausotasunak zelularen barruan ez dagoela egiturarik erakusten du
 - C. Nukleorik ez ikusteak zelula hilda dagoela frogatzen du
-- D. Irudiak ez du bereizten nukleoa falta den ala ezkutuan dagoen
+- D. Irudiak ez du bereizten nukleoa falta den ala estalita dagoen
 
 **4. Ur kantitateak ernetzean duen eragina neurtzeko, nola antolatuko zenuke proba?** · `nat-t1-v1-ura-kontrola`
 
-- A. Ur eta argi desberdinak jarri
-- B. Ura bakarrik aldatu eta gainerakoa berdindu
+- A. Ura eta argia batera aldatu
+- B. Ura aldatu eta beste guztia berdindu
 - C. Hazi mota eta ura batera aldatu
 - D. Ontzien tenperatura bakarrik aldatu
 
@@ -62,9 +62,9 @@ Pendiente de validación docente. Los datos de Salburua citados como simulación
 
 **9. Nukleoa ikusteko modua egokia den jakiteko, zein kontrol erabiliko zenuke?** · `nat-t1-v1-foku-kontrola`
 
-- A. Nukleoa ezaguna duen lagin bat baldintza beretan
+- A. Nukleo ezaguna duen lagin bat, baldintza beretan
 - B. Argia kenduta prestatutako lagin bera
-- C. Handitze ezezaguneko irudi handiago bat
+- C. Beste lagin ezezagun bat, handitze berean
 - D. Egitura zelularrik gabeko beira hutsa soilik
 
 **10. Lehen marrazkian DNA mintz baten barruan dago; bigarrenean, ez. Zein egitura erakutsi du lehen marrazkiak bereziki?** · `nat-t1-v1-mintza-galdera`
@@ -84,8 +84,8 @@ Pendiente de validación docente. Los datos de Salburua citados como simulación
 **12. Zein erregistro aukeratuko zenuke ur kopuru desberdinek ernetzean eragina duten ikusteko?** · `nat-t1-v1-aldagai-neurtua`
 
 - A. Ontzi bakoitzaren kolorea
-- B. Egun jakin batean ernatu diren hazien kopurua
-- C. Mahai gaineko ontzien kokapena bakarrik
+- B. Egun jakin bateko ernetze kopurua
+- C. Ontzien eta argi-iturriaren arteko distantzia
 - D. Haziak erosi ziren dendaren izena
 
 **13. Baldintza beretan, A taldean 10 hazitik 8 ernatu dira; B taldean 10etik 5. Zein da ondorio egokia?** · `nat-t1-v1-ondorio-mugatua`
@@ -98,7 +98,7 @@ Pendiente de validación docente. Los datos de Salburua citados como simulación
 **14. A ontzian 10 hazitik 6 ernatu dira eta B ontzian 20tik 12. Nola alderatzen dira ernetze-proportzioak?** · `nat-t1-v1-datu-baliokideak`
 
 - A. B taldekoa txikiagoa da
-- B. Biak berdinak dira
+- B. Bi taldeetan proportzio bera dago
 - C. B taldekoa bikoitza da
 - D. A taldekoa bikoitza da
 
@@ -111,30 +111,30 @@ Pendiente de validación docente. Los datos de Salburua citados como simulación
 
 **16. Zein hipotesi probatu daiteke haziekin egindako alderaketa batean?** · `nat-t1-v1-hipotesia`
 
-- A. Hazi guztiek gauza bera nahi dute
-- B. Landareak oso interesgarriak dira
-- C. Ernetzea ez da inoiz modu berean gertatzen
-- D. Baldintza beretan, urik gabeko taldean hazi gutxiago ernetuko dira
+- A. Hazi osasuntsuak egoera onean daude
+- B. Ernatutako haziak landare politak izango dira
+- C. Haziak bakoitzaren izaeraren arabera ernetzen dira
+- D. Urik gabe hazi gutxiago ernetuko dira
 
 **17. Talde batek ur gehiago jaso eta leihoan egon da; bestea urrunago egon da. Zergatik ezin zaio aldea urari bakarrik esleitu?** · `nat-t1-v1-bi-aldagai-identifikatu`
 
 - A. Talde biek haziak dituztelako
-- B. Kokapenarekin batera baldintza gehiago aldatu direlako
+- B. Argia eta tenperatura ere alda zitezkeelako
 - C. Ernetzea ezin delako behatu
-- D. Ur kantitatea ez delako inoiz garrantzitsua
+- D. Ur kantitatea neurtzeak ez duelako benetako ernetzea erakusten
 
 **18. Zer irabazten da ur maila bakoitzeko hiru ontzi bereizi prestatuz?** · `nat-t1-v1-hiru-ontzi`
 
-- A. Ontzi bakarreko gorabeherak hobeto antzematea
-- B. Ur guztia lurruntzen dela ziurtatzea
+- A. Ontzi bateko gorabeherak antzematea
+- B. Ontzi bakoitzean hezetasun bera bermatzea
 - C. Hazi mota berriak sortzea
-- D. Emaitzak beti berdinak izatea
+- D. Ontzi guztietan emaitza berdinak izatea
 
 **19. Zurtoina argia datorren alderantz okertu da. Zein bizi-funtzioren adibide zuzena da behatutakoa?** · `nat-t1-v1-bizi-harremana`
 
-- A. Nutrizio heterotrofoarena
+- A. Nutrizio heterotrofoaren funtzioarena
 - B. Ugalketa sexualarena
-- C. Ingurunearekiko harremanarena
+- C. Harreman-funtzioarena
 - D. Ugalketa asexualarena
 
 **20. Eskala 50 µm da; zelula barra horren erdia bezain luzea. Zer neurri estimatu behar da?** · `nat-t1-v1-eskala-berrogei`
@@ -149,16 +149,16 @@ Pendiente de validación docente. Los datos de Salburua citados como simulación
 **1. Belarra → untxia → azeria katean, zer dio lehen geziak?** · `nat-t4-v1-geziak-belarra`
 
 - A. Belarrak untxia jaten du
-- B. Untxiak belarretik materia eta energia jasotzen ditu
-- C. Azeriak belarra jaten du
+- B. Untxiak belarra jaten du
+- C. Azeriak belarra zuzenean jaten du
 - D. Untxia deskonposatzailea da
 
 **2. Ereduan azeriak saguak eta untxiak jaten ditu. Untxiak gutxitu dira. Zer daki sareak ziur?** · `nat-t4-v1-azeri-sarea`
 
 - A. Zehazki zenbat sagu jango diren
 - B. Azeri guztiak desagertuko direla
-- C. Sagu guztiak desagertuko direla
-- D. Saguak ere azeriaren elikagai direla
+- C. Untxien ordez sagu guztiak jango dituela
+- D. Azeriak saguak ere jaten dituela
 
 **3. Simulazioa: landare-estaldura % 60tik % 40ra jaitsi da. Zenbateko aldea da ehuneko-puntutan?** · `nat-t4-v1-estaldura-puntuak`
 
@@ -169,10 +169,10 @@ Pendiente de validación docente. Los datos de Salburua citados como simulación
 
 **4. Salburuan oreinak landaredia kontrolatzeko sartu zituztela dio Atariak. Ikasgelako % 60 eta % 40 zenbakiak simulatuak dira. Zein baieztapen da egokia?** · `nat-t4-v1-salburua-datuak`
 
-- A. Atariak ehuneko horiek neurtu dituela
+- A. Sarrera eta ehuneko zehatzak Atariak frogatu dituela
 - B. Oreinak izan direla aldaketaren kausa frogatuta dagoela
-- C. Kudeaketa-ekintza dokumentatua dela baina ehunekoak ez direla bertako neurketak
-- D. Simulatutako datuak urte natural batekoak direla
+- C. Oreinak sartzea dokumentatu dela; ehunekoak simulatuak direla
+- D. Ehunekoak egiazkoak direla eta sarrera simulazioa dela
 
 **5. Simulazioa: irekiaren estaldura % 60tik % 40ra jaitsi da; hesituarena, % 60tik % 55era. Zenbat puntu handiagoa da lehenengo jaitsiera?** · `nat-t4-v1-lur-bi-alde`
 
@@ -183,65 +183,65 @@ Pendiente de validación docente. Los datos de Salburua citados como simulación
 
 **6. Oreinak landarediarekin zer lotura duten aztertzeko, zein diseinu da sendoena?** · `nat-t4-v1-errepikapen-lurzati`
 
-- A. Lurzati pare batzuk, neurri eta egun berak erabiliz
+- A. Hainbat pare alderatzea, neurketa bera eginez
 - B. Oreinak dauden lursail bakarra behatzea
-- C. Urtaro desberdinetako bi argazki alderatzea
+- C. Urtaro desberdinetako lurzati ezberdinak parekatzea
 - D. Sarrera bakarrean orein kopurua asmatzea
 
 **7. Hezeguneko fitxan lezka, igela, bakterioak eta uraren tenperatura daude. Zein da osagai abiotikoa?** · `nat-t4-v1-tenperatura-abiotikoa`
 
-- A. Lezka
-- B. Igela
-- C. Bakterioak
+- A. Ur ertzeko lezka
+- B. Urmaeleko igela
+- C. Urean bizi diren bakterioak
 - D. Uraren tenperatura
 
-**8. Eredu sinple batek harrapari gutxiagorekin untxi gehiago iragartzen ditu, baina lehortean untxiak gutxitu dira. Zergatik ez da kontraesan hutsa?** · `nat-t4-v1-lehortea-muga`
+**8. Eredu sinple batek harrapari gutxiagorekin untxi gehiago iragartzen ditu, baina lehortean untxiak gutxitu dira. Zein azalpen da bateragarria bi datuekin, lehortea beherakadaren kausa ziurtzat eman gabe?** · `nat-t4-v1-lehortea-muga`
 
 - A. Ura ez delako ekosistemaren osagaia
 - B. Ereduak ezin duelako inoiz ezer iragarri
-- C. Lehorteak baliabideak aldatu dituelako
+- C. Lehorteak elikagaia urritu lezakeelako
 - D. Harrapariek inoiz ez dutelako harrapakinetan eragiten
 
 **9. Onddoak eroritako hosto baten gainean hazi dira. Zer egin dezakete ekosistema horretan?** · `nat-t4-v1-deskonposizioa`
 
-- A. Materia organikotik mantenugaiak askatu
+- A. Hostoko materia eraldatuz mantenugaiak askatu
 - B. Argia sortu elika-kate osorako
-- C. Mineralak argi bihurtu hostoetan
+- C. Mineralak eraldatuz hostoetan argia sortu
 - D. Energia ekoizleetara osorik itzuli
 
 **10. «Materia birziklatzen denez, energia ere begizta itxi berean doa». Zein da zuzenketa?** · `nat-t4-v1-sarrera-energia`
 
 - A. Materia ez da sekula berrerabiltzen
 - B. Energia ez dute bizidunek erabiltzen
-- C. Beroa mantenugai bihurtzen da
-- D. Energia-transferentzian beroa barreiatzen da
+- C. Barreiatutako beroa landareentzako mantenugai bihurtzen da
+- D. Energiaren zati bat bero gisa barreiatzen da
 
 **11. Landarediaren estaldura ez ezik, landare-espezieen aberastasuna aztertu nahi duzu. Zein neurri erantsi?** · `nat-t4-v1-estaldura-espezieak`
 
-- A. Lurzatiko azalera guztia bakarrik
-- B. Landare-espezie desberdinen kopurua
+- A. Lurzatiko landareen batez besteko altuera
+- B. Landare-espezieen kopurua
 - C. Orein bakar baten pisua
 - D. Itzalaren iraupena bakarrik
 
 **12. Karramarro batek algak eta molusku txikiak jaten ditu. Zein da ondorio zuzena?** · `nat-t4-v1-karramarro-maila`
 
 - A. Ekoizlea da beti
-- B. Kontsumitzailea da kate bakarrean soilik
-- C. Bi janari-bide ditu eta ez du kate guztietan maila bera
+- B. Algak eta moluskuak janda maila berean dago beti
+- C. Maila desberdinetan egon daiteke
 - D. Ez du elika-sareko loturarik
 
 **13. Lurzati ireki bakarrean estaldura gehiago jaitsi da hesitutako bakarrean baino. Zer esan daiteke?** · `nat-t4-v1-bi-lur-kausa`
 
 - A. Aldeak oreinen eragina frogatzen du behin betiko
-- B. Oreinak ez dira inoiz garrantzitsuak
+- B. Aldeak frogatzen du oreinek ez dutela landaredian eragiten
 - C. Hesiak beti handitzen du espezieen kopurua
-- D. Aldea oreinen eraginarekin bateragarria da; beste azalpenak egiaztatu behar dira
+- D. Aldea oreinen eraginarekin bateragarria da, baina ez da froga
 
 **14. Ibaiko uraren kalitatea okertu da, eta inguruko animaliek nahiz pertsonek ura erabiltzen dute. Zer aztertuko luke Osasun Bakarrak?** · `nat-t4-v1-one-health-kausa`
 
-- A. Animalien, pertsonen eta uraren egoeraren arteko lotura
+- A. Uraren eta bi taldeen osasunaren lotura
 - B. Pertsonen osasuna soilik, ura neurtu gabe
-- C. Landare kopurua soilik, gainerakoa alde batera utzita
+- C. Sareko landareen eta argiaren lotura, uraren kalitatea neurtu gabe
 - D. Animalien arteko lehia soilik
 
 **15. Simulazioa: A lurzatian estaldura % 80tik % 60ra doa; B-n, % 45etik % 35era. Zein izan da jaitsierarik handiena puntutan?** · `nat-t4-v1-lurzati-hasiera`
@@ -260,28 +260,28 @@ Pendiente de validación docente. Los datos de Salburua citados como simulación
 
 **17. Ereduko harrapariak gutxitu dira eta elikagaia ez da urritu. Zein esaldi da aurreikuspen zuhurra?** · `nat-t4-v1-baldintza-ehuneko`
 
-- A. Harrapakinak ugaritu litezke beste presioak antzekoak badira
+- A. Beste baldintzak antzekoak badira, ugaritu litezke
 - B. Harrapakin kopurua nahitaez bikoiztuko da
 - C. Harrapakin guztiek elikagai mota aldatuko dute
-- D. Ereduak dagoeneko frogatu du zenbat dauden
+- D. Ereduak harrapakinen erroldako balio zehatza frogatu du
 
 **18. Bi landare-espeziek leku bereko argi urria erabiltzen dute, eta bata hazteak besteari argia kentzen dio. Zer harreman adierazten du?** · `nat-t4-v1-harreman-lehia`
 
-- A. Deskonposizioa
-- B. Fotosintesi eza
-- C. Harraparitza
-- D. Lehia
+- A. Materia hila deskonposatzea
+- B. Argirik gabeko fotosintesia
+- C. Espezieen arteko harraparitza
+- D. Argia lortzeko lehia
 
 **19. «Hesitutako eremuan landare-estaldura handiagoa da; beraz, espezie gehiago daude». Zergatik ez da ondorioa zuzena?** · `nat-t4-v1-estaldura-nota`
 
 - A. Ehunekoak ezin direlako neurtu
 - B. Hesi guztiek landareak kentzen dituztelako
-- C. Espezie bakar batek azalera handia estal dezakeelako
-- D. Espezie kopurua beti berdina delako
+- C. Espezie bakarrak azalera handia har dezakeelako
+- D. Eremu parekatu guztiek espezie kopuru bera dutelako
 
 **20. Hesitutako eremua hasieran ere irekiarena baino berdeagoa zen. Zer informazio lagungarri gehitu behar da?** · `nat-t4-v1-hasierako-aldea`
 
-- A. Amaierako eremu baten argazki bakarra
-- B. Eremu bien aurreko eta ondorengo neurketak
+- A. Eremu bietako argazkiak, amaierako egun bakarrekoak
+- B. Bi eremuen aurreko eta ondoko datuak
 - C. Eremuen izenak bakarrik
 - D. Oreinak ikusi zituenaren izena

@@ -33,7 +33,7 @@ test('Natur: el modelo oculta la explicación hasta la respuesta y cambia al añ
   await page.getByRole('tab', {name:/1\. Ikasgai/}).click();
   await page.getByRole('button', {name:/4\. Atala Ekosistemak/}).click();
   const model = page.getByRole('region',{name:'Elika-sarea: egin aurreikuspena'});
-  const predict = model.getByLabel('Epe laburrean, zer gerta liteke untxiekin?');
+  const predict = model.getByLabel('Epe laburrean, zein ondorio babesten dute emandako datuek?');
   const reveal = model.getByRole('button',{name:'Azalpena ikusi'});
   await expect(reveal).toBeDisabled();
   await predict.selectOption('igoera');
