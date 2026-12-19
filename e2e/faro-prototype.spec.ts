@@ -44,10 +44,11 @@ test('320 px: experimento, error, primer intento, borrador aislado y repaso al d
   await expect(page.getByText('Ver pista',{exact:true})).toHaveCount(0);
   await page.getByLabel('Medida',{exact:true}).fill('75');
   await page.getByLabel('Unidad',{exact:true}).selectOption('cm');
+  await page.getByRole('button',{name:'Confirmar medida y unidad'}).click();
   await page.getByRole('radio',{name:content.check.reasons[0].label}).check();
   await page.getByRole('button',{name:'Comprobar',exact:true}).click();
   await expect(page.getByRole('status')).toContainText('Medida y unidad: Por reforzar');
-  await expect(page.getByRole('status')).toContainText('Razonamiento: Resuelto');
+  await expect(page.getByRole('status')).toContainText('Justificación elegida: Resuelto');
   await page.getByRole('button',{name:'Siguiente paso'}).click();
   await page.getByRole('button',{name:'Abrir el proyecto del faro'}).click();
   await page.getByRole('textbox',{name:'Mi propuesta'}).fill('Borrador ficticio: compruebo la ida y la vuelta.');
@@ -72,6 +73,7 @@ test('320 px: experimento, error, primer intento, borrador aislado y repaso al d
   await page.getByRole('button',{name:'Repasa con un caso nuevo'}).click();
   await page.getByLabel('Medida',{exact:true}).fill('8');
   await page.getByLabel('Unidad',{exact:true}).selectOption('cm');
+  await page.getByRole('button',{name:'Confirmar medida y unidad'}).click();
   await page.getByRole('radio',{name:content.review.reasons[1].label}).check();
   await page.getByRole('button',{name:'Comprobar',exact:true}).click();
   const evidence=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),FARO_ROUTE_KEY);

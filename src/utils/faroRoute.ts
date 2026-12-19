@@ -5,7 +5,13 @@ export const FARO_STAGES = ['experiment', 'game', 'check', 'project', 'review'] 
 export type FaroStage = typeof FARO_STAGES[number];
 export type MeasureDraft = { raw: string; unit: string; reason: string };
 export const emptyMeasure = (): MeasureDraft => ({ raw: '', unit: '', reason: '' });
-export type Attempt = { choice: number; correct: boolean; day: string; measure?: MeasureDraft };
+export type LockedMeasure = Pick<MeasureDraft,'raw'|'unit'>;
+export function lockableMeasure(value?: LockedMeasure): LockedMeasure | undefined {
+  if (!value || typeof value.raw !== 'string' || !/^\d{1,6}(?:[.,]\d{1,3})?$/.test(value.raw) ||
+      !['cm','m'].includes(value.unit)) return;
+  return {raw:value.raw, unit:value.unit};
+}
+export type Attempt = { choice: number; correct: boolean; day: string; measure?: MeasureDraft; lockedBeforeReason?: true };
 export type FaroState = {
   stage: FaroStage;
   started: boolean;
@@ -13,6 +19,7 @@ export type FaroState = {
   mapCm: number;
   game: { index: number; last?: Attempt; completed: number };
   measurement?: Partial<Record<'check'|'review',MeasureDraft>>;
+  locked?: Partial<Record<'check'|'review',LockedMeasure>>;
   first?: Attempt;
   review?: Attempt;
   projectEntered?: boolean;
@@ -46,6 +53,7 @@ export function readFaro(raw: string | null): FaroState {
         last: isAttempt(x.game?.last) ? x.game.last : undefined,
       },
       measurement: {check:cleanMeasure(x.measurement?.check), review:cleanMeasure(x.measurement?.review)},
+      locked: { check:lockableMeasure(x.locked?.check), review:lockableMeasure(x.locked?.review) },
       first: valid ? {...x.first!,measure:cleanMeasure(x.first?.measure)} : undefined,
       review: valid && isAttempt(x.review) ? {...x.review,measure:cleanMeasure(x.review.measure)} : undefined,
       projectEntered: valid && x.projectEntered === true,

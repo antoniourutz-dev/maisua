@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Compass, MapPin } from 'lucide-react';
 import type { FaroStage, FaroState, Attempt } from '../utils/faroRoute';
-import { FARO_STAGES, canReviewFaro, emptyMeasure, type MeasureDraft } from '../utils/faroRoute';
+import { FARO_STAGES, canReviewFaro, emptyMeasure, lockableMeasure, type MeasureDraft } from '../utils/faroRoute';
 import { FARO_SCALES, type FaroScale } from '../data/faroRouteContent';
 import './faro-route-prototype.css';
 
@@ -26,13 +26,15 @@ const es = {
   map:'En el mapa', ground:'Distancia real', lengths:[1,2,3,4,5], next:'Siguiente paso',
   hint:'Ver pista', good:'Bien razonado.', wrong:'Vamos a revisar el razonamiento.',
   tryAgain:'Volver a probar', verify:'Comprobar', current:'Tu evidencia',
-  first:'Primer intento sin ayuda', reviewEvidence:'Repaso posterior', pending:'Aún no realizado',
+  first:'Medida del primer intento (sin ayuda)', reviewEvidence:'Repaso posterior', pending:'Aún no realizado',
   correct:'Resuelto', revise:'Por reforzar', openDraft:'Retomar borrador', createDraft:'Abrir el proyecto del faro',
   notGrade:'Se guarda en este navegador. No es una nota oficial ni se envía al centro.',
   whenReview:'El repaso con otro caso estará disponible al día siguiente.',
   later:'Probar otro día', how:'Práctica: puedes consultar una pista y reintentar.',
   noHelp:'Una única respuesta inicial, sin pista. Después verás la explicación.',
-  number:'Medida', unit:'Unidad', choose:'Elige…', reasoning:'Razonamiento', valueUnit:'Medida y unidad', invalid:'Introduce un número, una unidad y una justificación.',
+  number:'Medida', unit:'Unidad', choose:'Elige…', reasoning:'Justificación elegida', valueUnit:'Medida y unidad', invalid:'Introduce un número válido y elige una unidad.',
+  lock:'Confirmar medida y unidad', locked:'Medida registrada',
+  legacy:'Intento anterior con opciones visibles',
   backProject:'Volver al proyecto', helpCount:'Rondas completadas',
 } as const;
 const eu: Record<Exclude<keyof typeof es,'lengths'>,string> & {lengths:readonly number[]} = {
@@ -48,7 +50,9 @@ const eu: Record<Exclude<keyof typeof es,'lengths'>,string> & {lengths:readonly 
   whenReview:'Beste kasu bateko errepasoa hurrengo egunean egongo da eskuragarri.',
   later:'Beste egun batean probatu', how:'Praktika: pista ikusi eta berriro saia zaitezke.',
   noHelp:'Hasierako erantzun bakarra, pistarik gabe. Ondoren azalpena ikusiko duzu.',
-  number:'Neurria', unit:'Unitatea', choose:'Aukeratu…', reasoning:'Arrazoibidea', valueUnit:'Neurria eta unitatea', invalid:'Idatzi zenbaki bat eta aukeratu unitatea eta arrazoia.',
+  number:'Neurria', unit:'Unitatea', choose:'Aukeratu…', reasoning:'Aukeratutako arrazoia', valueUnit:'Neurria eta unitatea', invalid:'Idatzi baliozko zenbaki bat eta aukeratu unitatea.',
+  lock:'Berretsi neurria eta unitatea', locked:'Neurria erregistratuta',
+  legacy:'Aurreko saiakera, aukerak ikusgai',
   backProject:'Itzuli proiektura', helpCount:'Amaitutako txandak',
 };
 export function faroStepLabel(step:FaroStage, language:'es'|'eu') { return (language==='eu'?eu:es)[step]; }
@@ -61,6 +65,8 @@ export function FaroRoutePrototype({route, update, content, day, language, hasDr
 }) {
   const t = language==='eu'?eu:es;
   const title = useRef<HTMLHeadingElement>(null);
+  const reasonHead = useRef<HTMLHeadingElement>(null);
+  const feedbackRef = useRef<HTMLDivElement>(null);
   const step = route.stage;
   const [invalid, setInvalid] = useState(false);
   useEffect(() => { title.current?.focus(); }, [step, route.game.index]);
@@ -70,13 +76,21 @@ export function FaroRoutePrototype({route, update, content, day, language, hasDr
   const question = step==='game' ? content.game[gameIndex] : undefined;
   const measuredStep = step==='check'||step==='review' ? step : undefined;
   const task = measuredStep ? content[measuredStep] : undefined;
-  const fields = measuredStep ? route.measurement?.[measuredStep] ?? emptyMeasure() : emptyMeasure();
+  const draft = measuredStep ? route.measurement?.[measuredStep] ?? emptyMeasure() : emptyMeasure();
+  const locked = measuredStep ? route.locked?.[measuredStep] : undefined;
+  const fields = { ...draft, ...locked };
   const setFields = (patch:Partial<MeasureDraft>) => {
     if (!measuredStep) return;
     setInvalid(false);
-    change({measurement:{...route.measurement,[measuredStep]:{...fields,...patch}}});
+    const next=locked ? {...fields,reason:patch.reason??fields.reason} : {...fields,...patch,reason:''};
+    change({measurement:{...route.measurement,[measuredStep]:next}});
   };
   const answered = step==='game' ? route.game.last : step==='check' ? route.first : route.review;
+  const hasLock=!!locked, hasAnswer=!!answered;
+  useEffect(() => {
+    if (hasAnswer) feedbackRef.current?.focus();
+    else if (hasLock) reasonHead.current?.focus();
+  }, [step, hasLock, hasAnswer]);
   const submit=(choice:number)=>{
     if (!question || answered) return;
     const {correct}=question.explain(choice);
@@ -86,15 +100,25 @@ export function FaroRoutePrototype({route, update, content, day, language, hasDr
   };
   const submitMeasure = () => {
     if(!measuredStep||!task||answered) return;
+    if(!locked){
+      const recorded=lockableMeasure(fields);
+      if(!recorded){setInvalid(true);return;}
+      change({locked:{...route.locked,[measuredStep]:recorded},
+        measurement:{...route.measurement,[measuredStep]:{...recorded,reason:''}}});
+      setInvalid(false);
+      return;
+    }
     const result=task.evaluate(fields);
     if(!result){setInvalid(true);return;}
-    const attempt={choice:task.reasons.findIndex(r=>r.id===fields.reason),correct:result.valueCorrect&&result.reasonCorrect,day,measure:fields};
+    const attempt={choice:task.reasons.findIndex(r=>r.id===fields.reason),correct:result.valueCorrect&&result.reasonCorrect,day,measure:fields,lockedBeforeReason:true as const};
     change(measuredStep==='check'?{first:attempt}:{review:attempt});
   };
   const measureFeedback=answered?.measure && task ? task.evaluate(answered.measure) : undefined;
   const formatted = new Intl.NumberFormat(language,{maximumFractionDigits:3});
   const measure = content.measure(route.scale,route.mapCm);
   const summary=(attempt?:Attempt)=>attempt ? attempt.correct?t.correct:t.revise : t.pending;
+  const firstMeasure = route.first?.lockedBeforeReason && route.first.measure ? content.check.evaluate(route.first.measure) : undefined;
+  const firstSummary = firstMeasure ? (firstMeasure.valueCorrect ? t.correct : t.revise) : summary(route.first);
   return <section className="faro-frame" lang={language} aria-labelledby="faro-heading">
     <div className="faro-head">
       <button className="faro-back" onClick={onHome}><ArrowLeft size={17} aria-hidden />{t.home}</button>
@@ -131,7 +155,7 @@ export function FaroRoutePrototype({route, update, content, day, language, hasDr
             {step==='game' && question.hint && <details><summary>{t.hint}</summary><p>{question.hint}</p></details>}
             {question.options.map((option,i)=><button key={i} disabled={!!answered} onClick={()=>submit(i)}>{option}</button>)}
           </fieldset>
-          {answered && <div role="status" className="faro-feedback">
+          {answered && <div ref={feedbackRef} tabIndex={-1} role="status" className="faro-feedback">
             <strong>{answered.correct?t.good:t.wrong}</strong>
             <p>{question.explain(answered.choice).message}</p>
           </div>}
@@ -143,7 +167,7 @@ export function FaroRoutePrototype({route, update, content, day, language, hasDr
         {task && <>
           <p>{t.noHelp}</p>
           <form onSubmit={e=>{e.preventDefault();submitMeasure();}} className="faro-choices">
-            <fieldset disabled={!!answered} className="faro-choices">
+            <fieldset disabled={!!answered || hasLock} className="faro-choices">
               <legend>{task.prompt}</legend>
               <div className="faro-inputs">
                 <label>{t.number}<input value={fields.raw} inputMode="decimal" maxLength={10} onChange={e=>{
@@ -151,6 +175,10 @@ export function FaroRoutePrototype({route, update, content, day, language, hasDr
                 }} /></label>
                 <label>{t.unit}<select aria-label={t.unit} value={fields.unit} onChange={e=>setFields({unit:e.target.value})}><option value="">{t.choose}</option><option>cm</option><option>m</option></select></label>
               </div>
+            </fieldset>
+            {!hasLock && !answered && <button className="faro-primary" type="submit">{t.lock}</button>}
+            {hasLock && !answered && <>
+              <h2 tabIndex={-1} ref={reasonHead}>{t.locked}: {locked?.raw} {locked?.unit}</h2>
               <fieldset className="faro-reasons">
                 <legend>{task.reasonLabel}</legend>
                 {task.reasons.map(r=><label key={r.id}>
@@ -159,11 +187,11 @@ export function FaroRoutePrototype({route, update, content, day, language, hasDr
                   <span>{r.label}</span>
                 </label>)}
               </fieldset>
-              {!answered && <button className="faro-primary" type="submit">{t.verify}</button>}
-            </fieldset>
+              <button className="faro-primary" type="submit" disabled={!fields.reason}>{t.verify}</button>
+            </>}
           </form>
           {invalid && !answered && <p role="alert">{t.invalid}</p>}
-          {measureFeedback && <div role="status" className="faro-feedback">
+          {measureFeedback && <div ref={feedbackRef} tabIndex={-1} role="status" className="faro-feedback">
             <strong>{t.valueUnit}: {measureFeedback.valueCorrect?t.correct:t.revise}</strong><p>{measureFeedback.feedback}</p>
             <strong>{t.reasoning}: {measureFeedback.reasonCorrect?t.correct:t.revise}</strong><p>{measureFeedback.reasonFeedback}</p>
           </div>}
@@ -181,7 +209,7 @@ export function FaroRoutePrototype({route, update, content, day, language, hasDr
         <h2><BookOpen size={19} aria-hidden /> {t.current}</h2>
         <dl>
           <div><dt>{t.game}</dt><dd>{route.game.completed}/{content.game.length}</dd></div>
-          <div><dt>{t.first}</dt><dd>{summary(route.first)}</dd></div>
+          <div><dt>{route.first && !route.first.lockedBeforeReason?t.legacy:t.first}</dt><dd>{firstSummary}</dd></div>
           <div><dt>{t.reviewEvidence}</dt><dd>{summary(route.review)}</dd></div>
         </dl>
         <p><CheckCircle2 size={16} aria-hidden />{t.notGrade}</p>

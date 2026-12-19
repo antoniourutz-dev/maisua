@@ -55,10 +55,15 @@ export function evaluateFaroMeasure(item: FaroMeasure, raw: string, unit: string
   const reason = evaluateFaroChoice(item.reasoning, option);
   if (!reason) return;
   const valueCorrect = value === item.value && unit === item.unit;
+  const toCm = (n: number, u: string) => u === 'm' ? n * 100 : n;
+  const equivalent = unit !== item.unit && Math.abs(toCm(value, unit) - toCm(item.value, item.unit)) < 1e-8;
   return {
     valueCorrect,
     reasonCorrect: reason.correct,
-    feedback: valueCorrect ? item.explanation : item.retry,
+    feedback: valueCorrect ? item.explanation : equivalent
+      ? t(`La distancia es equivalente. Exprésala en la unidad pedida: ${item.unit}.`,
+          `Distantzia baliokidea da. Adierazi eskatutako unitatean: ${item.unit}.`)
+      : item.retry,
     reasonFeedback: reason.feedback,
     // These are dimensions of evidence, not a grade.
   };
