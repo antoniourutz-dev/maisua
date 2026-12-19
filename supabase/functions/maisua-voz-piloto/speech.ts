@@ -1,4 +1,5 @@
 import models from './models.json' with { type: 'json' };
+import type { Reserve } from './quota.ts';
 
 const voices = { 'en-GB': 'en-GB-SoniaNeural', 'fr-FR': 'fr-FR-DeniseNeural' } as const;
 type Locale = keyof typeof voices;
@@ -103,7 +104,6 @@ export function validWav(audio: ArrayBuffer) {
 }
 
 const responseHeaders = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Cache-Control': 'no-store',
@@ -122,29 +122,62 @@ const audioResponse = (audio: Blob) =>
 const escapeText = (s: string) =>
   s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
+const catalogue = Object.values(models) as Model[];
+const maxBody = 1_000_000;
+
+// Enforce the size while streaming, even when Content-Length is absent.
+async function boundedMultipart(req: Request) {
+  const claimed = req.headers.get('content-length');
+  if (claimed !== null && (!/^\d+$/.test(claimed) || Number(claimed) > maxBody)) return 'large';
+  const contentType = req.headers.get('content-type');
+  if (!contentType?.toLowerCase().startsWith('multipart/form-data;') || !req.body)
+    return 'invalid';
+  const reader = req.body.getReader();
+  const bytes = new Uint8Array(maxBody);
+  let length = 0;
+  let expired = false;
+  const timer = setTimeout(() => {
+    expired = true;
+    void reader.cancel().catch(() => undefined);
+  }, 5000);
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value.byteLength > maxBody - length) {
+        void reader.cancel().catch(() => undefined);
+        return 'large';
+      }
+      bytes.set(value, length);
+      length += value.byteLength;
+    }
+  } catch {
+    return 'invalid';
+  } finally {
+    clearTimeout(timer);
+    reader.releaseLock();
+  }
+  if (expired) return 'invalid';
+  return new Response(bytes.subarray(0, length), { headers: { 'Content-Type': contentType } })
+    .formData().catch(() => 'invalid' as const);
+}
+
 export function speechHandler(
   publishable: string[],
   speechKey: string | undefined,
   send: typeof fetch = fetch,
-  { allowedOrigins = '', region = 'francecentral' } = {},
+  { allowedOrigins = '', region = '', enabled = false, reserve }: {
+    allowedOrigins?: string;
+    region?: string;
+    enabled?: boolean;
+    reserve?: Reserve;
+  } = {},
 ) {
-  const origins = allowedOrigins.split(',').map((s) => s.trim()).filter(Boolean);
-  const hits = new Map<string, number[]>();
-  // Keep the pilot's rolling per-IP limit. Expire inactive entries in memory.
-  function limited(req: Request) {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
-    const cutoff = Date.now() - 60_000;
-    for (const [address, times] of hits) {
-      if (times[times.length - 1] <= cutoff) hits.delete(address);
-    }
-    const recent = (hits.get(ip) ?? []).filter((t) => t > cutoff);
-    if (recent.length >= 20 || (!hits.has(ip) && hits.size >= 4096)) return true;
-    recent.push(Date.now());
-    hits.set(ip, recent);
-    return false;
-  }
-
-  // F0 also enforces its resource-wide quota across independent isolates.
+  const origins = allowedOrigins.split(',').map((s) => s.trim()).filter((s) => {
+    try { return new URL(s).origin === s && s.startsWith('https://'); }
+    catch { return false; }
+  });
+  // This is only an isolate guard. All new Azure calls also need a shared permit.
   let occupied = false;
   const cache = new Map<string, Blob>();
   async function handle(req: Request): Promise<Response> {
@@ -154,8 +187,9 @@ export function speechHandler(
     const api = req.headers.get('apikey');
     if (!api || !publishable.includes(api) || req.headers.get('Authorization') !== 'Bearer ' + api)
       return error(403, 'forbidden');
-    if (limited(req)) return error(429, 'rate_limited');
-    if (!speechKey || !/^[a-z0-9]+$/.test(region)) return error(500, 'unavailable');
+    const reserveCall = reserve;
+    if (!enabled || !speechKey || region !== 'francecentral' || !reserveCall || !origins.length)
+      return error(403, 'unavailable');
     const query = new URL(req.url).searchParams;
     let model: Model | undefined,
       id = '';
@@ -165,10 +199,19 @@ export function speechHandler(
       model = models[id as keyof typeof models] as Model;
       const previous = cache.get(id);
       if (previous) return audioResponse(previous);
-    }
+    } else if (query.size) return error(400, 'invalid_request');
     if (occupied) return error(429, 'busy');
     occupied = true;
     try {
+      async function permit(call: Reserve) {
+        const outcome = await call();
+        if (outcome === 'daily' || outcome === 'monthly' || outcome === 'rate') {
+          const denied = error(429, outcome === 'rate' ? 'rate_limited' : 'quota_limited');
+          if (outcome === 'rate') denied.headers.set('Retry-After', '60');
+          return denied;
+        }
+        if (outcome !== 'ok') return error(502, 'quota_unavailable');
+      }
       const headers = new Headers({ 'Ocp-Apim-Subscription-Key': speechKey });
       if (model) {
         const { locale, text } = model;
@@ -183,6 +226,8 @@ export function speechHandler(
           '">' +
           escapeText(text) +
           '</voice></speak>';
+        const denied = await permit(reserveCall);
+        if (denied) return denied;
         const result = await send(
           `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`,
           {
@@ -201,26 +246,24 @@ export function speechHandler(
         cache.set(id, audio);
         return audioResponse(audio);
       }
-      if (Number(req.headers.get('content-length')) > 2100000) return error(413, 'too_large');
-      if (!req.headers.get('content-type')?.startsWith('multipart/form-data'))
+      const form = await boundedMultipart(req);
+      if (form === 'large') return error(413, 'too_large');
+      if (form === 'invalid' || [...form.keys()].length !== 3 ||
+        ['audio', 'referenceText', 'language'].some((key) => form.getAll(key).length !== 1))
         return error(400, 'invalid_request');
-      const form = await req.formData().catch(() => null);
-      const file = form?.get('audio'),
-        text = form?.get('referenceText'),
-        language = form?.get('language');
-      if (
-        !(file instanceof File) ||
-        typeof text !== 'string' ||
-        !text.trim() ||
-        text.length > 300 ||
-        (language !== 'en-GB' && language !== 'fr-FR')
-      )
+      const file = form.get('audio');
+      const text = form.get('referenceText');
+      const language = form.get('language');
+      if (!(file instanceof Blob) || typeof text !== 'string' || text.length > 300)
         return error(400, 'invalid_request');
-      if (file.size > 2_000_000) return error(413, 'too_large');
+      const line = catalogue.find((item) => item.locale === language && item.text === text.normalize('NFC'));
+      if (!line) return error(400, 'unknown_phrase');
       const wav = await file.arrayBuffer();
       if (!validWav(wav)) return error(400, 'invalid_wav');
+      const denied = await permit(reserveCall);
+      if (denied) return denied;
       const config = {
-        ReferenceText: text,
+        ReferenceText: line.text,
         GradingSystem: 'HundredMark',
         Dimension: 'Comprehensive',
         Granularity: 'Phoneme',
@@ -234,7 +277,7 @@ export function speechHandler(
       headers.set('Accept', 'application/json');
       const result = await send(
         `https://${region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=` +
-          language +
+          line.locale +
           '&format=detailed',
         {
           method: 'POST',
@@ -262,11 +305,11 @@ export function speechHandler(
 
   return async (req: Request): Promise<Response> => {
     const origin = req.headers.get('origin');
-    if (!origins.length) return handle(req);
     const denied = origin && !origins.includes(origin);
     const response = denied ? error(403, 'origin_not_allowed') : await handle(req);
     response.headers.set('Vary', 'Origin');
-    response.headers.set('Access-Control-Allow-Origin', denied || !origin ? origins[0] : origin);
+    response.headers.delete('Access-Control-Allow-Origin');
+    if (origin && !denied) response.headers.set('Access-Control-Allow-Origin', origin);
     return response;
   };
 }

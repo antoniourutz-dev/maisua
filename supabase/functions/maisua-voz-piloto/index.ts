@@ -1,3 +1,4 @@
+import { quotaClient } from './quota.ts';
 import { speechHandler } from './speech.ts';
 
 declare const Deno: {
@@ -8,9 +9,18 @@ declare const Deno: {
 const keys: Record<string, string> = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') ?? '{}');
 const local = Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
 if (local) keys.local = local;
+const enabled = Deno.env.get('MAISUA_ORAL_AZURE_ENABLED') === 'true';
+const reserve = enabled
+  ? quotaClient(
+      Deno.env.get('SUPABASE_URL'),
+      (JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}') as { default?: string }).default,
+    )
+  : undefined;
 Deno.serve(
-  speechHandler(Object.values(keys), Deno.env.get('AZURE_SPEECH_KEY'), fetch, {
+  speechHandler(Object.values(keys), enabled ? Deno.env.get('AZURE_SPEECH_KEY') : undefined, fetch, {
     allowedOrigins: Deno.env.get('ALLOWED_ORIGINS'),
     region: Deno.env.get('AZURE_SPEECH_REGION'),
+    enabled,
+    reserve,
   }),
 );
