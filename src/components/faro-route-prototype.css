@@ -1,0 +1,39 @@
+.faro-frame{max-width:62rem;margin:0 auto;padding:1rem clamp(.8rem,4vw,2rem) 2rem;color:#153a34;overflow-wrap:anywhere}
+.faro-head,.faro-card h2,.faro-kicker,.faro-distance,.faro-evidence p{display:flex;align-items:center;gap:.45rem}
+.faro-head{justify-content:space-between;margin-bottom:1rem;font-weight:650;font-size:.84rem;flex-wrap:wrap}
+.faro-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:1rem;align-items:start}
+.faro-card{background:#fff;border:1px solid #cde2d9;border-radius:1.35rem;padding:clamp(1rem,3vw,1.6rem);display:grid;gap:.9rem;min-width:0}
+.faro-card h1{font:800 clamp(1.65rem,5vw,2.4rem)/1.08 var(--font-display,system-ui)}
+.faro-card h2{font-weight:770;font-size:1.15rem}
+.faro-kicker{font-size:.77rem;font-weight:800;text-transform:uppercase;letter-spacing:.045em;color:#166453}
+.faro-back,.faro-primary,.faro-secondary,.faro-choices button{min-height:44px;border-radius:.7rem;padding:.54rem .8rem}
+.faro-back,.faro-primary,.faro-secondary{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;justify-self:start;font-weight:750}
+.faro-back,.faro-secondary,.faro-choices button{border:1px solid #abcbbf;background:white;color:#174e42}
+.faro-primary{background:#096655;color:white;border:1px solid #096655;text-align:left}
+.faro-frame :is(button,select,summary):focus-visible{outline:3px solid #6c3aaa;outline-offset:3px}
+.faro-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.faro-inputs label,.faro-choices{display:grid;gap:.46rem}
+.faro-inputs select{min-height:44px;border:1px solid #abcbbf;border-radius:.55rem;width:100%;padding:.4rem;background:#fff}
+.faro-distance{background:#e6f4ee;padding:.7rem;border-radius:.75rem;flex-wrap:wrap}
+.faro-distance strong{font-size:1.28rem}
+.faro-table{width:100%;border-collapse:collapse;font-size:.83rem}
+.faro-table :is(th,td){text-align:left;padding:.38rem .24rem;border-bottom:1px solid #cde2d9}
+.faro-choices legend{font-weight:760;margin-bottom:.6rem}
+.faro-choices button{text-align:left}
+.faro-choices button:disabled{opacity:.7}
+.faro-feedback{border-left:4px solid #22826b;background:#e6f4ee;padding:.6rem .8rem;border-radius:.4rem}
+.faro-evidence dl{display:grid;gap:.65rem}
+.faro-evidence dl div{display:grid;gap:.12rem}
+.faro-evidence dt{font-weight:750}
+.faro-evidence :is(dd,p),.faro-note{font-size:.86rem;color:#405f56}
+.faro-frame svg{flex:none}
+@media (max-width:650px){.faro-grid{grid-template-columns:minmax(0,1fr)}}
+.faro-choices fieldset,.faro-card legend,.faro-choices label{min-width:0}
+.faro-choices input,.faro-choices select{font:inherit;min-height:44px;width:100%;border:1px solid #abcbbf;border-radius:.55rem;padding:.4rem;background:#fff;color:#153a34}
+.faro-choices input:focus-visible{outline:3px solid #6c3aaa;outline-offset:3px}
+.faro-map{background:#e6f4ee;padding:.7rem;border-radius:.75rem;min-width:0}
+.faro-map-line{display:flex;justify-content:flex-end;align-items:end;height:1.75rem;border-bottom:3px dashed #176b58;color:#176b58}
+.faro-map .faro-distance{padding:.52rem 0 0}
+.faro-reasons{display:grid;gap:.45rem}
+.faro-reasons label{display:flex;align-items:flex-start;gap:.55rem;border:1px solid #cde2d9;border-radius:.65rem;padding:.58rem;min-height:44px}
+.faro-reasons input{flex:none;width:1.04rem;min-height:1.04rem;margin-top:.18rem;padding:0;accent-color:#096655}
