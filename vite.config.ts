@@ -7,6 +7,15 @@ import { defineConfig } from 'vite';
 
 export default defineConfig(() => {
   return {
+    define: {
+      'import.meta.env.MAISUA_CONVERSATION_DEMO': JSON.stringify(
+        String(
+          (process.env.VERCEL_ENV === 'preview' &&
+            process.env.VERCEL_GIT_COMMIT_REF === 'urutz/t13-conversar-simulacion') ||
+          (process.env.VERCEL !== '1' && !process.env.VERCEL_ENV && process.env.MAISUA_CONVERSATION_DEMO === '1'),
+        ),
+      ),
+    },
     build: {
       rolldownOptions: {
         output: {
