@@ -47,9 +47,17 @@ const es = {
   erase: 'Borrar grabación',
   first: 'Escucha la frase y repítela en voz alta. Tienes 30 segundos.',
   ready: 'Lee solo la frase. Al terminar, espera un instante antes de parar.',
+  privacyTitle: 'Antes de grabar: corrección en línea',
   privacy:
-    'Al terminar o llegar a 30 s, enviamos tu voz a Azure para corregirla. Puedes cancelar antes del envío. La grabación solo queda en memoria hasta que la borres, vuelvas a grabar, cambies de frase o modo, o salgas.',
-  local: 'Tu voz se queda en este dispositivo. Se borra al salir o cambiar de frase.',
+    'Al pulsar Terminar o llegar a 30 segundos, Maisua envía tu grabación, la frase del ejercicio y su idioma a Microsoft Azure Speech a través de Supabase para evaluar tu pronunciación. Lee solo la frase, sin añadir nombres ni otros datos personales. Puedes cancelar antes del envío.',
+  privacyStorage:
+    'Maisua no guarda tu audio ni el texto reconocido en el historial. La copia para escuchar se mantiene en la memoria del navegador hasta que la borres, vuelvas a grabar, cambies de frase o modo, o salgas. Microsoft indica que no conserva los datos de la evaluación de pronunciación en tiempo real.',
+  privacySource: 'Cómo trata Microsoft estos datos (en inglés)',
+  privacyAllow: 'Quiero enviar mi voz para corregir la pronunciación',
+  privacyChoice:
+    'Es opcional. Puedes desmarcarlo o elegir Práctica libre para grabar sin enviar tu voz.',
+  local:
+    'Tu grabación no se envía. Solo queda en la memoria de este navegador hasta que la borres, vuelvas a grabar, cambies de frase o modo, o salgas.',
   previous: 'Anterior',
   next: 'Siguiente',
   reset: 'Reiniciar',
@@ -171,9 +179,17 @@ const eu: typeof es = {
   erase: 'Ezabatu grabazioa',
   first: 'Entzun esaldia eta errepikatu ozen. 30 segundo dituzu.',
   ready: 'Irakurri esaldia soilik. Amaitzean, itxaron une bat gelditu aurretik.',
+  privacyTitle: 'Grabatu aurretik: lineako zuzenketa',
   privacy:
-    'Amaitzean edo 30 s igarotzean, ahotsa Azurera bidaliko dugu zuzentzeko. Bidali aurretik utz dezakezu. Grabazioa memorian soilik egongo da, ezabatu, berriro grabatu, esaldiz edo moduz aldatu edo irten arte.',
-  local: 'Zure ahotsa gailu honetan geratzen da. Irtetean edo esaldiz aldatzean ezabatzen da.',
+    'Amaitu sakatzean edo 30 segundo igarotzean, Maisuak grabazioa, ariketako esaldia eta haren hizkuntza bidaltzen dizkio Microsoft Azure Speech-i Supabase bidez, zure ahoskera ebaluatzeko. Irakurri esaldia bakarrik, izenik edo bestelako datu pertsonalik gehitu gabe. Bidali aurretik bertan behera utz dezakezu.',
+  privacyStorage:
+    'Maisuak ez ditu audioa eta ezagututako testua historian gordetzen. Entzuteko kopia arakatzailearen memorian geratzen da, grabazioa ezabatu, berriro grabatu, esaldiz edo moduz aldatu edo irten arte. Microsoften arabera, ez ditu denbora errealean egindako ahoskera-ebaluazioaren datuak gordetzen.',
+  privacySource: 'Microsoften datu-tratamendua (ingelesez)',
+  privacyAllow: 'Nire ahotsa bidali nahi dut ahoskera zuzentzeko',
+  privacyChoice:
+    'Aukerakoa da. Marka ken dezakezu edo Praktika librea aukeratu, ahotsa bidali gabe grabatzeko.',
+  local:
+    'Grabazioa ez da bidaltzen. Arakatzaile honen memorian bakarrik geratzen da, grabazioa ezabatu, berriro grabatu, esaldiz edo moduz aldatu edo irten arte.',
   previous: 'Aurrekoa',
   next: 'Hurrengoa',
   reset: 'Berrabiarazi',
