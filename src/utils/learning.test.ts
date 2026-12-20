@@ -98,3 +98,43 @@ test('Dos sesiones mixtas sucesivas dan prioridad a materias aún no practicadas
   const second = makeSession(next.results, day, 5);
   assert.equal(new Set([...first, ...second].map((x) => x.subject)).size, 10);
 });
+
+test('P0: comprobaciones de lección aisladas por materia y de los intentos de Repaso', async () => {
+  const { quickCheckKey, recordQuickCheck } = await import('./learning');
+  const firsts = (['matematicas', 'euskara', 'natur-zientziak', 'english'] as const).map((id) =>
+    bank.find((q) => q.subject === id && q.key.startsWith('check/'))!);
+  assert.ok(firsts.every(Boolean));
+  const [math, ...other] = firsts;
+  let state = recordQuickCheck(empty, math.subject, math.lesson!, math.correctIndex, day);
+  state = JSON.parse(JSON.stringify(state));
+  assert.equal(state.quickChecks?.[math.key], math.correctIndex);
+  for (const q of other) {
+    assert.equal(state.quickChecks?.[q.key], undefined);
+    assert.equal(state.results[q.key], undefined);
+    assert.notEqual(quickCheckKey(q.subject, math.lesson!), math.key);
+  }
+  state = recordAnswer(state, other[0].key, other[0].correctIndex, day);
+  assert.equal(state.quickChecks?.[other[0].key], undefined);
+  assert.equal(recordQuickCheck(state, other[0].subject, math.lesson!, 0, day), state);
+});
+
+test('P0: migración conserva intentos y trabajos sin contar las rachas ni respuestas antiguas como nuevas', async () => {
+  const { migrateReviewHistory } = await import('./learning');
+  const result = { picked: q.correctIndex, hits: 8, attempts: 12, streak: 6, due: '2027-01-30' };
+  const old = { ...empty, reviewHistoryVersion: undefined, notes: { lesson: 'nota' },
+    work: { project: { text: 'proyecto', checks: [true], done: true } },
+    results: { [q.key]: result, 'check/undefined': result, 'check/mat-t1': result } };
+  const state = migrateReviewHistory(old, day);
+  assert.deepEqual(state.legacyQuickChecks, { 'check/undefined': result, 'check/mat-t1': result });
+  assert.deepEqual(Object.keys(state.results), [q.key]);
+  assert.equal(state.results[q.key].streak, 0);
+  assert.equal(state.results[q.key].due, day);
+  assert.equal(state.results[q.key].lastBeforeOptionCorrection, true);
+  assert.deepEqual(state.results[q.key].beforeOptionCorrection, { hits: 8, attempts: 12 });
+  assert.equal(state.notes, old.notes);
+  assert.equal(state.work, old.work);
+  const next = recordAnswer(state, q.key, q.correctIndex, day);
+  assert.equal(next.results[q.key].streak, 1);
+  assert.equal(next.results[q.key].hits - next.results[q.key].beforeOptionCorrection!.hits, 1);
+  assert.equal(migrateReviewHistory(next, day), next);
+});

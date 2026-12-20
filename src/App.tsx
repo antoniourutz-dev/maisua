@@ -51,7 +51,7 @@ const SubjectWorkspace = lazy(() =>
 );
 import { LearningContext, Notebook, ReviewBank } from './components/Learning';
 import { Projects } from './components/Projects';
-import { byKey, dueQuestions, learningKey, loadLearning, recordAnswer } from './utils/learning';
+import { byKey, dueQuestions, learningKey, loadLearning, quickCheckKey, recordAnswer, recordQuickCheck } from './utils/learning';
 import { getLocalDateKey, normalizeEngagementForToday } from './utils/engagementEngine';
 const CourseSummary = lazy(() =>
   import('./components/CourseSummary').then((m) => ({ default: m.CourseSummary })),
@@ -255,7 +255,7 @@ export default function App() {
     ) {
       next = {
         ...next,
-        topic: learning.recent.find((id) => byKey.get('check/' + id)?.subject === view.subjectId),
+        topic: learning.recent.find((id) => byKey.has(quickCheckKey(view.subjectId, id))),
       };
     }
     if (JSON.stringify(next) !== JSON.stringify(view)) {
@@ -503,11 +503,11 @@ export default function App() {
   const handleResetProgress = () => {
     if (
       !window.confirm(
-        '¿Reiniciar puntos, rachas, resultados y repasos de todas las materias? Se conservarán el cuaderno, los proyectos y el taller.',
+        '¿Reiniciar puntos, rachas, resultados y repasos de todas las materias? Se conservarán el cuaderno, los proyectos, los borradores y el taller.',
       )
     )
       return;
-    setLearning((s) => ({ ...s, results: {}, examDraft: {}, recent: [] }));
+    setLearning((s) => ({ ...s, results: {}, quickChecks: {}, recent: [] }));
     const freshLengua = createInitialProgress();
     const freshSubjects = createInitialSubjectsProgress();
     const freshEngagement = createInitialEngagementState();
@@ -532,6 +532,8 @@ export default function App() {
         storageError,
         update: setLearning,
         answer,
+        answerQuickCheck: (subject, topic, picked) =>
+          setLearning((s) => recordQuickCheck(s, subject, topic, picked, getLocalDateKey())),
         go: navigate,
         today,
         studio: studioState,
