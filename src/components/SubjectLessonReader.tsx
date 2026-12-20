@@ -18,7 +18,7 @@ import {
   Target,
   XCircle,
 } from 'lucide-react';
-import type { SubjectAccent, SubjectLanguage, SubjectTopic } from '../types/subjects';
+import type { NonLenguaSubjectId, SubjectAccent, SubjectLanguage, SubjectTopic } from '../types/subjects';
 import { lessonById } from '../utils/learning';
 import { getLessonEnrichment } from '../data/subjectLessonsIndex';
 import { getImmersionStrings } from '../utils/i18nImmersion';
@@ -28,6 +28,7 @@ import { LessonInteractiveSimulator } from './LessonInteractiveSimulator';
 import { ExamTrapVisualCard, WorkedExampleFlowGraphic } from './TeachingStepGraphics';
 
 interface SubjectLessonReaderProps {
+  subjectId: NonLenguaSubjectId;
   initialTopic?: string;
   topics: SubjectTopic[];
   language: SubjectLanguage;
@@ -115,6 +116,7 @@ const ACCENT_CLASSES: Record<
 };
 
 export function SubjectLessonReader({
+  subjectId,
   initialTopic,
   topics,
   language,
@@ -126,7 +128,7 @@ export function SubjectLessonReader({
   useEffect(() => {
     if (initialTopic) document.getElementById('lesson-tools')?.scrollIntoView();
   }, [initialTopic]);
-  const { answer, state, go } = useLearning();
+  const { masteryAttempt, answer, state, go } = useLearning();
   const selectedIdx = Math.max(
     0,
     topics.findIndex((t) => t.id === initialTopic),
@@ -622,6 +624,8 @@ export function SubjectLessonReader({
                     disabled={hasAnsweredCheck}
                     onClick={() => {
                       answer('check/' + topic.id, optIdx);
+                      masteryAttempt('lesson-check/' + subjectId + '/' + topic.id, subjectId, 'practice',
+                        optIdx === enrichment.quickCheck.correctIndex ? 'first-correct' : 'first-miss');
                       again(false);
                     }}
                     className={`text-left rounded-xl border-2 p-3.5 text-sm sm:text-base font-semibold transition-colors min-h-[50px] ${btnCls}`}

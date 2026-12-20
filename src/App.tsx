@@ -1,6 +1,6 @@
 import { useWorkshop } from './utils/useWorkshop';
 import { FocusClock } from './components/FocusClock';
-import { Component, type ReactNode, lazy, Suspense, useEffect, useState } from 'react';
+import { Component, type ReactNode, lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type {
   AppView,
   CourseProgress,
@@ -51,7 +51,8 @@ const SubjectWorkspace = lazy(() =>
 );
 import { LearningContext, Notebook, ReviewBank } from './components/Learning';
 import { Projects } from './components/Projects';
-import { byKey, dueQuestions, learningKey, loadLearning, recordAnswer } from './utils/learning';
+import { masterySummary, recordMastery, type MasteryOutcome, type MasterySource } from './utils/masteryPoints';
+import { bank, byKey, dueQuestions, learningKey, loadLearning, recordAnswer } from './utils/learning';
 import { getLocalDateKey, normalizeEngagementForToday } from './utils/engagementEngine';
 const CourseSummary = lazy(() =>
   import('./components/CourseSummary').then((m) => ({ default: m.CourseSummary })),
@@ -99,6 +100,14 @@ class ScreenBoundary extends Component<{ children: ReactNode; leave: () => void 
   }
 }
 
+// Ambiguous pre-fix question keys must never be treated as evidence of mastery.
+const bankKeys = new Set<string>();
+const ambiguousKeys = new Set(bank.filter((q) => {
+  const duplicate = bankKeys.has(q.key);
+  bankKeys.add(q.key);
+  return duplicate;
+}).map((q) => q.key));
+
 export default function App() {
   const library = useWorkshop();
   const [progress, setProgress] = useState<CourseProgress>(() => loadProgress());
@@ -140,10 +149,39 @@ export default function App() {
       window.removeEventListener('focus', refresh);
     };
   }, []);
-  const answer = (key: string, picked: number, beforeOptionCorrection = false) => {
+  const legacyPoints = progress.points + subjectsProgress.points;
+  const mastery = masterySummary(learning.mastery);
+  const masteryAttempt = useCallback((key: string, subject: SubjectId, source: MasterySource, outcome: MasteryOutcome) => {
+    setLearning((s) => {
+      const ledger = s.mastery ?? {};
+      const next = recordMastery(ledger, key, subject, source, outcome);
+      return next === ledger ? s : { ...s, mastery: next };
+    });
+  }, []);
+  const questionMasteryKey = (q: NonNullable<ReturnType<typeof byKey.get>>) =>
+    q.key.startsWith('check/') ? 'lesson-check/' + q.subject + '/' + q.id : 'question/' + q.key;
+  const questionHelp = (key: string) => {
+    const q = byKey.get(key);
+    if (!q || ambiguousKeys.has(key)) return;
+    masteryAttempt(questionMasteryKey(q), q.subject, view.type === 'review' ? 'review' : 'practice', 'hint-seen');
+  };
+  const answer = (key: string, picked: number, beforeOptionCorrection = false, options?: {
+    assisted?: boolean;
+    examPassed?: boolean;
+    source?: MasterySource;
+  }) => {
     const q = byKey.get(key);
     if (!q) return;
-    setLearning((s) => recordAnswer(s, key, picked, getLocalDateKey(), beforeOptionCorrection));
+    setLearning((s) => {
+      const next = recordAnswer(s, key, picked, getLocalDateKey(), beforeOptionCorrection);
+      if (ambiguousKeys.has(key) || !Number.isInteger(picked) || q.options[picked] === undefined) return next;
+      const ledger = s.mastery ?? {};
+      const itemKey = questionMasteryKey(q);
+      const source = options?.source ?? (view.type === 'review' ? 'review' : view.type === 'games' ? 'game' : 'practice');
+      const outcome = beforeOptionCorrection || options?.examPassed === false || (s.results[key] && !ledger[itemKey])
+        ? 'prior' : options?.assisted ? 'assisted' : picked === q.correctIndex ? 'first-correct' : 'first-miss';
+      return { ...next, mastery: recordMastery(ledger, itemKey, q.subject, source, outcome) };
+    });
     if (beforeOptionCorrection) return;
     if (q.unitId && view.type === 'review' && picked !== q.correctIndex) {
       handleRecordMistake({ ...q, unitId: q.unitId }, picked);
@@ -206,7 +244,6 @@ export default function App() {
       if (unit.visitedTabs.includes(tab)) return prev;
       return {
         ...prev,
-        points: prev.points + 10,
         units: {
           ...prev.units,
           [unitId]: {
@@ -224,7 +261,6 @@ export default function App() {
       if (rec.visitedTabs.includes(tab)) return prev;
       return {
         ...prev,
-        points: prev.points + 10,
         subjects: {
           ...prev.subjects,
           [subjectId]: {
@@ -301,13 +337,12 @@ export default function App() {
     }
   };
 
-  const handleCompletePractice = (unitId: UnitId, exerciseId: string, pointsEarned: number) => {
+  const handleCompletePractice = (unitId: UnitId, exerciseId: string) => {
     setProgress((prev) => {
       const unit = prev.units[unitId];
       if (unit.practiceCompletedIds.includes(exerciseId)) return prev;
       return {
         ...prev,
-        points: prev.points + pointsEarned,
         units: {
           ...prev.units,
           [unitId]: {
@@ -334,7 +369,6 @@ export default function App() {
         ? score : Math.max(unit.bestTestScore, score);
       return {
         ...prev,
-        points: prev.points + score * 15,
         units: {
           ...prev.units,
           [unitId]: {
@@ -352,7 +386,6 @@ export default function App() {
   const handleFinishGame = (gameId: GameId, score: number, subjectFilter?: ArenaSubjectFilter) => {
     setProgress((prev) => ({
       ...prev,
-      points: prev.points + Math.round(score / 4),
       gameHighScores: {
         ...prev.gameHighScores,
         [gameId]: Math.max(prev.gameHighScores[gameId] ?? 0, score),
@@ -381,7 +414,6 @@ export default function App() {
       const next = resolveMistake(prev.mistakes, prev.masteredMistakeIds, questionId);
       return {
         ...prev,
-        points: prev.points + 15,
         mistakes: next.mistakes,
         masteredMistakeIds: next.masteredMistakeIds,
       };
@@ -400,7 +432,7 @@ export default function App() {
       const history = storeExamAttempt(prev, attempt);
       return attempt.beforeOptionCorrection
         ? history
-        : { ...history, points: prev.points + attempt.score * 20, mistakes: nextMistakes };
+        : { ...history, mistakes: nextMistakes };
     });
   };
 
@@ -410,7 +442,6 @@ export default function App() {
       if (rec.masteredFlashcardIds.includes(cardId)) return prev;
       return {
         ...prev,
-        points: prev.points + 15,
         subjects: {
           ...prev.subjects,
           [subjectId]: {
@@ -429,7 +460,6 @@ export default function App() {
       if (rec.completedPracticeIds.includes(practiceId)) return prev;
       return {
         ...prev,
-        points: prev.points + 25,
         subjects: {
           ...prev.subjects,
           [subjectId]: {
@@ -445,7 +475,6 @@ export default function App() {
   const handleFinishSubjectQuiz = (
     subjectId: NonLenguaSubjectId,
     gradeOver10: number,
-    correctCount: number,
   ) => {
     setSubjectsProgress((prev) => {
       const rec = prev.subjects[subjectId];
@@ -453,7 +482,6 @@ export default function App() {
         ? gradeOver10 : Math.max(rec.bestQuizGrade, gradeOver10);
       return {
         ...prev,
-        points: prev.points + correctCount * 15,
         subjects: {
           ...prev.subjects,
           [subjectId]: {
@@ -472,7 +500,6 @@ export default function App() {
       const rec = prev.subjects[subjectId];
       return {
         ...prev,
-        points: prev.points + Math.round(score / 4),
         subjects: {
           ...prev.subjects,
           [subjectId]: {
@@ -485,7 +512,7 @@ export default function App() {
     setDailyEngagement((prev) => recordEngagementActivity(prev, 'game'));
   };
 
-  const handleClaimMission = (missionId: DailyMissionItem['id'], rewardPoints: number) => {
+  const handleClaimMission = (missionId: DailyMissionItem['id']) => {
     if (dailyEngagement.claimedMissionIds.includes(missionId)) return;
     setDailyEngagement((prev) => {
       if (prev.claimedMissionIds.includes(missionId)) return prev;
@@ -494,10 +521,6 @@ export default function App() {
         claimedMissionIds: [...prev.claimedMissionIds, missionId],
       };
     });
-    setSubjectsProgress((prev) => ({
-      ...prev,
-      points: prev.points + rewardPoints,
-    }));
   };
 
   const handleResetProgress = () => {
@@ -507,7 +530,7 @@ export default function App() {
       )
     )
       return;
-    setLearning((s) => ({ ...s, results: {}, examDraft: {}, recent: [] }));
+    setLearning((s) => ({ ...s, results: {}, mastery: {}, examDraft: {}, recent: [] }));
     const freshLengua = createInitialProgress();
     const freshSubjects = createInitialSubjectsProgress();
     const freshEngagement = createInitialEngagementState();
@@ -532,6 +555,9 @@ export default function App() {
         storageError,
         update: setLearning,
         answer,
+        questionHelp,
+        masteryAttempt,
+        legacyPoints,
         go: navigate,
         today,
         studio: studioState,
@@ -541,7 +567,7 @@ export default function App() {
       <div className="min-h-screen flex flex-col">
         <TopNav
           view={view}
-          points={progress.points + subjectsProgress.points}
+          points={mastery.points}
           due={dueQuestions(learning.results, today).length}
           search={() => openSearch()}
         />
@@ -552,7 +578,6 @@ export default function App() {
               ...s,
               pomodoroSessionsCompleted: s.pomodoroSessionsCompleted + 1,
             }));
-            setSubjectsProgress((s) => ({ ...s, points: s.points + 25 }));
           }}
         />
         {library.failed && (
@@ -658,9 +683,6 @@ export default function App() {
                   tab={view.tab ?? 'inicio'}
                   id={view.id}
                   date={view.date}
-                  onRewardPoints={(pts) =>
-                    setSubjectsProgress((prev) => ({ ...prev, points: prev.points + pts }))
-                  }
                 />
               )}
 
