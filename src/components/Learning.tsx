@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import type { StudyStudioState } from '../types/studio';
 import type { AppView } from '../types/course';
+import { masterySummary, type MasteryOutcome, type MasterySource } from '../utils/masteryPoints';
 import type { SubjectId } from '../types/subjects';
 import { ALL_SUBJECTS_CATALOG } from '../data/subjectsCatalog';
 import {
@@ -51,7 +52,12 @@ interface Learning {
   state: LearningState;
   storageError: boolean;
   update: Dispatch<SetStateAction<LearningState>>;
-  answer: (key: string, picked: number, beforeOptionCorrection?: boolean) => void;
+  answer: (key: string, picked: number, beforeOptionCorrection?: boolean, options?: {
+    assisted?: boolean; examPassed?: boolean; source?: MasterySource;
+  }) => void;
+  questionHelp: (key: string) => void;
+  masteryAttempt: (key: string, subject: SubjectId, source: MasterySource, outcome: MasteryOutcome) => void;
+  legacyPoints: number;
   go: Go;
   today: string;
 }
@@ -352,8 +358,9 @@ export function exportText(name: string, text: string) {
 }
 
 function Portfolio({ close }: { close: () => void }) {
-  const { studio, library, state, go, today } = useLearning();
+  const { studio, library, state, go, today, legacyPoints } = useLearning();
   const [subject, filter] = useState<SubjectId | ''>('');
+  const mastery = masterySummary(state.mastery, subject || undefined);
   const selected = ALL_SUBJECTS_CATALOG.filter((m) => !subject || m.id === subject);
   const completed = projects.filter(
     (p) =>
@@ -400,6 +407,12 @@ function Portfolio({ close }: { close: () => void }) {
           pregunta distinta. Los proyectos se autoevalúan.
         </p>
       </div>
+      <section className="sheet" aria-label="Dominio demostrado">
+        <h2>{mastery.points} puntos de dominio</h2>
+        <p>{mastery.hits} aciertos a la primera sin ayuda · {mastery.assisted} con ayuda (0 puntos).</p>
+        <p>Las visitas y los reintentos son actividad, no puntos de dominio.</p>
+        {!subject && <p>Puntuación anterior del navegador: {legacyPoints}, no incluida en el dominio.</p>}
+      </section>
       <div className="cards">
         {[
           [active.length, 'Preguntas practicadas'],
@@ -635,7 +648,7 @@ export function Notebook() {
 }
 
 export function ReviewBank({ subject, onActivity }: { subject?: SubjectId; onActivity: () => void }) {
-  const { state, go, answer, today } = useLearning();
+  const { questionHelp, state, go, answer, today } = useLearning();
   const [filter, setFilter] = useState(subject);
   useEffect(() => {
     setFilter(subject);
@@ -758,7 +771,7 @@ export function ReviewBank({ subject, onActivity }: { subject?: SubjectId; onAct
           {q.context && <p>{q.context}</p>}
           <h2>{q.prompt}</h2>
           {q.hint && (
-            <details>
+            <details onToggle={(e) => { if (e.currentTarget.open) questionHelp(q.key); }}>
               <summary>Necesito una pista</summary>
               <p>{q.hint}</p>
             </details>

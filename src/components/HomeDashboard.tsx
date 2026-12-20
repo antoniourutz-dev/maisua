@@ -1,3 +1,5 @@
+import { useLearning } from './Learning';
+import { masterySummary } from '../utils/masteryPoints';
 import { useState } from 'react';
 import {
   ArrowLeft,
@@ -129,7 +131,8 @@ export function HomeDashboard({
 
   const totalStars = calculateTotalStars(progress);
   const completionPct = calculateCourseCompletion(progress);
-  const studentRank = getStudentRank(totalStars, progress.points);
+  const { state } = useLearning();
+  const studentRank = getStudentRank(totalStars, masterySummary(state.mastery, 'lengua').points);
   const achievements = getUnlockedAchievements(progress);
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
 

@@ -360,6 +360,7 @@ export function SubjectWorkspace({
 
         {activeTab === 'teoria' && (
           <SubjectLessonReader
+            subjectId={subjectId}
             key={topic ?? subjectId}
             initialTopic={topic}
             topics={content.topics}
@@ -697,10 +698,11 @@ function GuidedPracticeRunner({
     .filter((i) => i >= 0);
   const helperTopicId = q.topicId ?? topicIds[idx % Math.max(1, topicIds.length)];
 
-  const { answer } = useLearning();
+  const { answer, questionHelp } = useLearning();
+  const practiceKey = subjectId + '/practice/' + q.id;
   const handleSelect = (optIdx: number) => {
     if (selected !== null) return;
-    answer(subjectId + '/practice/' + q.id, optIdx);
+    answer(practiceKey, optIdx);
     setSelected(optIdx);
     if (optIdx === q.correctIndex) {
       onComplete(subjectId, q.id);
@@ -749,7 +751,7 @@ function GuidedPracticeRunner({
           <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
-              onClick={() => setShowHint((h) => !h)}
+              onClick={() => { if (!showHint) questionHelp(practiceKey); setShowHint(!showHint); }}
               className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-amber-800 hover:underline"
             >
               <HelpCircle className="w-4 h-4" />
@@ -758,7 +760,7 @@ function GuidedPracticeRunner({
             {helperTopicId && (
               <button
                 type="button"
-                onClick={() => setShowVisualHelp((v) => !v)}
+                onClick={() => { if (!showVisualHelp) questionHelp(practiceKey); setShowVisualHelp(!showVisualHelp); }}
                 className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-violet-700 hover:underline"
               >
                 <Layers className="w-4 h-4" />
@@ -957,7 +959,7 @@ function SubjectChallengeAndQuiz({
 
   const handleQuickAnswer = (pickedTrue: boolean) => {
     if (rFeedback) return;
-    answer('tf/' + subjectId + '/' + currentRound.id, pickedTrue ? 0 : 1);
+    answer('tf/' + subjectId + '/' + currentRound.id, pickedTrue ? 0 : 1, false, { source: 'game' });
     const ok = pickedTrue === currentRound.isTrue;
     if (ok) {
       const nextStreak = streak + 1;

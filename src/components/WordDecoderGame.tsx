@@ -1,3 +1,4 @@
+import { useLearning } from './Learning';
 import { gameSet } from '../utils/play';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -147,6 +148,7 @@ export function WordDecoderGame({
   onFinish,
   onBackToHub,
 }: WordDecoderGameProps) {
+  const { masteryAttempt } = useLearning();
   const draw = () => gameSet(filter, getDecoderWordsForFilter, 8);
   const [words, redeal] = useState(draw);
   const t = LOCALE_COPY[language];
@@ -178,7 +180,7 @@ export function WordDecoderGame({
   const energyLeft = Math.max(0, MAX_DECODER_MISTAKES - wrongCount);
 
   const handleGuess = useCallback(
-    (rawLetter: string) => {
+    (rawLetter: string, viaHint = false) => {
       if (roundEnded || finished) return;
       const letter = normalizeDecoderChar(rawLetter);
       if (!letter || guessed.includes(letter)) return;
@@ -188,6 +190,8 @@ export function WordDecoderGame({
 
       if (isLetterInWord(current.word, letter)) {
         if (isWordSolved(current.word, nextGuessed)) {
+          masteryAttempt('game/word/' + current.id, current.subjectId, 'game',
+            usedHint || viaHint ? 'assisted' : wrongCount === 0 ? 'first-correct' : 'first-miss');
           const nextStreak = streak + 1;
           const pts = scoreDecoderRound(wrongCount, nextStreak, usedHint);
           setScore((prev) => prev + pts);
@@ -201,6 +205,7 @@ export function WordDecoderGame({
         }
       } else {
         const nextWrong = countWrongGuesses(current.word, nextGuessed);
+        masteryAttempt('game/word/' + current.id, current.subjectId, 'game', 'first-miss');
         setShakeKey((k) => k + 1);
         playGameSound(nextWrong >= MAX_DECODER_MISTAKES ? 'shield' : 'wrong', soundEnabled);
         if (nextWrong >= MAX_DECODER_MISTAKES) {
@@ -208,7 +213,7 @@ export function WordDecoderGame({
         }
       }
     },
-    [current.word, finished, guessed, roundEnded, soundEnabled, streak, usedHint, wrongCount],
+    [current.id, current.subjectId, current.word, masteryAttempt, finished, guessed, roundEnded, soundEnabled, streak, usedHint, wrongCount],
   );
 
   // Physical keyboard support
@@ -230,7 +235,8 @@ export function WordDecoderGame({
     const nextLetter = getNextHintLetter(current.word, guessed);
     if (!nextLetter) return;
     setUsedHint(true);
-    handleGuess(nextLetter);
+    masteryAttempt('game/word/' + current.id, current.subjectId, 'game', 'hint-seen');
+    handleGuess(nextLetter, true);
   };
 
   const handleNext = () => {
