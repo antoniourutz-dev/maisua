@@ -224,17 +224,20 @@ test.describe('Micrófono y corrección', () => {
       }, port);
       await page.setViewportSize({ width: 390, height: 844 });
       await start(page);
-      await btn(page, 'Repite y corrige').click();
-      if (!(await page.locator('.privacy').count())) {
+      if (!(await btn(page, 'Repite y corrige').isEnabled())) {
         await expect(page.locator('.oral')).toContainText('aún no está disponible');
-        await expect(btn(page, 'Grabar mi voz')).toHaveCount(0);
+        await expect(btn(page, 'Grabar mi voz')).toBeDisabled();
         expect(calls).toBe(0);
         return;
       }
+      await btn(page, 'Repite y corrige').click();
+      await expect(page.locator('.privacy')).toContainText('Supabase');
       await record(page);
       const stop = Date.now();
       await btn(page, 'Terminar').click();
-      await expect(page.locator('.oral')).toContainText('Un segundo');
+      await expect(btn(page, 'Enviar para corregir')).toBeVisible();
+      expect(calls).toBe(0);
+      await btn(page, 'Enviar para corregir').click();
       await expect(page.locator('.speechFeedback')).toContainText('69,8 / 100');
       expect(Date.now() - stop).toBeGreaterThanOrEqual(950);
       expect(calls).toBe(1);
@@ -300,11 +303,14 @@ test.describe('Micrófono y corrección', () => {
     });
     await start(page);
     test.skip(
-      (await btn(page, 'Práctica libre').getAttribute('aria-pressed')) === 'true',
+      !(await btn(page, 'Repite y corrige').isEnabled()),
       'Necesita las variables públicas de compilación',
     );
+    await btn(page, 'Repite y corrige').click();
     await record(page);
     await btn(page, 'Terminar').click();
+    await btn(page, 'Enviar para corregir').click();
+    await expect(page.locator('.speechFeedback')).toBeVisible();
     await btn(page, 'Escuchar mi voz').click();
     await expect(btn(page, 'Detener mi voz')).toBeVisible();
     await btn(page, 'Frase 2').click();
@@ -353,17 +359,19 @@ test.describe('Micrófono y corrección', () => {
     });
     await start(page, 'Français');
     test.skip(
-      (await btn(page, 'Práctica libre').getAttribute('aria-pressed')) === 'true',
+      !(await btn(page, 'Repite y corrige').isEnabled()),
       'Necesita las variables públicas de compilación',
     );
+    await btn(page, 'Repite y corrige').click();
     await btn(page, 'Escuchar frase').click();
     for (const [i, msg] of messages.entries()) {
-      await btn(page, 'Grabar mi voz').click();
+      await btn(page, i ? 'Volver a intentar' : 'Grabar mi voz').click();
       await expect(page.locator('.recordMeter')).toBeVisible();
       await page.waitForFunction(() => (window as any).mockSource.context.currentTime >= 1.5);
       await btn(page, 'Terminar').click();
+      await btn(page, 'Enviar para corregir').click();
       await expect(page.locator('.oral [role="alert"]')).toContainText(msg);
-      await expect(btn(page, 'Grabar mi voz')).toBeEnabled();
+      await expect(btn(page, 'Volver a intentar')).toBeEnabled();
       await expect(page.locator('.speechFeedback')).toHaveCount(0);
       expect(calls).toBe(i + 1);
     }
@@ -427,11 +435,13 @@ test('Un 100 en todo ofrece la prueba de omisión sin sumar otro ejercicio ni re
   });
   await start(page);
   test.skip(
-    (await btn(page, 'Práctica libre').getAttribute('aria-pressed')) === 'true',
+    !(await btn(page, 'Repite y corrige').isEnabled()),
     'Necesita configuración de compilación',
   );
+  await btn(page, 'Repite y corrige').click();
   await record(page);
   await btn(page, 'Terminar').click();
+  await btn(page, 'Enviar para corregir').click();
   await expect(page.locator('.scoreLine h4 b')).toHaveText('100 / 100');
   await expect(page.locator('.oralNotice')).toContainText('esta lectura');
   await fits(page, 390);
@@ -443,6 +453,7 @@ test('Un 100 en todo ofrece la prueba de omisión sin sumar otro ejercicio ni re
   await expect(page.locator('.recordMeter')).toBeVisible();
   await page.waitForFunction(() => (window as any).mockSource.context.currentTime >= 2);
   await btn(page, 'Terminar').click();
+  await btn(page, 'Enviar para corregir').click();
   await expect(page.locator('.oralNotice')).toContainText('no es fiable');
   await expect(btn(page, 'Escuchar mi voz')).toBeEnabled();
   await btn(page, 'Volver al ejercicio').click();
@@ -516,11 +527,13 @@ test('Sonidos por palabra en dos idiomas de interfaz y sin nuevas llamadas', asy
   });
   await start(page);
   test.skip(
-    (await btn(page, 'Práctica libre').getAttribute('aria-pressed')) === 'true',
+    !(await btn(page, 'Repite y corrige').isEnabled()),
     'Necesita configuración de compilación',
   );
+  await btn(page, 'Repite y corrige').click();
   await record(page);
   await btn(page, 'Terminar').click();
+  await btn(page, 'Enviar para corregir').click();
   const lab = page.locator('.soundLab');
   await expect(lab).toContainText('Practica el sonido 2');
   await expect(lab.locator('li.low')).toContainText('21');
@@ -533,4 +546,25 @@ test('Sonidos por palabra en dos idiomas de interfaz y sin nuevas llamadas', asy
   await fits(page, 390);
   await fits(page, 820);
   expect(calls).toBe(1);
+});
+
+test('23C: aviso en los dos idiomas antes del micrófono y grabación local por defecto', async ({ page }) => {
+  const calls: string[] = [];
+  await page.route(endpoint + '*', async (route) => {
+    calls.push(route.request().url());
+    await route.abort();
+  });
+  await start(page);
+  await expect(btn(page, 'Práctica libre')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#oral-record-privacy')).toContainText('se queda en este dispositivo');
+  await expect(btn(page, 'Grabar mi voz')).toBeDisabled();
+  await expect(page.locator('#oral-record-help')).toContainText('Escucha primero');
+  await btn(page, 'Euskara').click();
+  await expect(page.locator('#oral-record-privacy')).toContainText('gailu honetan');
+  await expect(page.locator('#oral-record-help')).toContainText('Entzun lehenik');
+  await btn(page, 'Castellano').click();
+  await record(page);
+  await btn(page, 'Terminar').click();
+  await expect(btn(page, 'Escuchar mi voz')).toBeVisible();
+  expect(calls).toHaveLength(0);
 });

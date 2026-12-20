@@ -23,12 +23,10 @@ export function StudyStudioWorkspace({
   tab,
   id,
   date,
-  onRewardPoints,
 }: {
   tab: StudioTabId;
   id?: string;
   date?: string;
-  onRewardPoints: (n: number) => void;
 }) {
   const { studio, library, go, today, state, updateStudio } = useLearning();
   const doc = tab === 'presentaciones' && library.decks.find((d) => d.id === id);
@@ -156,7 +154,7 @@ export function StudyStudioWorkspace({
         </>
       )}
       {tab === 'presentaciones' && <Presentations id={id} />}
-      {tab === 'calendario' && <StudioExamPlanner key={date} date={date} reward={onRewardPoints} />}
+      {tab === 'calendario' && <StudioExamPlanner key={date} date={date} />}
       {tab === 'esquemas' && <StudioMindMapCreator key={id} id={id} />}
       {tab === 'tarjetas' && <StudioFlashcardMaker key={id} id={id} />}
       {tab === 'pizarra' && (

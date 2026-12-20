@@ -1,3 +1,4 @@
+import { useLearning } from './Learning';
 import { gameSet } from '../utils/play';
 import { useRef, useState } from 'react';
 import {
@@ -152,6 +153,7 @@ export function SequenceBuilderGame({
   onFinish,
   onBackToHub,
 }: SequenceBuilderGameProps) {
+  const { masteryAttempt } = useLearning();
   const draw = () => gameSet(filter, getSequencePuzzlesForFilter, 8);
   const [puzzles, redeal] = useState(draw);
   const t = SEQ_LOCALE[language];
@@ -232,6 +234,8 @@ export function SequenceBuilderGame({
     if (placed.length !== puzzle.orderedTiles.length || solvedCurrent) return;
     const nextStreak = streak + 1;
     const res = evaluateSequenceAttempt(placed, puzzle.orderedTiles, nextStreak);
+    masteryAttempt('game/sequence/' + puzzle.id, puzzle.subjectId, 'game',
+      res.isCorrect ? 'first-correct' : 'first-miss');
     if (res.isCorrect) {
       const nextScore = score + res.pointsAwarded;
       setScore(nextScore);
@@ -458,7 +462,10 @@ export function SequenceBuilderGame({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => setShowHint((h) => !h)}
+                onClick={() => {
+                  if (!showHint) masteryAttempt('game/sequence/' + puzzle.id, puzzle.subjectId, 'game', 'hint-seen');
+                  setShowHint(!showHint);
+                }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 text-xs sm:text-sm font-semibold text-slate-700 min-h-[44px]"
               >
                 <Lightbulb className="w-4 h-4 text-amber-600" />

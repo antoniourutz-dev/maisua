@@ -264,7 +264,7 @@ export function OralPractice({
 }) {
   const { update } = useLearning();
   const { t, language } = v;
-  const [guided, setGuided] = useState(v.configured);
+  const [guided, setGuided] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [checking, setChecking] = useState(false);
   const [answers, setAnswers] = useState<Answers>({});
@@ -368,7 +368,7 @@ export function OralPractice({
               {[true, false].map((flag) => (
                 <button
                   key={String(flag)}
-                  disabled={v.busy}
+                  disabled={v.busy || (flag && !v.configured)}
                   aria-pressed={guided === flag}
                   onClick={() => {
                     if (guided !== flag) {
@@ -511,20 +511,28 @@ export function OralPractice({
             </div>
           ) : (
             <>
-              {own && !guided ? <Recording voice={v} /> : !v.result && <p>{instruction}</p>}
+              <p id="oral-record-privacy" className="privacy">{guided ? t.privacy : t.local}</p>
+              {!v.configured && <p>{t.unavailable}</p>}
+              {own && !v.result && <Recording voice={v} />}
+              {!canRecord ? <p id="oral-record-help">{t.listenToUnlock}</p> : !own && !v.result && <p>{instruction}</p>}
               {(!guided || v.configured) && (
                 <>
                   <div className="oralButtons">
                     <button
                       className={!guided && own ? '' : 'listen'}
                       disabled={!canRecord || !!v.playing}
-                      onClick={() => v.record(guided ? reference : undefined)}
+                      aria-describedby={!canRecord ? "oral-record-privacy oral-record-help" : "oral-record-privacy"}
+                      onClick={v.record}
                     >
                       <Mic />
                       {completed ? t.retry : t.record}
                     </button>
                   </div>
-                  <p className="privacy">{guided ? t.privacy : t.local}</p>
+                  {guided && own && !v.result && (
+                    <button className="oralLink" disabled={!!v.playing} onClick={() => void v.evaluate(reference)}>
+                      {t.sendForFeedback}
+                    </button>
+                  )}
                 </>
               )}
             </>

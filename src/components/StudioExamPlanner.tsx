@@ -32,7 +32,7 @@ const short = (day: string) =>
   toDate(day).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
 type Entry = StudyTask | ExamEvent;
 const isTask = (e: Entry): e is StudyTask => 'done' in e;
-export function StudioExamPlanner({ date, reward }: { date?: string; reward: (n: number) => void }) {
+export function StudioExamPlanner({ date }: { date?: string }) {
   const { studio, updateStudio, go, today, state } = useLearning();
   const [day, pick] = useState(date || today);
   const [scope, setScope] = useState<'day' | 'week' | 'pending' | 'all'>(date ? 'day' : 'week');
@@ -122,7 +122,6 @@ export function StudioExamPlanner({ date, reward }: { date?: string; reward: (n:
     setMessage('');
   }
   function done(t: StudyTask) {
-    if (!t.done && !t.rewarded) reward(10);
     updateStudio((s) => ({
       ...s,
       tasks: s.tasks.map((v) => (v.id === t.id ? { ...v, done: !v.done, rewarded: true } : v)),

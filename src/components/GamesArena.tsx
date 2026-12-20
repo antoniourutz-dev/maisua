@@ -594,7 +594,7 @@ function QuizMatch({
   onFinish: (score: number) => void;
   back: () => void;
 }) {
-  const { answer, state, today, go, studio, updateStudio } = useLearning();
+  const { answer, questionHelp, state, today, go, studio, updateStudio } = useLearning();
   const draw = () => quizSet(filter, tf, state.results, today);
   const [rounds, setRounds] = useState(draw);
   const quizOrder = useOptionOrder(rounds);
@@ -630,7 +630,7 @@ function QuizMatch({
   }
   function choose(opt: number) {
     if (picked !== undefined || hidden.includes(opt)) return;
-    answer(q.key, opt);
+    answer(q.key, opt, false, { assisted: hidden.length > 0, source: 'game' });
     pick(opt);
     const ok = opt === q.correctIndex;
     playGameSound(ok ? 'correct' : 'wrong', sound);
@@ -731,6 +731,7 @@ function QuizMatch({
               className="link"
               disabled={used}
               onClick={() => {
+                questionHelp(q.key);
                 hide(shuffled(q.options.map((_, n) => n).filter((n) => n !== q.correctIndex)).slice(1));
                 useJoker(true);
               }}
@@ -857,6 +858,7 @@ function MemoryGameRunner({
   onFinish: (score: number, deckSubject: ArenaSubjectFilter) => void;
   onBackToHub: () => void;
 }) {
+  const { masteryAttempt } = useLearning();
   const [decks] = useState(() => shuffled(getMemoryDecksForFilter(filter)));
   const [record, keepScore] = useState(bestScore);
   const [deckIdx, setDeckIdx] = useState(0);
@@ -910,6 +912,7 @@ function MemoryGameRunner({
       const second = tile;
 
       if (first.pairId === second.pairId && first.side !== second.side) {
+        masteryAttempt('game/pair/' + deck.id + '/' + first.pairId, deck.subjectId, 'game', 'first-correct');
         const nextMatched = [...matchedPairIds, first.pairId];
         setMatchedPairIds(nextMatched);
         setFlippedIds([]);
@@ -925,6 +928,8 @@ function MemoryGameRunner({
         }
       } else {
         playGameSound('wrong', soundEnabled);
+        masteryAttempt('game/pair/' + deck.id + '/' + first.pairId, deck.subjectId, 'game', 'first-miss');
+        masteryAttempt('game/pair/' + deck.id + '/' + second.pairId, deck.subjectId, 'game', 'first-miss');
         setMismatching(true);
       }
     }
@@ -1100,6 +1105,7 @@ function ActiveGameRunner({
   onFinish,
   onBackToHub,
 }: ActiveGameRunnerProps) {
+  const { masteryAttempt } = useLearning();
   const totalRounds =
     gameId === 'cazapalabras'
       ? CAZAPALABRAS_ROUNDS.length
@@ -1161,6 +1167,7 @@ function ActiveGameRunner({
 
   const handleUseComodin = () => {
     if (comodinUsed || feedback) return;
+    if (supportsComodin) masteryAttempt('game/' + gameId + '/' + order[roundIdx], 'lengua', 'game', 'hint-seen');
     if (gameId === 'cazapalabras') {
       const r = CAZAPALABRAS_ROUNDS[order[roundIdx]];
       const wrongOpts = r.options.filter((o) => o !== r.correctCategory);
@@ -1178,6 +1185,8 @@ function ActiveGameRunner({
 
   const submitAnswer = (isCorrect: boolean, explanation: string, chosenKey: string) => {
     if (feedback) return;
+    masteryAttempt('game/' + gameId + '/' + order[roundIdx], 'lengua', 'game',
+      eliminatedKeys.length ? 'assisted' : isCorrect ? 'first-correct' : 'first-miss');
 
     if (isCorrect) {
       const nextStreak = streak + 1;

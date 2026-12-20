@@ -18,8 +18,8 @@ import {
   Target,
   XCircle,
 } from 'lucide-react';
-import type { SubjectAccent, SubjectLanguage, SubjectTopic } from '../types/subjects';
-import { lessonById } from '../utils/learning';
+import type { SubjectAccent, SubjectLanguage, SubjectTopic, NonLenguaSubjectId } from '../types/subjects';
+import { lessonById, quickCheckKey } from '../utils/learning';
 import { getLessonEnrichment } from '../data/subjectLessonsIndex';
 import { getImmersionStrings } from '../utils/i18nImmersion';
 import { NaturEcosystemExperiment } from './NaturEcosystemExperiment';
@@ -28,6 +28,7 @@ import { LessonInteractiveSimulator } from './LessonInteractiveSimulator';
 import { ExamTrapVisualCard, WorkedExampleFlowGraphic } from './TeachingStepGraphics';
 
 interface SubjectLessonReaderProps {
+  subjectId: NonLenguaSubjectId;
   initialTopic?: string;
   topics: SubjectTopic[];
   language: SubjectLanguage;
@@ -115,6 +116,7 @@ const ACCENT_CLASSES: Record<
 };
 
 export function SubjectLessonReader({
+  subjectId,
   initialTopic,
   topics,
   language,
@@ -126,13 +128,13 @@ export function SubjectLessonReader({
   useEffect(() => {
     if (initialTopic) document.getElementById('lesson-tools')?.scrollIntoView();
   }, [initialTopic]);
-  const { answer, state, go } = useLearning();
+  const { answerQuickCheck, state, go } = useLearning();
   const selectedIdx = Math.max(
     0,
     topics.findIndex((t) => t.id === initialTopic),
   );
   const quickAnswers = Object.fromEntries(
-    topics.map((t) => [t.id, state.results['check/' + t.id]?.picked]),
+    topics.map((t) => [t.id, state.quickChecks?.[quickCheckKey(subjectId, t.id)]]),
   );
   const checkOrder = useOptionOrder(topics.map((topic) => getLessonEnrichment(topic.id)?.quickCheck ?? { options: [], correctIndex: -1 }));
   const t = getImmersionStrings(language);
@@ -593,7 +595,7 @@ export function SubjectLessonReader({
 
         {/* Quick 1-Question Self Check */}
         {enrichment && (
-          <section className="rounded-2xl border-2 border-slate-200 bg-slate-50/50 p-5 sm:p-6 space-y-4">
+          <section data-testid="lesson-quick-check" className="rounded-2xl border-2 border-slate-200 bg-slate-50/50 p-5 sm:p-6 space-y-4">
             <div className="space-y-1">
               <div className={`text-xs font-mono font-bold ${palette.text}`}>
                 {t.quickCheckHeading}
@@ -621,7 +623,7 @@ export function SubjectLessonReader({
                     type="button"
                     disabled={hasAnsweredCheck}
                     onClick={() => {
-                      answer('check/' + topic.id, optIdx);
+                      answerQuickCheck(subjectId, topic.id, optIdx);
                       again(false);
                     }}
                     className={`text-left rounded-xl border-2 p-3.5 text-sm sm:text-base font-semibold transition-colors min-h-[50px] ${btnCls}`}

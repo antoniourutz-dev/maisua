@@ -47,8 +47,9 @@ const es = {
   erase: 'Borrar grabación',
   first: 'Escucha la frase y repítela en voz alta. Tienes 30 segundos.',
   ready: 'Lee solo la frase. Al terminar, espera un instante antes de parar.',
-  privacy:
-    'Al terminar o llegar a 30 s, enviamos tu voz a Azure para corregirla. Puedes cancelar antes del envío. La grabación solo queda en memoria hasta que la borres, vuelvas a grabar, cambies de frase o modo, o salgas.',
+  privacy: 'Antes de grabar: la grabación no sale del dispositivo por sí sola. Si pulsas «Enviar para corregir», Supabase enviará el audio a Microsoft Azure para darte una valoración. Si no quieres enviarlo, puedes escucharlo aquí y borrarlo.',
+  listenToUnlock: 'Escucha primero la frase modelo para activar el micrófono.',
+  sendForFeedback: 'Enviar para corregir',
   local: 'Tu voz se queda en este dispositivo. Se borra al salir o cambiar de frase.',
   previous: 'Anterior',
   next: 'Siguiente',
@@ -171,8 +172,9 @@ const eu: typeof es = {
   erase: 'Ezabatu grabazioa',
   first: 'Entzun esaldia eta errepikatu ozen. 30 segundo dituzu.',
   ready: 'Irakurri esaldia soilik. Amaitzean, itxaron une bat gelditu aurretik.',
-  privacy:
-    'Amaitzean edo 30 s igarotzean, ahotsa Azurera bidaliko dugu zuzentzeko. Bidali aurretik utz dezakezu. Grabazioa memorian soilik egongo da, ezabatu, berriro grabatu, esaldiz edo moduz aldatu edo irten arte.',
+  privacy: 'Grabatu aurretik: grabazioa ez da berez gailutik irtengo. «Bidali zuzentzeko» sakatzen baduzu, Supabasek audioa Microsoft Azurera bidaliko du, balorazioa jaso dezazun. Bidali nahi ez baduzu, hemen entzun eta ezabatu dezakezu.',
+  listenToUnlock: 'Entzun lehenik ereduzko esaldia mikrofonoa aktibatzeko.',
+  sendForFeedback: 'Bidali zuzentzeko',
   local: 'Zure ahotsa gailu honetan geratzen da. Irtetean edo esaldiz aldatzean ezabatzen da.',
   previous: 'Aurrekoa',
   next: 'Hurrengoa',

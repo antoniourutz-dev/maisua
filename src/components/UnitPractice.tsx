@@ -1,3 +1,4 @@
+import { useLearning } from './Learning';
 import { useOptionOrder } from '../utils/useOptionOrder';
 import { useState } from 'react';
 import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
@@ -122,6 +123,7 @@ function Unit1MorphologyPractice({
   completedIds: string[];
   onComplete: (id: string, pts: number) => void;
 }) {
+  const { masteryAttempt } = useLearning();
   const [sentenceIdx, setSentenceIdx] = useState(0);
   const [selectedWordIdx, setSelectedWordIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, MorphWordItem['category']>>({});
@@ -137,6 +139,8 @@ function Unit1MorphologyPractice({
   ).length;
 
   const handleChoose = (cat: MorphWordItem['category']) => {
+    masteryAttempt('unit/u1/' + answerKey, 'lengua', 'practice',
+      completedIds.includes(exercise.id) ? 'prior' : cat === wordItem.category ? 'first-correct' : 'first-miss');
     const next = { ...answers, [answerKey]: cat };
     setAnswers(next);
 
@@ -328,6 +332,7 @@ function Unit2VerbPractice({
   completedIds: string[];
   onComplete: (id: string, pts: number) => void;
 }) {
+  const { masteryAttempt } = useLearning();
   const [exIdx, setExIdx] = useState(0);
   const [form, setForm] = useState<VerbTemplateFields>(EMPTY_VERB_FORM);
   const [checked, setChecked] = useState<ReturnType<typeof checkVerbTemplateAnswer> | null>(null);
@@ -343,6 +348,8 @@ function Unit2VerbPractice({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const res = checkVerbTemplateAnswer(form, exercise);
+    masteryAttempt('unit/u2/' + exercise.id, 'lengua', 'practice',
+      completedIds.includes(exercise.id) ? 'prior' : res.isAllCorrect ? 'first-correct' : 'first-miss');
     setChecked(res);
     if (res.isAllCorrect) {
       onComplete(exercise.id, 35);
@@ -626,6 +633,7 @@ function Unit3SyntaxPractice({
   completedIds: string[];
   onComplete: (id: string, pts: number) => void;
 }) {
+  const { masteryAttempt } = useLearning();
   const [exIdx, setExIdx] = useState(0);
   const [subjectChoice, setSubjectChoice] = useState<string>('');
   const [predicateChoice, setPredicateChoice] = useState<string>('');
@@ -652,6 +660,8 @@ function Unit3SyntaxPractice({
 
   const handleCheck = (e: React.FormEvent) => {
     e.preventDefault();
+    masteryAttempt('unit/u3/' + exercise.id, 'lengua', 'practice',
+      completedIds.includes(exercise.id) ? 'prior' : isAllCorrect ? 'first-correct' : 'first-miss');
     setSubmitted(true);
     if (isAllCorrect) {
       onComplete(exercise.id, 35);
@@ -899,6 +909,7 @@ function SyllablePracticeLab({
   completedIds: string[];
   onComplete: (id: string, pts: number) => void;
 }) {
+  const { masteryAttempt } = useLearning();
   const [idx, setIdx] = useState(0);
   const [cuts, setCuts] = useState<number[]>([]);
   const [phenomenon, setPhenomenon] = useState<string>('');
@@ -937,6 +948,8 @@ function SyllablePracticeLab({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    masteryAttempt('unit/u4/syllable/' + item.id, 'lengua', 'practice',
+      completedIds.includes(item.id) ? 'prior' : allOk ? 'first-correct' : 'first-miss');
     setChecked(true);
     if (allOk) {
       onComplete(item.id, 25);
@@ -1113,6 +1126,7 @@ function TildePracticeLab({
   completedIds: string[];
   onComplete: (id: string, pts: number) => void;
 }) {
+  const { masteryAttempt } = useLearning();
   const [idx, setIdx] = useState(0);
   const [pickedIndex, setPickedIndex] = useState<number | 'none' | undefined>(undefined);
   const [pickedRule, setPickedRule] = useState<string>('');
@@ -1139,6 +1153,8 @@ function TildePracticeLab({
 
   const handleCheck = (e: React.FormEvent) => {
     e.preventDefault();
+    masteryAttempt('unit/u4/tilde/' + item.id, 'lengua', 'practice',
+      completedIds.includes(item.id) ? 'prior' : allOk ? 'first-correct' : 'first-miss');
     setChecked(true);
     if (allOk) {
       onComplete(item.id, 30);
