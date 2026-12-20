@@ -42,6 +42,8 @@ export interface Question extends SubjectQuizQuestion {
   unitId?: UnitId;
 }
 
+export const quickCheckKey = (subject: SubjectId, topic: string) => 'check/' + subject + '/' + topic;
+
 export const bank: Question[] = [
   ...[...ALL_UNIT_SOURCES.flatMap((u) => u.test), ...FINAL_EXAM_QUESTIONS].map((q): Question => ({
     ...q,
@@ -56,7 +58,7 @@ export const bank: Question[] = [
         ...check,
         prompt: check.question,
         id: t.id,
-        key: 'check/' + t.id,
+        key: quickCheckKey(c.id, t.id),
         lesson: t.id,
         subject: c.id,
       };
@@ -135,6 +137,9 @@ export interface Work {
 }
 export interface LearningState {
   results: Record<string, Result>;
+  quickChecks?: Record<string, number>;
+  legacyQuickChecks?: Record<string, Result>;
+  reviewHistoryVersion?: 1;
   examDraft?: Record<string, number>;
   examOptionSeed?: number;
   legacyExamDraft?: boolean;
@@ -148,6 +153,7 @@ export interface LearningState {
 }
 export const empty: LearningState = {
   optionHistoryVersion: 1,
+  reviewHistoryVersion: 1,
   results: {},
   notes: {},
   bookmarks: [],
@@ -169,7 +175,7 @@ export function loadLearning(): LearningState {
       !state.notes
     )
       return empty;
-    return migrateLearningOptionHistory(state);
+    return migrateReviewHistory(migrateLearningOptionHistory({ ...state, reviewHistoryVersion: data.reviewHistoryVersion }));
   } catch {
     return empty;
   }
@@ -194,6 +200,37 @@ export function migrateLearningOptionHistory(
       },
     ])),
   };
+}
+
+// Saved attempts did not record their origin or the displayed order. Quarantine
+// ambiguous lesson checks and separate the old aggregate without guessing dates.
+export function migrateReviewHistory(state: LearningState, day = getLocalDateKey()): LearningState {
+  if (state.reviewHistoryVersion === 1) return state;
+  const legacyQuickChecks = { ...state.legacyQuickChecks };
+  const results: LearningState['results'] = {};
+  for (const [key, result] of Object.entries(state.results)) {
+    if (key.startsWith('check/') && !byKey.has(key)) {
+      legacyQuickChecks[key] = result;
+    } else {
+      results[key] = {
+        ...result,
+        streak: 0,
+        due: day,
+        beforeOptionCorrection: { attempts: result.attempts, hits: result.hits },
+        lastBeforeOptionCorrection: true,
+      };
+    }
+  }
+  return { ...state, reviewHistoryVersion: 1, legacyQuickChecks, results };
+}
+
+export function recordQuickCheck(
+  state: LearningState, subject: SubjectId, topic: string, picked: number, day: string,
+): LearningState {
+  const key = quickCheckKey(subject, topic);
+  const updated = recordAnswer(state, key, picked, day);
+  if (updated === state) return state;
+  return { ...updated, quickChecks: { ...state.quickChecks, [key]: picked } };
 }
 
 // Repetir el mismo día no permite saltar intervalos.

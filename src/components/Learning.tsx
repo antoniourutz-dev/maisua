@@ -51,6 +51,7 @@ interface Learning {
   state: LearningState;
   storageError: boolean;
   update: Dispatch<SetStateAction<LearningState>>;
+  answerQuickCheck: (subject: SubjectId, topic: string, picked: number) => void;
   answer: (key: string, picked: number, beforeOptionCorrection?: boolean) => void;
   go: Go;
   today: string;
@@ -363,6 +364,7 @@ function Portfolio({ close }: { close: () => void }) {
   const due = dueQuestions(state.results, today, subject || undefined);
   const agenda = studio.tasks.filter((t) => !subject || t.subjectId === subject);
   const active = bank.filter((q) => state.results[q.key] && (!subject || q.subject === subject));
+  const current = active.filter((q) => !state.results[q.key].lastBeforeOptionCorrection);
   const next = [...agenda].filter((t) => !t.done).sort((a, b) => a.date.localeCompare(b.date))[0];
   return (
     <article className="page portfolio">
@@ -402,7 +404,7 @@ function Portfolio({ close }: { close: () => void }) {
       </div>
       <div className="cards">
         {[
-          [active.length, 'Preguntas practicadas'],
+          [current.length, 'Preguntas practicadas tras la corrección'],
           [due.length, 'Para repasar'],
           [completed.length, 'Proyectos terminados'],
           [agenda.filter((t) => t.done).length, 'Tareas hechas'],
@@ -415,12 +417,15 @@ function Portfolio({ close }: { close: () => void }) {
       </div>
       <div className="sheet">
         <h2>Progreso por materia</h2>
+        {!!Object.keys(state.legacyQuickChecks ?? {}).length && (
+          <p>Las comprobaciones de lección anteriores se conservan sin atribuirlas a una materia. Vuelve a contestarlas para confirmar el progreso.</p>
+        )}
         <p>Elige una fila para practicar. Abrir una lección cuenta como visita.</p>
         {active.some((q) => state.results[q.key]?.beforeOptionCorrection) && (
           <p>Los intentos anteriores a la corrección se conservan; las rachas de repaso vuelven a empezar.</p>
         )}
         {selected.map((m) => {
-          const list = active.filter((q) => q.subject === m.id);
+          const list = current.filter((q) => q.subject === m.id);
           const hits = list.filter((q) => state.results[q.key].picked === q.correctIndex);
           const topics = lessons.filter((l) => l.subject === m.id);
           return (
@@ -436,7 +441,7 @@ function Portfolio({ close }: { close: () => void }) {
               </span>
               <span>
                 {list.length ? hits.length + ' / ' + list.length + ' aciertos' : 'Sin practicar'}
-                {list.some((q) => state.results[q.key].lastBeforeOptionCorrection) && ' · incluye historial anterior a la corrección'}
+                {active.some((q) => q.subject === m.id && state.results[q.key].beforeOptionCorrection) && ' · historial anterior separado'}
               </span>
               <span>{due.filter((q) => q.subject === m.id).length} pendientes</span>
               <ChevronRight />
@@ -764,7 +769,7 @@ export function ReviewBank({ subject, onActivity }: { subject?: SubjectId; onAct
             </details>
           )}
           <div className="answers">
-            {ordering.options[index].map(({ text: o, originalIndex: i }) => (
+            {ordering.options[index].map(({ text: o, originalIndex: i }, position) => (
               <button
                 key={i}
                 disabled={picked !== undefined}
@@ -784,7 +789,7 @@ export function ReviewBank({ subject, onActivity }: { subject?: SubjectId; onAct
                   onActivity();
                 }}
               >
-                <b>{'ABCDEFG'[i]}</b>
+                <b>{'ABCDEFG'[position]}</b>
                 {o}
                 {picked !== undefined && q.correctIndex === i && <Check />}
               </button>

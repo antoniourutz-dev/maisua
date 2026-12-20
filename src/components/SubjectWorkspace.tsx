@@ -360,7 +360,8 @@ export function SubjectWorkspace({
 
         {activeTab === 'teoria' && (
           <SubjectLessonReader
-            key={topic ?? subjectId}
+            key={subjectId + '/' + (topic ?? '')}
+            subjectId={subjectId}
             initialTopic={topic}
             topics={content.topics}
             language={content.language}
