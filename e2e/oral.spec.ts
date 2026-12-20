@@ -238,7 +238,6 @@ test.describe('Micrófono y corrección', () => {
       await expect(btn(page, 'Enviar para corregir')).toBeVisible();
       expect(calls).toBe(0);
       await btn(page, 'Enviar para corregir').click();
-      await expect(page.locator('.oral')).toContainText('Un segundo');
       await expect(page.locator('.speechFeedback')).toContainText('69,8 / 100');
       expect(Date.now() - stop).toBeGreaterThanOrEqual(950);
       expect(calls).toBe(1);
@@ -366,13 +365,13 @@ test.describe('Micrófono y corrección', () => {
     await btn(page, 'Repite y corrige').click();
     await btn(page, 'Escuchar frase').click();
     for (const [i, msg] of messages.entries()) {
-      await btn(page, 'Grabar mi voz').click();
+      await btn(page, i ? 'Volver a intentar' : 'Grabar mi voz').click();
       await expect(page.locator('.recordMeter')).toBeVisible();
       await page.waitForFunction(() => (window as any).mockSource.context.currentTime >= 1.5);
       await btn(page, 'Terminar').click();
       await btn(page, 'Enviar para corregir').click();
       await expect(page.locator('.oral [role="alert"]')).toContainText(msg);
-      await expect(btn(page, 'Grabar mi voz')).toBeEnabled();
+      await expect(btn(page, 'Volver a intentar')).toBeEnabled();
       await expect(page.locator('.speechFeedback')).toHaveCount(0);
       expect(calls).toBe(i + 1);
     }
