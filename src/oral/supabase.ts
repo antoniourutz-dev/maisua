@@ -3,7 +3,8 @@ import type { Locale } from './course';
 
 const url = import.meta.env?.VITE_SUPABASE_URL?.trim().replace(/\/+$/, '');
 const key = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
-export const configured = !!url && !!key;
+// No remote requests in the default build, even if a public endpoint is configured.
+export const configured = import.meta.env?.VITE_ORAL_REMOTE_APPROVED === 'true' && !!url && !!key;
 
 export type Issue =
   'silence' | 'limit' | 'unavailable' | 'network' | 'invalid' | 'contract' | 'large';
@@ -19,6 +20,7 @@ export function issueFor(status: number): Issue {
       return 'invalid';
     case 403:
     case 405:
+    case 503:
       return 'unavailable';
     case 500:
     case 502:

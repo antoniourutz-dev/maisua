@@ -202,8 +202,9 @@ export function useVoice(topicId: string, language: Language, locale?: Locale) {
       });
   }
 
-  async function evaluate(take: Attempt, text: string) {
-    if (!locale || pending.current) return;
+  async function evaluate(text: string) {
+    const take = attempt;
+    if (!configured || !take || busy || !locale || pending.current) return;
     setMode('assessing');
     const controller = new AbortController();
     pending.current = controller;
@@ -225,8 +226,8 @@ export function useVoice(topicId: string, language: Language, locale?: Locale) {
     }
   }
 
-  function record(reference?: string) {
-    if (busy || recorder.current || pending.current || (reference && !configured)) return;
+  function record() {
+    if (busy || recorder.current || pending.current) return;
     if (result) setPrevious(result.scores.pronScore);
     discard();
     setLevel({ seconds: 0, volume: 0 });
@@ -238,11 +239,8 @@ export function useVoice(topicId: string, language: Language, locale?: Locale) {
       onLevel: (seconds, volume) => setLevel({ seconds, volume }),
       onDone: (a) => {
         recorder.current = null;
-        if (reference) void evaluate(a, reference);
-        else {
-          setAttempt(a);
-          setMode('ready');
-        }
+        setAttempt(a);
+        setMode('ready');
       },
       onError: (message) => {
         recorder.current = null;
@@ -275,6 +273,7 @@ export function useVoice(topicId: string, language: Language, locale?: Locale) {
     previous,
     busy,
     record,
+    evaluate,
     cancel,
     reset,
     eraseRecording,
