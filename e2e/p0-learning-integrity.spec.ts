@@ -23,12 +23,12 @@ test('la comprobación de Matemáticas no marca otras materias incluso al recarg
   await page.goto('/');
   const math = await openSubject(page, 'Matemáticas');
   await math.getByRole('button', { name: first.options[first.correctIndex], exact: true }).click();
-  for (const [title, count] of [['Euskara eta Literatura', 0], ['Natur Zientziak · Biologia eta Geologia', 0], ['English (1º ESO)', 0]] as const) {
+  for (const [title, count] of [['Euskara', 0], ['Natur Zientziak', 0], ['English', 0]] as const) {
     await expect((await openSubject(page, title)).locator('button:disabled')).toHaveCount(count);
   }
   await page.reload();
   await expect((await openSubject(page, 'Matemáticas')).locator('button:disabled')).toHaveCount(4);
-  await expect((await openSubject(page, 'Natur Zientziak · Biologia eta Geologia')).locator('button:disabled')).toHaveCount(0);
+  await expect((await openSubject(page, 'Natur Zientziak')).locator('button:disabled')).toHaveCount(0);
   const old = await page.evaluate(() => JSON.parse(localStorage.getItem('maisua.learning.v1')!));
   expect(old.legacyQuickChecks['check/undefined'].attempts).toBe(19);
   expect(old.notes['mat-t1']).toBe('nota conservada');
