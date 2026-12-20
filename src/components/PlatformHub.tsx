@@ -1,3 +1,4 @@
+import { masterySummary } from '../utils/masteryPoints';
 import { useState } from 'react';
 import {
   ArrowRight,
@@ -39,7 +40,7 @@ interface Props {
   lenguaProgress: CourseProgress;
   subjectsProgress: PlatformSubjectsProgress;
   dailyEngagement: DailyEngagementState;
-  onClaimMission: (id: DailyMissionItem['id'], reward: number) => void;
+  onClaimMission: (id: DailyMissionItem['id']) => void;
   onOpenSubject: (id: SubjectId) => void;
   studio: StudyStudioState;
   search: () => void;
@@ -71,7 +72,8 @@ export function PlatformHub({
   search,
   reset,
 }: Props) {
-  const { state, go, today, library } = useLearning();
+  const { state, go, today, library, legacyPoints } = useLearning();
+  const mastery = masterySummary(state.mastery);
   const [filter, setFilter] = useState<(typeof catalogFilters)[number]['id']>('all');
   const [slide, setSlide] = useState(() =>
     Math.max(
@@ -117,9 +119,11 @@ export function PlatformHub({
         <h1>Mi progreso</h1>
         <div className="panel stack">
           <h2>
-            {lenguaProgress.points + subjectsProgress.points} puntos · {dailyEngagement.streakDays} días
+            {mastery.points} puntos de dominio · {dailyEngagement.streakDays} días
             de racha
           </h2>
+          <p>+10 por acertar una pregunta nueva a la primera y sin ayuda. Visitas, pistas y reintentos no suman. Un simulacro suspendido tampoco.</p>
+          <p>Puntuación anterior: {legacyPoints}. Se conserva, pero no cuenta como dominio.</p>
           {!!dailyEngagement.previousStreakDays && (
             <p>{dailyEngagement.previousStreakDays} días de racha anterior a la corrección.</p>
           )}
@@ -137,14 +141,14 @@ export function PlatformHub({
             <div>
               <strong>{m.title}</strong>
               <p>
-                {m.current}/{m.target} · {m.rewardPoints} puntos
+                {m.current}/{m.target} · actividad
               </p>
             </div>
             {m.completed ? (
               <button
                 className="primary"
                 disabled={m.claimed}
-                onClick={() => onClaimMission(m.id, m.rewardPoints)}
+                onClick={() => onClaimMission(m.id)}
               >
                 {m.claimed ? 'Recogido' : 'Recoger'}
               </button>

@@ -7,7 +7,7 @@ import { useLearning } from './Learning';
 import { uid } from '../utils/presentations';
 
 export function LabMission({ id }: { id: LabId }) {
-  const { studio, answer, updateStudio } = useLearning();
+  const { studio, answer, updateStudio, questionHelp } = useLearning();
   const [chosen, pick] = useState<number>();
   const [show, hint] = useState(false);
   const m = missions[id];
@@ -31,7 +31,7 @@ export function LabMission({ id }: { id: LabId }) {
     <section className="sheet lab-mission">
       <div className="section-title">
         <strong>{labels[0]}</strong>
-        <button className="link" aria-expanded={show} onClick={() => hint(!show)}>
+        <button className="link" aria-expanded={show} onClick={() => { if (!show) questionHelp('lab/' + id); hint(!show); }}>
           <Lightbulb />
           {labels[1]}
         </button>

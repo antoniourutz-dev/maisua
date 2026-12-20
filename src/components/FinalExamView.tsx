@@ -79,7 +79,7 @@ export function FinalExamView({
     const attempt = { ...buildExamAttempt(FINAL_EXAM_QUESTIONS, answers), ...(legacy && { beforeOptionCorrection: true }) };
     const missed: { question: QuizQuestion; wrongIndex: number }[] = [];
     for (const q of FINAL_EXAM_QUESTIONS) {
-      answer('lengua/' + q.id, answers[q.id], legacy);
+      answer('lengua/' + q.id, answers[q.id], legacy, { source: 'exam', examPassed: attempt.score * 2 >= total });
       if (answers[q.id] !== q.correctIndex) {
         missed.push({ question: q, wrongIndex: answers[q.id] });
       }
