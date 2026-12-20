@@ -503,11 +503,11 @@ export default function App() {
   const handleResetProgress = () => {
     if (
       !window.confirm(
-        '¿Reiniciar puntos, rachas, resultados y repasos de todas las materias? Se conservarán el cuaderno, los proyectos y el taller.',
+        '¿Reiniciar puntos, rachas, resultados y repasos de todas las materias? Se conservarán el cuaderno, los proyectos, los borradores y el taller.',
       )
     )
       return;
-    setLearning((s) => ({ ...s, results: {}, examDraft: {}, recent: [] }));
+    setLearning((s) => ({ ...s, results: {}, quickChecks: {}, recent: [] }));
     const freshLengua = createInitialProgress();
     const freshSubjects = createInitialSubjectsProgress();
     const freshEngagement = createInitialEngagementState();
