@@ -1,3 +1,4 @@
+import { useLearning } from './Learning';
 import { useOptionOrder } from '../utils/useOptionOrder';
 import { useState } from 'react';
 import { CheckCircle2, Lightbulb, RotateCcw, XCircle } from 'lucide-react';
@@ -41,12 +42,14 @@ export function EuskadiUnitPractice({
   completedIds,
   onComplete,
 }: EuskadiUnitPracticeProps) {
+  const { masteryAttempt } = useLearning();
   const [activeIdx, setActiveIdx] = useState(0);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [showHint, setShowHint] = useState(false);
 
   const ordering = useOptionOrder(exercises);
   const current = exercises[activeIdx] ?? exercises[0];
+  const masteryKey = 'unit/' + accentTone + '/' + current.id;
   const style = TONE_MAP[accentTone];
   const isAnswered = selectedIdx !== null;
   const isCorrect = selectedIdx === current.correctIndex;
@@ -58,6 +61,8 @@ export function EuskadiUnitPractice({
   };
 
   const handleChoose = (optIdx: number) => {
+    masteryAttempt(masteryKey, 'lengua', 'practice', completedIds.includes(current.id) ? 'prior' :
+      optIdx === current.correctIndex ? 'first-correct' : 'first-miss');
     setSelectedIdx(optIdx);
     if (optIdx === current.correctIndex) {
       onComplete(current.id, 25);
@@ -163,7 +168,10 @@ export function EuskadiUnitPractice({
           {!isCorrect && (
             <button
               type="button"
-              onClick={() => setShowHint((v) => !v)}
+              onClick={() => {
+                if (!showHint) masteryAttempt(masteryKey, 'lengua', 'practice', 'hint-seen');
+                setShowHint(!showHint);
+              }}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900"
             >
               <Lightbulb className="w-4 h-4 text-amber-500" />

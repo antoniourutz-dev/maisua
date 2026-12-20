@@ -1,3 +1,4 @@
+import { useLearning } from './Learning';
 import { gameSet } from '../utils/play';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Flame, Pause, Play, Rocket, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
@@ -190,6 +191,7 @@ export function MeteorDefenseGame({
   onFinish,
   onBackToHub,
 }: MeteorDefenseGameProps) {
+  const { masteryAttempt } = useLearning();
   const draw = () => gameSet(filter, getMeteorWavesForFilter, 10);
   const [waves, redeal] = useState(draw);
   const t = LOCALE_COPY[language];
@@ -330,6 +332,8 @@ export function MeteorDefenseGame({
         hit: target.isCorrect,
       });
 
+      masteryAttempt('game/meteor/' + currentWave.id, currentWave.subjectId, 'game',
+        target.isCorrect ? 'first-correct' : 'first-miss');
       if (target.isCorrect) {
         const nextStreak = streak + 1;
         const { points, multiplier } = scoreMeteorHit(hitY, nextStreak, speedMode);
@@ -380,6 +384,7 @@ export function MeteorDefenseGame({
       gameState,
       isWaveTransition,
       lanes,
+      masteryAttempt,
       soundEnabled,
       speedMode,
       streak,
@@ -406,6 +411,7 @@ export function MeteorDefenseGame({
       if (nextY >= 82) {
         setIsWaveTransition(true);
         const currentWave = waves[waveIdx];
+        masteryAttempt('game/meteor/' + currentWave.id, currentWave.subjectId, 'game', 'first-miss');
         const nextShields = shieldsRef.current - 1;
         shieldsRef.current = nextShields;
         setShields(nextShields);
@@ -428,7 +434,7 @@ export function MeteorDefenseGame({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [advanceToNextWave, gameState, isWaveTransition, soundEnabled, speedMode, t, waveIdx, waves]);
+  }, [advanceToNextWave, gameState, isWaveTransition, masteryAttempt, soundEnabled, speedMode, t, waveIdx, waves]);
 
   useEffect(() => {
     const pause = () => setGameState((prev) => (prev === 'PLAYING' ? 'PAUSED' : prev));

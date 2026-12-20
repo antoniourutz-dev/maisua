@@ -70,7 +70,7 @@ export function TopNav({
           <button
             className="score"
             title="Puntos y logros"
-            aria-label={points + ' puntos. Ver logros'}
+            aria-label={points + ' puntos de dominio. Ver logros'}
             onClick={() => go({ type: 'achievements' })}
           >
             <Star />

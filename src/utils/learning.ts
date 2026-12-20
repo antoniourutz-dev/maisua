@@ -1,3 +1,4 @@
+import type { MasteryLedger } from './masteryPoints';
 import { getLocalDateKey } from './engagementEngine';
 import { missions } from '../data/labMissions';
 import type { AppView, UnitId } from '../types/course';
@@ -136,6 +137,7 @@ export interface Work {
   done: boolean;
 }
 export interface LearningState {
+  mastery?: MasteryLedger;
   results: Record<string, Result>;
   quickChecks?: Record<string, number>;
   legacyQuickChecks?: Record<string, Result>;
