@@ -6,7 +6,8 @@ import {
   normalise,
 } from '../../supabase/functions/maisua-voz-piloto/speech.ts';
 import models from '../../supabase/functions/maisua-voz-piloto/models.json' with { type: 'json' };
-import { oralTopics } from './course';
+import { durableAdmission, type Admit } from '../../supabase/functions/maisua-voz-piloto/budget.ts';
+import { oralTopics, controlReading } from './course';
 import { challenges } from './challenges';
 import { encodeWav } from './record';
 import { isResult } from './assessment';
@@ -14,11 +15,12 @@ import { isResult } from './assessment';
 const url = 'https://example.test/functions/v1/maisua-voz-piloto';
 const headers = { apikey: 'test', Authorization: 'Bearer test' };
 const sample = encodeWav(new Float32Array(4000).fill(0.25), 16000);
-const makePost = (language = 'fr-FR') => {
+const admit: Admit = async () => ({ status: 'ok', release: async () => {} });
+const makePost = (language = 'fr-FR', text = 'Bonjour, comment ça va ?') => {
   const body = new FormData();
   body.append('audio', new Blob([sample], { type: 'audio/wav' }), 'voz.wav');
   body.append('language', language);
-  body.append('referenceText', 'Je vais au cinéma.');
+  body.append('referenceText', text);
   return new Request(url, { method: 'POST', headers, body });
 };
 const makeGet = (id: string) => new Request(url + '?model=' + id, { headers });
@@ -57,7 +59,7 @@ test('Una única evaluación por fonemas en formato UTF-8 conserva la puntuació
     calls++;
     sent = init;
     return Response.json(data);
-  });
+  }, { admit });
   const result = await handler(makePost());
   assert.equal(result.status, 200);
   assert.equal(calls, 1);
@@ -67,7 +69,7 @@ test('Una única evaluación por fonemas en formato UTF-8 conserva la puntuació
       'utf8',
     ),
   );
-  assert.equal(config.ReferenceText, 'Je vais au cinéma.');
+  assert.equal(config.ReferenceText, 'Bonjour, comment ça va ?');
   assert.equal(config.Granularity, 'Phoneme');
   assert.equal(config.EnableMiscue, true);
   assert.equal(config.EnableProsodyAssessment, undefined);
@@ -93,7 +95,7 @@ test('Solo voces permitidas, sin SSML externo, sin reenvíos y con caché exclus
   const handler = speechHandler(['test'], 'test', async (_url, init) => {
     bodies.push(String(init?.body));
     return new Response(new Uint8Array([1, 2]), { headers: { 'Content-Type': 'audio/mpeg' } });
-  });
+  }, { admit });
   assert.equal((await handler(new Request(url))).status, 403);
   assert.equal((await handler(makeGet('constructor'))).status, 400);
   assert.equal((await handler(makeGet('other&text=hello'))).status, 400);
@@ -136,7 +138,7 @@ test('Una petición simultánea se rechaza sin reintentar y se recupera tras un 
     return calls === 1
       ? new Response(null, { status: 429 })
       : Response.json({ RecognitionStatus: 'NoMatch' });
-  });
+  }, { admit });
   const pending = handler(makePost());
   assert.equal((await handler(makePost())).status, 429);
   assert.equal((await pending).status, 429);
@@ -147,7 +149,7 @@ test('Una petición simultánea se rechaza sin reintentar y se recupera tras un 
 test('Respeta los orígenes del piloto y limita el uso por IP sin llamar a Azure', async () => {
   const origin = 'https://example.test';
   const handler = speechHandler(['test'], 'test', async () => assert.fail('Unexpected request'), {
-    allowedOrigins: 'https://second.test, ' + origin,
+    allowedOrigins: 'https://second.test, ' + origin, admit,
   });
   const request = (host: string, ip = '192.0.2.1', method = 'GET') =>
     handler(new Request(url, { method, headers: { ...headers, origin: host, 'x-forwarded-for': ip } }));
@@ -160,4 +162,56 @@ test('Respeta los orígenes del piloto y limita el uso por IP sin llamar a Azure
   for (let i = 0; i < 20; i++) assert.equal((await request(origin)).status, 400);
   assert.equal((await request(origin)).status, 429);
   assert.equal((await request(origin, '192.0.2.2')).status, 400);
+});
+
+test('Sin autorización presupuestaria no hay llamadas de pago, ni para modelo ni para evaluación', async () => {
+  const simulated = async () => assert.fail('No debe llamar al proveedor');
+  const h = speechHandler(['test'], 'test', simulated);
+  assert.equal((await h(makePost())).status, 503);
+  assert.equal((await h(makeGet(Object.keys(models)[0]))).status, 503);
+});
+
+test('Lista de evaluación: textos curriculares y controles, con el idioma exacto', async () => {
+  let calls = 0;
+  const handler = () => speechHandler(['test'], 'test', async () => {
+    calls++;
+    return Response.json(data);
+  }, { admit });
+  for (const { locale, text } of Object.values(models)) {
+    const response = await handler()(makePost(locale, text));
+    assert.equal(response.status, 200);
+  }
+  for (const [locale, { text, last }] of Object.entries(controlReading)) {
+    assert.equal((await handler()(makePost(locale, text.slice(0, -1) + ' ' + last + '.'))).status, 200);
+  }
+  assert.equal((await handler()(makePost('en-GB', 'Bonjour, comment ça va ?'))).status, 400);
+  assert.equal((await handler()(makePost('fr-FR', 'Texte hors du cours.'))).status, 400);
+  assert.equal(calls, 67);
+});
+
+test('La reserva deniega al llegar al límite y falla cerrada si el registro no responde', async () => {
+  let provider = 0;
+  let database = 0;
+  let alerts = 0;
+  const config = {
+    enabled: true, url: 'https://ledger.example.test', key: 'synthetic',
+    calls: '25', microEuro: '300000', sttPerSecond: '1000', ttsPerChar: '20', parallel: '1',
+  };
+  const gate = durableAdmission(config, async (url, init) => {
+    database++;
+    if (String(url).endsWith('_release')) return Response.json(null);
+    const args = JSON.parse(String(init?.body));
+    assert.equal(args.p_cost, 30000);
+    assert.equal(args.p_calls_cap, 25);
+    assert.equal(args.p_cost_cap, 300000);
+    if (database === 1) return Response.json({ status: 'ok', lease: 'simulated' });
+    if (database === 3) return Response.json({ status: 'limit', alert: true });
+    throw new Error('Ledger offline');
+  }, () => { alerts++; });
+  const h = speechHandler(['test'], 'test', async () => { provider++; return Response.json(data); }, { admit: gate });
+  assert.equal((await h(makePost())).status, 200);
+  assert.equal((await h(makePost())).status, 429);
+  assert.equal((await h(makePost())).status, 503);
+  assert.equal(provider, 1);
+  assert.equal(alerts, 1);
 });

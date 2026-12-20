@@ -1,8 +1,14 @@
+import { unavailable, type Admit } from './budget.ts';
 import models from './models.json' with { type: 'json' };
 
 const voices = { 'en-GB': 'en-GB-SoniaNeural', 'fr-FR': 'fr-FR-DeniseNeural' } as const;
 type Locale = keyof typeof voices;
 type Model = { text: string; locale: Locale };
+const references = new Set([
+  ...Object.values(models).map(({ locale, text }) => locale + '\n' + text),
+  'en-GB\nThe weather is nice today.',
+  'fr-FR\nJe vais au cinéma demain.',
+]);
 type Sound = { AccuracyScore: number };
 type AzureWord = {
   Word: string;
@@ -126,7 +132,7 @@ export function speechHandler(
   publishable: string[],
   speechKey: string | undefined,
   send: typeof fetch = fetch,
-  { allowedOrigins = '', region = 'francecentral' } = {},
+  { allowedOrigins = '', region = 'francecentral', admit = unavailable as Admit } = {},
 ) {
   const origins = allowedOrigins.split(',').map((s) => s.trim()).filter(Boolean);
   const hits = new Map<string, number[]>();
@@ -154,6 +160,7 @@ export function speechHandler(
     const api = req.headers.get('apikey');
     if (!api || !publishable.includes(api) || req.headers.get('Authorization') !== 'Bearer ' + api)
       return error(403, 'forbidden');
+    if (admit === unavailable) return error(503, 'unavailable');
     if (limited(req)) return error(429, 'rate_limited');
     if (!speechKey || !/^[a-z0-9]+$/.test(region)) return error(500, 'unavailable');
     const query = new URL(req.url).searchParams;
@@ -168,6 +175,12 @@ export function speechHandler(
     }
     if (occupied) return error(429, 'busy');
     occupied = true;
+    let release: (() => Promise<void>) | undefined;
+    async function reserve(kind: 'stt' | 'tts', units: number) {
+      const decision = await admit({ kind, units });
+      if (decision.status === 'ok') { release = decision.release; return; }
+      return decision.status === 'unavailable' ? error(503, 'unavailable') : error(429, decision.status);
+    }
     try {
       const headers = new Headers({ 'Ocp-Apim-Subscription-Key': speechKey });
       if (model) {
@@ -183,6 +196,8 @@ export function speechHandler(
           '">' +
           escapeText(text) +
           '</voice></speak>';
+        const blocked = await reserve('tts', new TextEncoder().encode(body).length);
+        if (blocked) return blocked;
         const result = await send(
           `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`,
           {
@@ -216,9 +231,12 @@ export function speechHandler(
         (language !== 'en-GB' && language !== 'fr-FR')
       )
         return error(400, 'invalid_request');
+      if (!references.has(language + '\n' + text)) return error(400, 'unknown_reference');
       if (file.size > 2_000_000) return error(413, 'too_large');
       const wav = await file.arrayBuffer();
       if (!validWav(wav)) return error(400, 'invalid_wav');
+      const blocked = await reserve('stt', 30); // Reserve the maximum duration; no refunds.
+      if (blocked) return blocked;
       const config = {
         ReferenceText: text,
         GradingSystem: 'HundredMark',
@@ -256,7 +274,7 @@ export function speechHandler(
     } catch {
       return error(502, 'speech_unavailable');
     } finally {
-      occupied = false;
+      try { await release?.(); } finally { occupied = false; }
     }
   }
 
