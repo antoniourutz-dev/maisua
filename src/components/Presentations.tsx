@@ -1,3 +1,4 @@
+import { useCourseWorkshop } from './WorkshopContext';
 import { useState } from 'react';
 import {
   Copy,
@@ -13,9 +14,7 @@ import {
   Smartphone,
   ChartNoAxesCombined,
 } from 'lucide-react';
-import { useLearning } from './Learning';
 import { SubjectPicker } from '../design/SubjectPicker';
-import { lessonById, metaFor } from '../utils/learning';
 import type { SubjectId } from '../types/subjects';
 import { checkDeckFileSize, checkRecoveryFileSize, DeckLimitError, deserializeDeck, splitPortableCopy } from '../utils/presentations';
 import { download } from '../design/export';
@@ -32,7 +31,7 @@ const icons = {
   info: ChartNoAxesCombined,
 };
 export function NewFormats({ subject }: { subject?: SubjectId }) {
-  const { present, state } = useLearning();
+  const { present, state, lessonById } = useCourseWorkshop();
   return (
     <div className="new-formats">
       {choices.map((f) => {
@@ -66,7 +65,7 @@ function Preview({ d }: { d: Design }) {
   );
 }
 export function Gallery({ subject, mini = false }: { subject?: SubjectId; mini?: boolean }) {
-  const { present, go, state } = useLearning();
+  const { present, go, state, lessonById } = useCourseWorkshop();
   const [format, filter] = useState<Format | ''>('');
   const list = mini
     ? [collection[0], collection[5], collection[7], collection[11]]
@@ -116,7 +115,7 @@ export function Gallery({ subject, mini = false }: { subject?: SubjectId; mini?:
   );
 }
 export function DeckShelf({ max }: { max?: number }) {
-  const { library, go, present, updateStudio } = useLearning();
+  const { library, go, present, updateStudio, metaFor } = useCourseWorkshop();
   const [q, query] = useState(''),
     [fav, filter] = useState(false);
   const docs = library.decks
@@ -198,7 +197,7 @@ export function DeckShelf({ max }: { max?: number }) {
   );
 }
 export function Presentations({ id }: { id?: string }) {
-  const { library, present, go, state } = useLearning();
+  const { library, present, go, state, lessonById } = useCourseWorkshop();
   const [subject, setSubject] = useState<SubjectId>(
     lessonById.get(state.recent[0])?.subject ?? 'lengua',
   );

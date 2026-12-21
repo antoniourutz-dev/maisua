@@ -1,0 +1,579 @@
+.lh {
+  max-width: 84rem;
+  gap: 1.55rem;
+}
+.lh,
+.lh :is(button, input, textarea, select) {
+  font-size: 1rem;
+}
+.lh p,
+.lh label,
+.lh blockquote {
+  font-size: 1.06rem;
+  line-height: 1.65;
+}
+.lh p {
+  color: #334e52;
+  white-space: pre-line;
+}
+.lh :is(button, .field) {
+  min-height: 44px;
+}
+.lh :is(.primary, .secondary, .link) {
+  width: fit-content;
+  max-width: 100%;
+  text-align: left;
+}
+.lh-grid,
+.lh-columns,
+.lh-landing,
+.lh-stack,
+.lh-box,
+.lh-today,
+.lh-options,
+.lh-pairs,
+.lh-pairs > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-content: start;
+}
+.lh-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.lh-landing,
+.lh-columns {
+  grid-template-columns: minmax(0, 1.8fr) minmax(19.5rem, 1fr);
+  gap: 1.55rem;
+}
+.lh-columns {
+  align-items: start;
+  grid-template-columns: minmax(0, 1.6fr) minmax(20rem, 1fr);
+}
+.lh-hero,
+.lh-box,
+.lh-rowcard,
+.lh-area {
+  border-radius: 1.4rem;
+  background: white;
+  border: 1px solid #d5e4de;
+  box-shadow: 0 4px 12px #16493d06;
+  overflow: hidden;
+}
+.lh-hero {
+  position: relative;
+  background-size: 60% auto;
+  background-position: right 49%;
+  background-repeat: no-repeat;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  background-color: #f1f8e9;
+}
+.lh-hero:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(95deg, #eef8e5 34%, #eef8e5fa 42%, #edf7e600 67%);
+  z-index: -1;
+}
+.lh-hero > div {
+  padding: clamp(1.5rem, 3vw, 2.4rem);
+  width: 62%;
+  display: grid;
+  gap: 0.8rem;
+}
+.lh-hero h1 {
+  font-size: clamp(2rem, 3.3vw, 3rem);
+  line-height: 1.02;
+  color: #12483e;
+}
+.lh-hero .primary {
+  margin-top: 0.4rem;
+  padding-inline: 1.5rem;
+}
+.lh-box {
+  padding: clamp(1.2rem, 2.4vw, 2rem);
+}
+.lh-box img {
+  border-radius: 1rem;
+  width: 100%;
+  max-height: 14rem;
+  object-fit: cover;
+}
+.lh-today {
+  align-content: center;
+  gap: 0;
+  padding: 1.25rem 1.55rem;
+}
+.lh-today h2 {
+  margin-bottom: 0.55rem;
+}
+.lh-today button,
+.lh-rowcard,
+.lh-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-weight: 700;
+  text-align: left;
+}
+.lh-today button {
+  padding: 0.86rem 0.15rem;
+  min-height: 3.85rem;
+}
+.lh-today button + button,
+.lh-stat + .lh-stat {
+  border-top: 1px solid var(--line);
+}
+.lh-today button svg:first-child,
+.lh-index {
+  color: #086853;
+  background: #dff4e8;
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  width: 2.35rem;
+  height: 2.35rem;
+}
+.lh-today button:first-of-type svg:first-child {
+  color: #945109;
+  background: #fff0d4;
+}
+.lh-today button:last-child svg:first-child {
+  color: #55428f;
+  background: #edeaff;
+}
+.lh-today button span,
+.lh-rowcard span:nth-child(2) {
+  flex: 1;
+}
+.lh-today button:hover,
+.lh-area:hover,
+.lh-rowcard:hover {
+  color: var(--green);
+  border-color: #65a896;
+}
+.lh-area:hover,
+.lh-rowcard:hover {
+  box-shadow: 0 5px 16px #2c5b5217;
+}
+.lh-area {
+  display: flex;
+  text-align: left;
+  flex-direction: column;
+  align-items: stretch;
+}
+.lh-area img {
+  width: 100%;
+  object-fit: cover;
+  aspect-ratio: 2.45;
+}
+.lh-area > div {
+  padding: 1.1rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  flex: 1;
+}
+.lh-area h3 {
+  margin-bottom: auto;
+}
+.lh-area span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  color: var(--green);
+  font-weight: 690;
+}
+.lh-extra {
+  padding: 1.6rem;
+  gap: 1rem;
+  color: #134e42;
+  background: linear-gradient(140deg, #dbf6ed, #eaf2fe);
+}
+.lh-extra > svg {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.lh-extra h3 {
+  font-size: 1.65rem;
+}
+.lh progress {
+  height: 0.46rem;
+  border: 0;
+  display: block;
+  width: 100%;
+  border-radius: 1rem;
+  overflow: hidden;
+  accent-color: var(--green);
+  background: #e5efeb;
+}
+.lh progress::-webkit-progress-bar {
+  background: #e5efeb;
+}
+.lh progress::-webkit-progress-value {
+  background: var(--green);
+}
+.lh-row,
+.lh-arrange {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.lh-rowcard {
+  padding: 1.18rem;
+  border-radius: 1.1rem;
+}
+.lh-rowcard small {
+  letter-spacing: 0;
+  font-size: 0.8rem;
+  margin-bottom: 0.3rem;
+}
+.lh-rowcard b {
+  font-size: 0.87rem;
+  color: var(--green);
+}
+.lh-rowcard strong {
+  font: 740 1.2rem/1.2 var(--font-display);
+}
+.lh-index {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.lh-back {
+  margin-bottom: -0.6rem;
+}
+.lh :is(.secondary, .lh-pairs button, .lh-fraction button)[aria-pressed='true'] {
+  color: white;
+  background: var(--green);
+}
+.lh button[aria-current='step'] {
+  outline: 4px solid #ffad34;
+}
+.lh-reader {
+  padding: clamp(1.1rem, 3vw, 2.6rem);
+  gap: 1.45rem;
+}
+.lh blockquote {
+  white-space: pre-line;
+  padding: 1.4rem;
+  background: #eff6fc;
+  color: #1f425e;
+  border-left: 5px solid #3c88b9;
+  border-radius: 0.35rem 1rem 1rem 0.35rem;
+  font-size: 1.17rem;
+  font-weight: 600;
+  line-height: 1.65;
+}
+.lh-reading {
+  display: grid;
+  gap: 0.7rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.lh audio {
+  max-width: 100%;
+}
+.lh :is(textarea, select, input:not([type='checkbox'], [type='range'])) {
+  display: block;
+  width: 100%;
+  font-size: 1rem;
+  padding: 0.8rem;
+  margin-top: 0.4rem;
+  border: 1px solid #adc6bf;
+  background: #fff;
+  border-radius: 0.7rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.lh label {
+  font-weight: 700;
+}
+.lh .lh-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.lh-step input {
+  width: 1.3rem;
+  height: 1.3rem;
+  accent-color: var(--green);
+  flex-shrink: 0;
+  margin-top: 0.22rem;
+}
+.lh .lh-quiz,
+.lh-lab {
+  width: min(100%, 48rem);
+  margin-inline: auto;
+  gap: 1.25rem;
+}
+.lh .lh-quiz h1 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+.lh-options {
+  gap: 0.65rem;
+}
+.lh-options button,
+.lh-pairs button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 1rem;
+  border-radius: 0.85rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #bdd5cf;
+  font-weight: 660;
+  min-height: 3.4rem;
+  background: white;
+}
+.lh-options :enabled:hover,
+.lh-pairs :enabled:hover {
+  border-color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+.lh-options button span {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.65rem;
+  background: var(--paper);
+  color: #345454;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+.lh-arrange {
+  border: 2px dashed #b5cfc6;
+  border-radius: 1rem;
+  padding: 0.8rem;
+  min-height: 5rem;
+  background: var(--paper);
+}
+.lh-tip,
+.lh-warning {
+  padding: 1rem;
+  border-radius: 1rem;
+  background: #fff5da;
+}
+.lh .right,
+.lh .lh-pairs .matched {
+  background: #e4faeb;
+  color: #086340;
+  border-color: #42a57f;
+}
+.lh-pairs [disabled]:not([aria-pressed='true']) {
+  opacity: 0.7;
+}
+.lh .wrong {
+  background: #fff1e0;
+  color: #8f420c;
+  border-color: #eca360;
+}
+.lh-pairs,
+.lh-stat {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.lh-stat {
+  display: grid;
+  grid-template-columns: 2fr 1fr 0.75fr 1.5fr;
+  padding: 0.8rem 0;
+}
+.lh-stat span {
+  font-size: 0.91rem;
+  font-weight: 550;
+}
+.lh-tiles,
+.lh-map {
+  display: grid;
+  gap: 3px;
+  max-width: 23rem;
+  justify-self: center;
+}
+.lh-map {
+  width: min(100%, 22rem);
+}
+.lh-tiles i,
+.lh-map span {
+  aspect-ratio: 1;
+  background: #56c2a8;
+  border-radius: 0.3rem;
+}
+.lh-map span {
+  display: grid;
+  place-items: center;
+  font-size: 1.1rem;
+  background: #ddf0ff;
+  color: #18527a;
+}
+.lh-map .rock {
+  background: #a6bbaa;
+  color: #2d4d42;
+}
+.lh-map .here {
+  background: #ffcf74;
+}
+.lh input[type='range'] {
+  width: 100%;
+  height: 2.2rem;
+  accent-color: var(--green);
+}
+.lh output {
+  font-size: 1.25rem;
+  font-weight: 750;
+  color: #16544a;
+}
+.lh-fraction {
+  display: flex;
+  gap: 2px;
+}
+.lh-fraction button {
+  background: var(--soft);
+  border: 1px solid var(--green);
+  flex: 1;
+  height: 5rem;
+}
+@media (max-width: 1100px) {
+  .lh-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .lh-landing,
+  .lh-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lh-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lh-hero {
+    min-height: 16rem;
+  }
+  .lh-area img {
+    aspect-ratio: 2.65;
+  }
+}
+@media (max-width: 650px) {
+  .lh {
+    gap: 1.1rem;
+    padding-top: 1.2rem;
+  }
+  .lh-head nav button {
+    min-width: 0;
+    font-size: clamp(0.565rem, 2.55vw, 0.8rem);
+  }
+  .lh-grid,
+  .lh-landing {
+    gap: 0.8rem;
+  }
+  .lh-area img {
+    aspect-ratio: 1.6;
+  }
+  .lh-area > div,
+  .lh-extra {
+    padding: 0.85rem;
+  }
+  .lh-area h3 {
+    font-size: 1.1rem;
+  }
+  .lh-area span {
+    font-size: 0.76rem;
+  }
+  .lh-hero {
+    background-size: auto 100%;
+    background-position: 0% center;
+    min-height: 14rem;
+  }
+  .lh-hero:before {
+    background: linear-gradient(90deg, #eef8e5 39%, #eef8e5d6 51%, transparent 86%);
+  }
+  .lh-hero > div {
+    width: 74%;
+    padding: 1.25rem;
+  }
+  .lh-hero h1 {
+    font-size: 1.85rem;
+  }
+  .lh-hero p {
+    font-size: 0.9rem;
+  }
+  .lh-today {
+    padding: 1rem 1.15rem;
+  }
+  .lh-today button {
+    min-height: 3.1rem;
+    padding: 0.48rem 0;
+  }
+  .lh-rowcard {
+    padding: 0.85rem;
+    gap: 0.6rem;
+  }
+  .lh-stat {
+    grid-template-columns: 1fr 1fr;
+  }
+  .lh .section-title {
+    flex-wrap: wrap;
+  }
+  .lh-reader {
+    gap: 1rem;
+  }
+  .lh blockquote {
+    padding: 1.1rem;
+  }
+  .lh .lh-quiz {
+    padding: 1rem;
+  }
+  .lh-filters {
+    gap: 0.3rem;
+  }
+  .lh-filters .secondary {
+    font-size: 0.84rem;
+    padding: 0.48rem;
+  }
+  .lh-head .head-tools {
+    gap: 0;
+  }
+}
+@media (max-width: 390px) {
+  .lh-head .head-tools button,
+  .lh-head .head-tools button:first-child {
+    padding: 0.45rem;
+    min-width: 2.25rem;
+    justify-content: center;
+  }
+  .lh-head .brand {
+    gap: 0.35rem;
+    font-size: 1.35rem;
+  }
+  .lh-head .brand span {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+  .lh-head .head-tools button.score {
+    gap: 0.2rem;
+  }
+  .lh .section-title h2 {
+    font-size: 1.35rem;
+  }
+  .lh .lh-rowcard small {
+    font-size: 0.72rem;
+  }
+  .lh .lh-rowcard strong {
+    font-size: 1rem;
+  }
+}
+@media print {
+  .lh-report button,
+  .main-head {
+    display: none;
+  }
+  .lh-report .lh-stat {
+    break-inside: avoid;
+  }
+  .lh-report .lh-stat {
+    grid-template-columns: 2fr 1fr 0.75fr 1.5fr;
+  }
+}

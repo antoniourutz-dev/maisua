@@ -2,23 +2,36 @@ import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, Timer } from 'lucide-react';
 import { formatTimerSeconds } from '../utils/studioEngine';
 
-const key = 'maisua.timer.v1';
 interface Clock {
   minutes: number;
   remaining: number;
   end: number;
 }
 const reset = (minutes = 25): Clock => ({ minutes, remaining: minutes * 60, end: 0 });
-function read() {
+function read(key: string, minutes: number) {
   try {
     const c: Clock = JSON.parse(sessionStorage.getItem(key) || 'null');
-    if (c && [25, 15, 5].includes(c.minutes) && Number.isFinite(c.end) && Number.isFinite(c.remaining))
+    if (
+      c &&
+      [25, 15, 5].includes(c.minutes) &&
+      Number.isFinite(c.end) &&
+      Number.isFinite(c.remaining)
+    )
       return c;
   } catch {}
-  return reset();
+  return reset(minutes);
 }
-export function FocusClock({ studioOpen, onComplete }: { studioOpen: boolean; onComplete: () => void }) {
-  const [clock, setClock] = useState(read);
+export function FocusClock({
+  studioOpen,
+  onComplete,
+  scope = '',
+}: {
+  studioOpen: boolean;
+  onComplete: () => void;
+  scope?: string;
+}) {
+  const key = 'maisua.timer.v1' + scope;
+  const [clock, setClock] = useState(() => read(key, scope ? 15 : 25));
   const [now, setNow] = useState(Date.now);
   const callback = useRef(onComplete);
   callback.current = onComplete;
@@ -58,7 +71,9 @@ export function FocusClock({ studioOpen, onComplete }: { studioOpen: boolean; on
       )}
       <b>{formatTimerSeconds(left)}</b>
       {!left && (
-        <strong role="status">{clock.minutes === 5 ? 'Fin de la pausa' : '¡Sesión completada!'}</strong>
+        <strong role="status">
+          {clock.minutes === 5 ? 'Fin de la pausa' : '¡Sesión completada!'}
+        </strong>
       )}
       <button
         aria-label={clock.end ? 'Pausar reloj' : 'Iniciar reloj'}

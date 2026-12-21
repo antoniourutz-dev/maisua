@@ -1,0 +1,60 @@
+.course-strip {
+  background: #12483e;
+  color: #edfff8;
+  font-size: 0.81rem;
+  font-weight: 700;
+}
+.course-strip > div,
+.course-strip strong,
+.course-strip nav,
+.course-strip a {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.course-strip > div {
+  width: min(94rem, 92%);
+  margin: auto;
+  gap: 1.2rem;
+  min-height: 44px;
+}
+.course-strip a {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  justify-content: center;
+  position: relative;
+}
+.course-strip a[aria-current] {
+  background: #e5fff2;
+  color: #104b3e;
+}
+.course-strip a:hover {
+  box-shadow: inset 0 -3px #ffc655;
+}
+.course-strip a:focus-visible {
+  outline-offset: -3px;
+}
+body:has(.designer, .fullBoard) .course-strip {
+  display: none;
+}
+@media (max-width: 600px) {
+  .course-strip strong {
+    display: none;
+  }
+  .course-strip nav,
+  .course-strip > div {
+    width: 100%;
+    gap: 0;
+  }
+  .course-strip a {
+    flex: auto;
+    font-size: clamp(0.69rem, 3.2vw, 0.83rem);
+    padding: 0 0.17rem;
+    gap: 0.15rem;
+  }
+}
+@media print {
+  .course-strip {
+    display: none;
+  }
+}

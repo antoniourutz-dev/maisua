@@ -1,3 +1,4 @@
+import { useCourseWorkshop } from '../components/WorkshopContext';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -29,7 +30,6 @@ import {
   LayoutTemplate,
 } from 'lucide-react';
 import type { Deck } from '../utils/presentations';
-import { useLearning } from '../components/Learning';
 import { formatTimerSeconds } from '../utils/studioEngine';
 import { useEditor, type Editor } from './useEditor';
 import { Canvas } from './Canvas';
@@ -209,7 +209,7 @@ const tools = [
 ] as const;
 export function Designer({ initial }: { initial: Deck }) {
   const e = useEditor(initial),
-    { library, go } = useLearning();
+    { library, go } = useCourseWorkshop();
   const back = () => go({ type: 'studio', tab: 'presentaciones' });
   const origin = e.doc.source?.startsWith('project:') ? e.doc.source.slice(8) : null;
   useEffect(() => {

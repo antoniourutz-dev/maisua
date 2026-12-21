@@ -1,3 +1,4 @@
+import { useCourseWorkshop as useLearning } from './WorkshopContext';
 import { useState, type FormEvent } from 'react';
 import {
   ChevronLeft,
@@ -12,8 +13,6 @@ import {
 } from 'lucide-react';
 import type { StudyTask, ExamEvent } from '../types/studio';
 import type { SubjectId } from '../types/subjects';
-import { ALL_SUBJECTS_CATALOG } from '../data/subjectsCatalog';
-import { lessonById, lessons, metaFor } from '../utils/learning';
 import {
   buildMonthCalendarGrid,
   formatLocalDateKey,
@@ -25,7 +24,6 @@ import {
 } from '../utils/studioEngine';
 import { uid } from '../utils/presentations';
 import { CalendarStickerArt } from './CalendarStickers';
-import { useLearning } from './Learning';
 
 const toDate = (date: string) => new Date(date + 'T12:00:00');
 const short = (day: string) =>
@@ -34,6 +32,7 @@ type Entry = StudyTask | ExamEvent;
 const isTask = (e: Entry): e is StudyTask => 'done' in e;
 export function StudioExamPlanner({ date, reward }: { date?: string; reward: (n: number) => void }) {
   const { studio, updateStudio, go, today, state } = useLearning();
+  const { catalog, lessonById, lessons, metaFor } = useLearning();
   const [day, pick] = useState(date || today);
   const [scope, setScope] = useState<'day' | 'week' | 'pending' | 'all'>(date ? 'day' : 'week');
   const [draft, edit] = useState<Entry>();
@@ -256,7 +255,7 @@ export function StudioExamPlanner({ date, reward }: { date?: string; reward: (n:
                 onChange={(e) => setFilter(e.target.value)}
               >
                 <option value="">Todas las materias</option>
-                {ALL_SUBJECTS_CATALOG.map((m) => (
+                {catalog.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.shortTitle}
                   </option>
@@ -390,7 +389,7 @@ export function StudioExamPlanner({ date, reward }: { date?: string; reward: (n:
                     );
                   }}
                 >
-                  {ALL_SUBJECTS_CATALOG.map((m) => (
+                  {catalog.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.shortTitle}
                     </option>

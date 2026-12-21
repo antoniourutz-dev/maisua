@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { createStore, entries, set, del } from 'idb-keyval';
 import type { Deck } from './presentations';
 import type { SavedWhiteboardNote } from '../types/studio';
 
-const db = createStore('maisua-resources', 'resources');
 type Resource = Deck | SavedWhiteboardNote;
 
 // One transaction per edited document. A quota error must never claim a successful save.
-export function useWorkshop() {
+export function useWorkshop(scope = '') {
+  const db = useMemo(() => createStore('maisua-resources' + scope, 'resources'), [scope]);
   const [docs, update] = useState<Record<string, Resource>>({});
   const [ready, setReady] = useState(false);
   const [pending, setPending] = useState(0);

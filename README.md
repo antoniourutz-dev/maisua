@@ -1,8 +1,12 @@
-# Maisua · 1.º de ESO en Euskadi
+# Maisua · Primaria y ESO en Euskadi
 
 Maisua reúne lecciones, laboratorios, herramientas de estudio, juegos, práctica espaciada y una ruta de proyectos en castellano y euskera. Funciona como aplicación web estática con React, TypeScript y Vite.
 
-## Primer recorrido
+## Elige el curso
+
+La barra superior abre 3.º y 4.º de Primaria y 1.º de ESO. El navegador recuerda el curso y conserva por separado los apuntes, la agenda, los diseños y los resultados. Consulta la [programación y guía de Primaria](docs/primaria.md) para probar las siete áreas y sus proyectos.
+
+## Primer recorrido por 1.º de ESO
 
 1. Abre **Inicio**. En **Mi día** puedes retomar la última lección, preparar una sesión de preguntas o abrir el calendario. En una instalación nueva la agenda está vacía.
 2. En **Materias**, elige una materia o busca un concepto con Ctrl K o ⌘ K. En la lección puedes tomar apuntes, guardar el tema, convertir una nota de hasta 220 caracteres en tarjeta y programar un repaso de 15 minutos. La tarea del inicio vuelve a la lección.

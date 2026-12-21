@@ -1,3 +1,4 @@
+import { useCourseWorkshop } from './WorkshopContext';
 import { useState } from 'react';
 import {
   ArrowUp,
@@ -10,21 +11,19 @@ import {
   Trash2,
   Printer,
 } from 'lucide-react';
-import { ALL_SUBJECTS_CATALOG } from '../data/subjectsCatalog';
 import type { SubjectId } from '../types/subjects';
 import type { CustomMindMap, MindMapBranch, CustomFlashcard } from '../types/studio';
 import { branchColors as colors, mapDesign } from '../design/classwork';
 import { move, uid } from '../utils/presentations';
 import { exportMindMapAsOutline } from '../utils/studioEngine';
-import { lessonById } from '../utils/learning';
-import { exportText, useLearning } from './Learning';
+import { exportText } from './Learning';
 
 const names = ['Violeta', 'Verde', 'Azul', 'Naranja', 'Rosa', 'Índigo'];
 function branch(title = '', color: MindMapBranch['color'] = 'emerald'): MindMapBranch {
   return { id: uid(), title, color, items: [] };
 }
 export function StudioMindMapCreator({ id }: { id?: string }) {
-  const { studio, updateStudio, present, go, state } = useLearning();
+  const { studio, updateStudio, present, go, state, catalog, lessonById } = useCourseWorkshop();
   const [chosen, select] = useState(id);
   const [mode, setMode] = useState<'Editar' | 'Mapa' | 'Guion'>('Editar');
   const [feedback, notify] = useState('');
@@ -169,7 +168,7 @@ export function StudioMindMapCreator({ id }: { id?: string }) {
                     value={m.subjectId}
                     onChange={(e) => patch({ subjectId: e.target.value as SubjectId })}
                   >
-                    {ALL_SUBJECTS_CATALOG.map((s) => (
+                    {catalog.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.shortTitle}
                       </option>
