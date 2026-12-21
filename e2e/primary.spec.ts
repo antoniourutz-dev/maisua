@@ -29,9 +29,9 @@ for (const width of [320, 390, 820, 1440, 2560]) {
     await fits(page);
     await nav(page, 'Arloak');
     await page.locator('.lh-area').filter({ hasText: 'English' }).click();
-    await expect(page.locator('.lh-rowcard')).toHaveCount(6);
+    await expect(page.locator('.lh-rowcard')).toHaveCount(12);
     await btn(page, '2. hiruhilekoa').click();
-    await expect(page.locator('.lh-rowcard')).toHaveCount(2);
+    await expect(page.locator('.lh-rowcard')).toHaveCount(4);
     await fits(page);
     await grade(page, 'DBH 1');
     await expect(page.getByRole('region', { name: 'Tu próxima actividad' })).toBeVisible();

@@ -1,3 +1,7 @@
+import { NumberLab, Rubric } from './DeepPractice';
+import { variants } from './numbers';
+import { Banner, BayReport, Gallery, Game } from './bay/Bay';
+import { stationFor, stations, type Station } from './bay/engine';
 import { useState, useEffect, lazy, Suspense, useRef } from 'react';
 import {
   ArrowRight,
@@ -63,6 +67,7 @@ interface Screen {
   tab?: StudioTabId;
   date?: string;
   lab?: Lab;
+  station?: Station;
 }
 const cleanStudio: StudyStudioState = {
   tasks: [],
@@ -139,7 +144,12 @@ export default function Primary({ grade }: { grade: Grade }) {
     projects = projectsFor(grade);
   const pool = lessons.flatMap(activities);
   const [today, day] = useState(() => formatLocalDateKey(new Date()));
-  const [screen, view] = useState<Screen>(() => history.state?.[scope] ?? { page: 'home' });
+  const [screen, view] = useState<Screen>(
+    () =>
+      history.state?.[scope] ?? {
+        page: new URLSearchParams(location.search).get('modo') === 'juegos' ? 'games' : 'home',
+      },
+  );
   const [session, start] = useState<Session>();
   const [round, again] = useState(0);
   const [query, search] = useState('');
@@ -263,10 +273,10 @@ export default function Primary({ grade }: { grade: Grade }) {
             <div>
               <h3>{area(a)}</h3>
               <span>
-                {units.filter(done).length}/6 {t('unidades|unitate')}
+                {units.filter(done).length}/{units.length} {t('unidades|unitate')}
                 <ArrowRight />
               </span>
-              <progress value={units.filter(done).length} max={6} />
+              <progress value={units.filter(done).length} max={units.length} />
             </div>
           </button>
         );
@@ -305,6 +315,12 @@ export default function Primary({ grade }: { grade: Grade }) {
       : active.subject === 'matematicas'
         ? 'mental'
         : undefined);
+  const station = stationFor(active.slug);
+  const bay = {
+    lang,
+    log: s.bay ?? {},
+    visit: (station: Station) => go('games', { station }),
+  };
   const note = s.notes[active.id] ?? '';
   const noteCard = studio.flashcards.find(
     (c) => c.front === t(active.title) && c.back === note.trim(),
@@ -529,6 +545,7 @@ export default function Primary({ grade }: { grade: Grade }) {
                       </button>
                     </div>
                     {catalog}
+                    <Banner lang={lang} log={bay.log} open={() => go('games')} />
                     <footer>
                       {t(
                         'Los avances y trabajos de este curso se guardan en este navegador. Descarga una copia de tus trabajos antes de cambiar de dispositivo.|Ikasturte honetako aurrerapenak eta lanak nabigatzaile honetan gordetzen dira. Deskargatu kopia gailuz aldatu aurretik.',
@@ -595,7 +612,8 @@ export default function Primary({ grade }: { grade: Grade }) {
                     <div className="lh-columns" key={active.id}>
                       <article className="lh-box lh-stack lh-reader">
                         <small>
-                          {gradeName} · T{active.term} · {active.number}/6
+                          {gradeName} · T{active.term} · {active.number}/
+                          {inArea(active.subject).length}
                         </small>
                         <h1>{t(active.title)}</h1>
                         <p>{t(active.guide)}</p>
@@ -617,6 +635,15 @@ export default function Primary({ grade }: { grade: Grade }) {
                             <Play />
                             {t('Practicar|Praktikatu')} · {progress(active, s.results)}/3
                           </button>
+                          {station && (
+                            <button
+                              className="secondary"
+                              onClick={() => go('games', { station, id: active.id })}
+                            >
+                              <Gamepad2 />
+                              {t(stations[station][0])}
+                            </button>
+                          )}
                           {chapterLab && (
                             <button
                               className="secondary"
@@ -630,13 +657,13 @@ export default function Primary({ grade }: { grade: Grade }) {
                             <button
                               className="link"
                               onClick={() =>
-                                active.number < 6
+                                active.number < inArea(active.subject).length
                                   ? open(inArea(active.subject)[active.number])
                                   : go('subject', { id: active.subject })
                               }
                             >
                               {t(
-                                active.number < 6
+                                active.number < inArea(active.subject).length
                                   ? 'Siguiente unidad|Hurrengo unitatea'
                                   : 'Ver materia|Arloa ikusi',
                               )}
@@ -644,10 +671,34 @@ export default function Primary({ grade }: { grade: Grade }) {
                             </button>
                           )}
                         </div>
+                        {active.subject === 'matematicas' && (
+                          <NumberLab
+                            lesson={active}
+                            lang={lang}
+                            track={s.numberLab?.[active.id]}
+                            save={(track) =>
+                              update((old) => ({
+                                ...old,
+                                numberLab: { ...old.numberLab, [active.id]: track },
+                              }))
+                            }
+                          />
+                        )}
                       </article>
                       <aside className="lh-box lh-stack">
                         <h2>{t('Ahora te toca|Zure txanda')}</h2>
                         <p>{t(active.create)}</p>
+                        <Rubric
+                          lesson={active}
+                          lang={lang}
+                          checks={s.rubrics?.[active.id]}
+                          save={(checks) =>
+                            update((old) => ({
+                              ...old,
+                              rubrics: { ...old.rubrics, [active.id]: checks },
+                            }))
+                          }
+                        />
                         <label>
                           {t('Mi cuaderno|Nire koadernoa')}
                           <textarea
@@ -919,7 +970,16 @@ export default function Primary({ grade }: { grade: Grade }) {
                   </>
                 )}
                 {page === 'games' &&
-                  (screen.lab ? (
+                  (screen.station ? (
+                    <Game
+                      {...bay}
+                      key={screen.station}
+                      station={screen.station}
+                      grade={grade}
+                      save={(log) => update((old) => ({ ...old, bay: log }))}
+                      back={() => (id ? open(active) : go('games'))}
+                    />
+                  ) : screen.lab ? (
                     <>
                       {back(
                         id ? t('Volver a la unidad|Itzuli unitatera') : t('Juegos|Jolasak'),
@@ -935,6 +995,8 @@ export default function Primary({ grade }: { grade: Grade }) {
                     <>
                       <small>{gradeName}</small>
                       <h1>{t('Juegos y laboratorios|Jolasak eta laborategiak')}</h1>
+                      <Gallery {...bay} />
+                      <h2>{t('Laboratorios y práctica libre|Laborategiak eta praktika librea')}</h2>
                       <div className="lh-grid">
                         {labs.map((lab, i) => (
                           <button
@@ -1109,9 +1171,12 @@ export default function Primary({ grade }: { grade: Grade }) {
                           <div key={a} className="lh-stat">
                             <strong>{area(a)}</strong>
                             <span>
-                              {inArea(a).filter(done).length}/6 {t('unidades|unitate')}
+                              {inArea(a).filter(done).length}/{inArea(a).length}{' '}
+                              {t('unidades|unitate')}
                             </span>
-                            <span>★ {qs.filter((x) => s.results[x.id]?.first).length}/18</span>
+                            <span>
+                              ★ {qs.filter((x) => s.results[x.id]?.first).length}/{qs.length}
+                            </span>
                             <span>
                               {qs.filter((x) => s.results[x.id]?.streak === 0).length}{' '}
                               {t('errores pendientes|akats zuzentzeko')}
@@ -1120,6 +1185,27 @@ export default function Primary({ grade }: { grade: Grade }) {
                         );
                       })}
                     </div>
+                    <section className="lh-box lh-stack">
+                      <h2>{t('Más práctica|Praktika gehiago')}</h2>
+                      <p>
+                        {t('Problemas de respuesta numérica|Zenbakizko erantzuna duten problemak')}{' '}
+                        · {Object.values(s.numberLab ?? {}).reduce((a, r) => a + r.done, 0)} /{' '}
+                        {inArea('matematicas').length * variants}
+                        {' · '}
+                        {t('A la primera sin ayuda|Lehenengoan laguntzarik gabe')} ·{' '}
+                        {Object.values(s.numberLab ?? {}).reduce((a, r) => a + r.independent, 0)}
+                      </p>
+                      <p>
+                        {t('Autoevaluaciones completas|Autoebaluazio osatuak')} ·{' '}
+                        {
+                          Object.values(s.rubrics ?? {}).filter(
+                            (c) => c.filter(Boolean).length === 3,
+                          ).length
+                        }{' '}
+                        / {lessons.length}
+                      </p>
+                    </section>
+                    <BayReport {...bay} />
                     {!!s.checks?.length && (
                       <>
                         <h2>{t('Últimos retos sin pistas|Pistarik gabeko azken erronkak')}</h2>
@@ -1136,7 +1222,7 @@ export default function Primary({ grade }: { grade: Grade }) {
                     )}
                     <h2>
                       {t('Proyectos revisados por mí|Nik berrikusitako proiektuak')} ·{' '}
-                      {projects.filter(projectDone).length}/6
+                      {projects.filter(projectDone).length}/{projects.length}
                     </h2>
                     {projects.filter(projectDone).map((p) => (
                       <p key={p.id}>{t(p.title)}</p>

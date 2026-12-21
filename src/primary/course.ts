@@ -70,7 +70,7 @@ export function curriculum(grade: Grade, book: Book): Lesson[] {
       grade,
       id: 'lh' + grade + '-' + subject + '-' + u.slug,
       number: i + 1,
-      term: Math.floor(i / 2) + 1,
+      term: Math.floor((i * 3) / book[subject].length) + 1,
     })),
   );
 }

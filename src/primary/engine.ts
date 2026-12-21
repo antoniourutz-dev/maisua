@@ -1,30 +1,54 @@
+import type { NumberTrack } from './DeepPractice';
+import type { Log } from './bay/engine';
+import { extraMaths3 } from './expansion/extraMaths3';
+import { extraWorld3 } from './expansion/extraWorld3';
+import { extraArts3 } from './expansion/extraArts3';
+import { extraPe3 } from './expansion/extraPe3';
+import { extraEnglish3 } from './expansion/extraEnglish3';
+import { extraLengua3 } from './expansion/extraLengua3';
+import { extraEuskara3 } from './expansion/extraEuskara3';
+import { extraMaths4 } from './expansion/extraMaths4';
+import { extraWorld4 } from './expansion/extraWorld4';
+import { extraArts4 } from './expansion/extraArts4';
+import { extraPe4 } from './expansion/extraPe4';
+import { extraEnglish4 } from './expansion/extraEnglish4';
+import { extraLengua4 } from './expansion/extraLengua4';
+import { extraEuskara4 } from './expansion/extraEuskara4';
 import { maths3, maths4 } from './math';
 import { euskara3, euskara4, lengua3, lengua4 } from './languages';
 import { english3, english4 } from './english';
 import { world3, world4 } from './world';
 import { arts3, arts4 } from './arts';
 import { pe3, pe4 } from './movement';
-import { curriculum, tr, type Grade, type Lesson, type Language } from './course';
+import { curriculum, tr, type Unit, type Grade, type Lesson, type Language } from './course';
 import { shiftDateKey } from '../utils/studioEngine';
 import type { Result } from '../utils/learning';
 
+// Preserve existing slugs, question IDs and term assignments as each term grows.
+function weave(base: Unit[], extra: Unit[]) {
+  const size = extra.length / 3;
+  return [0, 1, 2].flatMap((t) => [
+    ...base.slice(2 * t, 2 * t + 2),
+    ...extra.slice(size * t, size * (t + 1)),
+  ]);
+}
 const third = curriculum(3, {
-  matematicas: maths3,
-  euskara: euskara3,
-  lengua: lengua3,
-  english: english3,
-  'natur-zientziak': world3,
-  plastica: arts3,
-  'educacion-fisica': pe3,
+  matematicas: weave(maths3, extraMaths3),
+  euskara: weave(euskara3, extraEuskara3),
+  lengua: weave(lengua3, extraLengua3),
+  english: weave(english3, extraEnglish3),
+  'natur-zientziak': weave(world3, extraWorld3),
+  plastica: weave(arts3, extraArts3),
+  'educacion-fisica': weave(pe3, extraPe3),
 });
 const fourth = curriculum(4, {
-  matematicas: maths4,
-  euskara: euskara4,
-  lengua: lengua4,
-  english: english4,
-  'natur-zientziak': world4,
-  plastica: arts4,
-  'educacion-fisica': pe4,
+  matematicas: weave(maths4, extraMaths4),
+  euskara: weave(euskara4, extraEuskara4),
+  lengua: weave(lengua4, extraLengua4),
+  english: weave(english4, extraEnglish4),
+  'natur-zientziak': weave(world4, extraWorld4),
+  plastica: weave(arts4, extraArts4),
+  'educacion-fisica': weave(pe4, extraPe4),
 });
 export const lessonsFor = (grade: Grade) => (grade === 3 ? third : fourth);
 export interface Progress extends Result {
@@ -32,6 +56,9 @@ export interface Progress extends Result {
 }
 export type Results = Record<string, Progress>;
 export interface Personal {
+  bay?: Log;
+  numberLab?: Record<string, NumberTrack>;
+  rubrics?: Record<string, boolean[]>;
   language: Language;
   helped?: Record<string, boolean>;
   checks?: { name: string; day: string; hits: number; total: number }[];
@@ -130,7 +157,9 @@ export function nextLesson(list: Lesson[], s: Personal) {
   const last = list.find((l) => l.id === s.recent[0]);
   return last && progress(last, s.results) < 3
     ? last
-    : ([...list].sort((a, b) => a.number - b.number).find((l) => progress(l, s.results) < 3) ??
+    : ([...list]
+        .sort((a, b) => a.term - b.term || a.number - b.number)
+        .find((l) => progress(l, s.results) < 3) ??
         last ??
         list[0]);
 }
