@@ -1,3 +1,4 @@
+import { useCourseWorkshop } from '../components/WorkshopContext';
 import { useState } from 'react';
 import {
   ChartColumn,
@@ -11,8 +12,6 @@ import {
   ChevronLeft,
 } from 'lucide-react';
 import { SubjectPicker } from './SubjectPicker';
-import { useLearning } from '../components/Learning';
-import { lessons } from '../utils/learning';
 import { projects } from '../data/projects';
 import { mapDesign } from './classwork';
 import { DeckLimitError, fromText, serializeDeck, splitPortableCopy, type Deck } from '../utils/presentations';
@@ -164,7 +163,7 @@ function Elements({ ed: e }: { ed: Editor }) {
   );
 }
 function Materials({ ed: e }: { ed: Editor }) {
-  const { state, studio, library } = useLearning();
+  const { state, studio, library, lessons } = useCourseWorkshop();
   const boards = [...library.boards, ...studio.whiteboards];
   const notes = [
     ...lessons
@@ -287,7 +286,7 @@ function Images({ ed: e }: { ed: Editor }) {
   );
 }
 function Notes({ ed: e }: { ed: Editor }) {
-  const { today, studio, updateStudio } = useLearning();
+  const { today, studio, updateStudio } = useCourseWorkshop();
   const [date, set] = useState(today);
   const d = e.doc,
     saved = studio.tasks.some((t) => t.deckId === d.id && t.date === date);

@@ -1,3 +1,4 @@
+import { useCourseWorkshop } from './WorkshopContext';
 import {
   CalendarDays,
   Layers,
@@ -10,14 +11,12 @@ import {
   Plus,
 } from 'lucide-react';
 import type { StudioTabId } from '../types/studio';
-import { lessonById } from '../utils/learning';
 import { StudioWhiteboard } from './StudioWhiteboard';
 import { StudioExamPlanner } from './StudioExamPlanner';
 import { StudioFlashcardMaker } from './StudioFlashcardMaker';
 import { StudioMindMapCreator } from './StudioMindMapCreator';
 import { Designer } from '../design/Designer';
 import { DeckShelf, Presentations, NewFormats, Gallery } from './Presentations';
-import { useLearning } from './Learning';
 
 export function StudyStudioWorkspace({
   tab,
@@ -30,7 +29,7 @@ export function StudyStudioWorkspace({
   date?: string;
   onRewardPoints: (n: number) => void;
 }) {
-  const { studio, library, go, today, state, updateStudio } = useLearning();
+  const { studio, library, go, today, state, updateStudio, lessonById } = useCourseWorkshop();
   const doc = tab === 'presentaciones' && library.decks.find((d) => d.id === id);
   if (doc) return <Designer key={doc.id} initial={doc} />;
   const boards = [...library.boards, ...studio.whiteboards];
@@ -38,8 +37,8 @@ export function StudyStudioWorkspace({
   const due = studio.flashcards.filter((c) => !c.due || c.due <= today);
   const tabs = [
     ['inicio', 'Mi espacio', PanelsTopLeft, ''],
-    ['calendario', 'Agenda', CalendarDays, pending.length + ' tareas pendientes'],
-    ['presentaciones', 'Diseños', Presentation, library.decks.length + ' diseños'],
+    ['calendario', 'Agenda', CalendarDays, pending.length === 1 ? '1 tarea pendiente' : pending.length + ' tareas pendientes'],
+    ['presentaciones', 'Diseños', Presentation, library.decks.length === 1 ? '1 diseño' : library.decks.length + ' diseños'],
     ['esquemas', 'Esquemas', Network, studio.mindMaps.length + ' esquemas'],
     ['tarjetas', 'Tarjetas', Layers, due.length + ' para repasar'],
     ['pizarra', 'Pizarra', PenTool, boards.length + ' dibujos guardados'],

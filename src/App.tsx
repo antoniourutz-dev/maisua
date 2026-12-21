@@ -40,6 +40,7 @@ import type { ArenaSubjectFilter } from './utils/multiGamesEngine';
 import type { SearchDocument } from './utils/searchEngine';
 import { TopNav } from './components/TopNav';
 import { PlatformHub } from './components/PlatformHub';
+const Expedition = lazy(() => import('./expedition/Expedition'));
 const HomeDashboard = lazy(() =>
   import('./components/HomeDashboard').then((m) => ({ default: m.HomeDashboard })),
 );
@@ -152,10 +153,13 @@ export default function App() {
       handleResolveMistake(q.id);
     }
   };
-  const [view, setView] = useState<AppView>({ type: 'hub' });
+  const [view, setView] = useState<AppView>(() =>
+    new URLSearchParams(location.search).get('modo') === 'expedicion'
+      ? { type: 'expedition' } : { type: 'hub' },
+  );
   useEffect(() => {
     // Keep navigation local. Entries contain only course IDs, never student work.
-    history.replaceState({ maisua: { type: 'hub' } }, '');
+    history.replaceState({ maisua: view }, '');
     const onBack = (event: PopStateEvent) => {
       if (event.state?.maisua) {
         setSearchOpen(false);
@@ -517,6 +521,7 @@ export default function App() {
     saveProgress(freshLengua);
     saveSubjectsProgress(freshSubjects);
     saveEngagementState(freshEngagement);
+    setLearning((s) => ({ ...s, expedition: undefined }));
     navigate({ type: 'hub' });
   };
 
@@ -576,6 +581,21 @@ export default function App() {
                 </p>
               }
             >
+              {view.type === 'expedition' && (
+                <div className="page">
+                  <Expedition
+                    grade={7} lang={learning.language} today={today}
+                    journey={learning.expedition} results={learning.results}
+                    start={view.skill} report={view.report}
+                    save={(skill, value) => setLearning((s) => ({
+                      ...s, expedition: { ...s.expedition, [skill]: value },
+                    }))}
+                    leave={() => navigate({ type: 'hub' })}
+                    language={() => setLearning((s) => ({ ...s, language: s.language === 'eu' ? 'es' : 'eu' }))}
+                    read={(topic) => navigate({type: 'subject', subjectId: 'matematicas', tab: 'teoria', topic})}
+                  />
+                </div>
+              )}
               {view.type === 'notebook' && <Notebook />}
               {view.type === 'projects' && <Projects id={view.id} key={view.id} />}
               {(view.type === 'hub' || view.type === 'catalog' || view.type === 'achievements') && (

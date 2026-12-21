@@ -1,4 +1,4 @@
-import { ALL_SUBJECTS_CATALOG } from '../data/subjectsCatalog';
+import { useCourseWorkshop } from '../components/WorkshopContext';
 import type { SubjectId } from '../types/subjects';
 export function SubjectPicker({
   value,
@@ -7,6 +7,7 @@ export function SubjectPicker({
   value: SubjectId;
   change: (value: SubjectId) => void;
 }) {
+  const { catalog } = useCourseWorkshop();
   return (
     <select
       className="field"
@@ -14,7 +15,7 @@ export function SubjectPicker({
       value={value}
       onChange={(e) => change(e.target.value as SubjectId)}
     >
-      {ALL_SUBJECTS_CATALOG.map((s) => (
+      {catalog.map((s) => (
         <option key={s.id} value={s.id}>
           {s.shortTitle}
         </option>

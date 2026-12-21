@@ -1,0 +1,67 @@
+.page .xp-entry,
+.course-space .xp-entry {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 1rem;
+  padding: 1rem 1.3rem;
+  background: linear-gradient(112deg, #eefaf5, #ddf3ed 70%, #e0f0fb);
+  border: 1px solid #b2ded3;
+  border-radius: 1.2rem;
+  color: #124340;
+  font-size: 1rem;
+  line-height: 1.35;
+  width: 100%;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.xp-entry > span:first-child {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 1rem;
+  background: #12675e;
+  color: white;
+}
+.page .xp-entry > span:first-child svg {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+.xp-entry > span:nth-child(2) {
+  display: grid;
+  gap: 0.22rem;
+  flex: 1;
+}
+.xp-entry b {
+  font:
+    750 1.25rem/1.1 'Bricolage Grotesque Variable',
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+.xp-entry > span span {
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: #356461;
+}
+.page .xp-entry:hover {
+  border-color: #2b9382;
+  box-shadow: 0 6px 14px #184c4110;
+}
+@media (max-width: 520px) {
+  .page .xp-entry {
+    padding: 0.85rem;
+    gap: 0.65rem;
+  }
+  .xp-entry > span:first-child {
+    width: 2.55rem;
+    height: 2.55rem;
+  }
+}
+@media print {
+  .xp-entry {
+    display: none !important;
+  }
+}

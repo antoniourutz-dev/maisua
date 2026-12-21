@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useLearning } from '../components/Learning';
+import { useCourseWorkshop } from '../components/WorkshopContext';
 import { move, type Deck } from '../utils/presentations';
 import {
   bounds,
@@ -33,7 +33,7 @@ type Change = Partial<Layer> | ((l: Layer) => Partial<Layer>);
 export const mobile = () => window.matchMedia('(max-width: 899px), (max-height: 540px)').matches;
 
 export function useEditor(initial: Deck) {
-  const { library, updateStudio } = useLearning();
+  const { library, updateStudio } = useCourseWorkshop();
   const [snap, setSnapshot] = useState<Snapshot>(() => ({ doc: prepare(initial), index: 0 }));
   const latest = useRef(snap),
     past = useRef<Snapshot[]>([]),

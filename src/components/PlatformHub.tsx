@@ -32,6 +32,7 @@ import {
 import { dueQuestions, lessonById, lessons, metaFor } from '../utils/learning';
 import { useLearning } from './Learning';
 import { imageFor } from './Projects';
+import { TrailLink } from '../expedition/Entry';
 import './entry.css';
 
 interface Props {
@@ -131,6 +132,8 @@ export function PlatformHub({
             Ver resultados por materia <ArrowRight />
           </button>
         </div>
+        <TrailLink grade={7} lang={state.language} j={state.expedition} today={today} report
+          open={() => go({type: 'expedition', report: true})} />
         <h2>Misiones de hoy</h2>
         {missions.map((m) => (
           <div key={m.id} className="panel section-title">
@@ -351,6 +354,8 @@ export function PlatformHub({
           </button>
         </div>
       )}
+      <TrailLink grade={7} lang={state.language} j={state.expedition} today={today}
+        open={() => go({type: 'expedition'})} />
       <section className="subjects">
         {!catalog && (
           <div className="section-title">

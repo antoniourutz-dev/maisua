@@ -32,7 +32,7 @@ export function TopNav({
     ['studio', 'Mi taller', PencilRuler],
     ['games', 'Juegos', Gamepad2],
   ] as const;
-  const active = ['subject', 'home', 'unit', 'summary', 'exam'].includes(view.type)
+  const active = view.type === 'expedition' ? 'games' : ['subject', 'home', 'unit', 'summary', 'exam'].includes(view.type)
     ? 'catalog'
     : view.type;
   return (

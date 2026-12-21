@@ -1,0 +1,1051 @@
+.lh .bay-banner {
+  background: #ddf6f3;
+  isolation: isolate;
+  border-radius: 1.55rem;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.3rem, 3vw, 2.4rem);
+  display: flex;
+  align-items: center;
+  min-height: 16rem;
+  color: #123e50;
+}
+.lh .bay-banner > div {
+  max-width: 49%;
+  display: grid;
+  gap: 0.7rem;
+  z-index: 1;
+}
+.lh .bay-banner h2 {
+  font-size: clamp(1.7rem, 3.3vw, 3rem);
+}
+.lh .bay-banner p {
+  max-width: 26rem;
+  line-height: 1.5;
+}
+.lh .bay-banner span,
+.bay-key,
+.bay-progress,
+.bay-metrics span {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  font-weight: 800;
+}
+.lh .bay-banner span {
+  background: #fff9dd;
+  padding: 0.45rem 0.8rem;
+  border-radius: 99px;
+  color: #805110;
+}
+.lh .bay-coast {
+  width: auto;
+  height: 100%;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-width: 69%;
+}
+.bay-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+.bay-card {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  overflow: hidden;
+  text-align: left;
+  border: 1px solid #d5e4de;
+  border-radius: 1.35rem;
+  box-shadow: 0 6px 15px #08293705;
+  transition:
+    box-shadow 0.2s,
+    transform 0.2s;
+}
+.bay-card > div:first-child {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 0.6rem;
+  background-image: radial-gradient(#ffffff91 1px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+.bay-card > div:first-child span {
+  position: absolute;
+  right: 1rem;
+  bottom: 0.85rem;
+  border-radius: 50%;
+  background: white;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  box-shadow: 0 3px 4px #16333d12;
+}
+.bay-card span svg {
+  fill: currentColor;
+  width: 0.95rem;
+}
+.lh svg.bay-art {
+  height: 6.4rem;
+  width: auto;
+  filter: drop-shadow(0 3px 0 #ffffff86);
+}
+.bay-card h3 {
+  margin: 1rem 1.1rem 0.35rem;
+}
+.lh .bay-card p {
+  margin: 0 1.1rem 0.8rem;
+  font-size: 0.94rem;
+  line-height: 1.35;
+  color: #446567;
+}
+.bay-progress {
+  margin: auto 0 0;
+  width: 100%;
+  padding: 0 1.1rem 1.1rem;
+  font-size: 0.85rem;
+}
+.bay-progress progress {
+  flex: 1;
+  min-width: 0;
+}
+.bay-game {
+  width: min(100%, 69rem);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.bay-game :focus-visible,
+.bay-card:focus-visible {
+  outline: 3px solid #0074b1;
+  outline-offset: 3px;
+  z-index: 2;
+}
+.bay-levels,
+.bay-tools,
+.bay-metrics,
+.bay-animals,
+.bay-flock,
+.bay-program,
+.bay-purse,
+.bay-tray,
+.bay-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+}
+.bay-levels {
+  gap: 0.35rem;
+}
+.bay-game button:disabled {
+  cursor: default;
+}
+.bay-game :where(button:not(.primary, .secondary, .link)),
+.bay-game select {
+  font-weight: 770;
+  color: #174451;
+  border-radius: 0.85rem;
+  background: white;
+  border: 1px solid #c8dcd9;
+  box-shadow: 0 3px 0 #c8dcd9;
+  min-width: 2.8rem;
+  min-height: 2.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.38rem 0.7rem;
+}
+.bay-game select {
+  padding: 0.25rem 0.4rem;
+}
+.bay-game .bay-levels button {
+  position: relative;
+  padding: 0;
+}
+.bay-game button:active:enabled {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.bay-game .bay-levels .passed,
+.bay-game .bay-program button.executing {
+  background: #c9f4d8;
+  color: #116044;
+}
+.bay-levels svg {
+  position: absolute;
+  top: -0.32rem;
+  right: -0.26rem;
+  background: #11755c;
+  border-radius: 50%;
+  color: white;
+  padding: 0.1rem;
+}
+.bay-game .bay-levels [aria-current],
+.bay-game .bay-animals [aria-pressed='true'] {
+  background: #096856;
+  color: white;
+  border-color: #096856;
+  box-shadow: 0 3px 0 #08483b;
+}
+.bay-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(18rem, 1fr);
+  gap: 1.15rem;
+  grid-template-areas: 'board prompt' 'board controls';
+  grid-template-rows: auto 1fr;
+}
+.bay-layout header,
+.bay-controls,
+.bay-board {
+  border-radius: 1.35rem;
+  padding: 1.35rem;
+  min-width: 0;
+}
+.bay-layout header {
+  grid-area: prompt;
+  display: grid;
+  gap: 0.75rem;
+}
+.bay-layout header .bay-art {
+  height: 4.7rem;
+}
+.bay-layout header small {
+  font-size: 0.77rem;
+  letter-spacing: 0.015em;
+}
+.bay-layout header h2 {
+  font-size: 1.4rem;
+  margin-top: 0.35rem;
+  line-height: 1.23;
+}
+.bay-board {
+  grid-area: board;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.15rem;
+  align-items: center;
+  border: 1px solid #cfdfdf;
+  background: linear-gradient(180deg, #f1faf9, #e6f4f3);
+  min-height: 25rem;
+}
+.bay-board > * {
+  max-width: 100%;
+}
+.bay-key {
+  font-size: 0.85rem;
+  color: #385761;
+  font-weight: 650;
+  text-align: center;
+}
+.bay-controls,
+.bay-win {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.bay-controls {
+  grid-area: controls;
+  background: #fff;
+  border: 1px solid #d4e4e0;
+}
+.lh .bay-controls .primary,
+.lh .bay-controls .secondary,
+.lh .bay-controls .link {
+  width: 100%;
+  min-height: 3rem;
+  text-align: center;
+}
+.bay-controls .primary {
+  font-size: 1.1rem;
+}
+.bay-controls .bay-tools button {
+  flex: auto;
+  font-size: 0.94rem;
+}
+.bay-game .bay-tools button:disabled,
+.bay-game .bay-chart button:disabled {
+  opacity: 0.52;
+}
+.bay-controls [role='status'] {
+  scroll-margin: 8rem;
+}
+.bay-controls [role='status']:empty {
+  display: none;
+}
+.lh .bay-error,
+.lh .bay-hint {
+  border-radius: 1rem;
+  line-height: 1.5;
+  padding: 0.95rem;
+  font-size: 1rem;
+  background: #fff1d7;
+  color: #81400f;
+}
+.lh .bay-hint {
+  background: #e8f4ff;
+  color: #18527a;
+}
+.bay-hint svg {
+  display: inline;
+  margin-right: 0.35rem;
+}
+.bay-win {
+  text-align: center;
+  justify-items: center;
+}
+.lh .bay-win > svg {
+  width: 3.75rem;
+  height: 3.75rem;
+  background: #fff0c1;
+  padding: 0.9rem;
+  border-radius: 50%;
+  color: #905203;
+}
+.bay-sea,
+.bay-land,
+.bay-glass {
+  display: grid;
+  width: min(100%, 23rem);
+  border-radius: 1rem;
+  padding: 0.4rem;
+  aspect-ratio: 1;
+}
+.bay-game :is(.bay-land, .bay-glass) button,
+.bay-glass span,
+.bay-sea span {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff99;
+  box-shadow: none;
+  border-radius: 0.35rem;
+  position: relative;
+}
+.bay-sea {
+  background: linear-gradient(140deg, #96eddf, #51b5d4);
+  width: min(100%, 21rem);
+  color: #10688b;
+}
+.bay-sea span svg {
+  width: 61%;
+  height: 61%;
+  stroke-width: 2.2;
+}
+.bay-sea .reef {
+  background: #658795;
+  color: white;
+}
+.bay-sea .post {
+  background: #ffde75;
+  color: #884110;
+}
+.bay-sea .port {
+  background: #184864;
+  color: white;
+}
+.bay-sea .trail {
+  background: #c8fff1;
+  font-size: 1.4rem;
+}
+.bay-sea .lucide-sailboat {
+  fill: #fff6d8;
+  color: #b24727;
+  filter: drop-shadow(0 2px 0 white);
+}
+.bay-sea .lucide-waves {
+  opacity: 0.25;
+}
+.bay-program {
+  width: 100%;
+  background: #fff;
+  border-radius: 1rem;
+  min-height: 3.9rem;
+  justify-content: start;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.91rem;
+  color: #41646c;
+}
+.bay-program b {
+  margin-left: auto;
+}
+.bay-program button {
+  box-shadow: none !important;
+}
+.bay-board.sail .bay-tools button {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.bay-metrics span {
+  font-size: 0.95rem;
+  padding: 0.5rem 0.85rem;
+  background: white;
+  border-radius: 1rem;
+  color: #194b40;
+}
+.bay-metrics b {
+  font-size: 1.1rem;
+}
+.bay-board.garden {
+  background: #eff7dd;
+}
+.bay-land {
+  background: #eddeba;
+  border: 4px solid #bf8959;
+}
+.bay-game .bay-land button {
+  background: #ffeac4;
+  color: #977354;
+  border: 1px dashed #c99e6e;
+  border-radius: 1px;
+}
+.bay-game .bay-land button[aria-pressed='true'] {
+  background: #9cd570;
+  border-style: solid;
+  border-color: #86501f;
+  color: #155730;
+}
+.bay-land button[aria-pressed='true'] svg {
+  width: 60%;
+  height: 60%;
+}
+.bay-board.glass {
+  background: #f3eefc;
+}
+.bay-glass {
+  background: #403065;
+  grid-template-columns: repeat(6, 1fr);
+  position: relative;
+  gap: 0.2rem;
+}
+.bay-glass:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 100%;
+  background: #ffd963;
+  border-radius: 1rem;
+  pointer-events: none;
+}
+.bay-glass span {
+  background: #e6dcfc;
+}
+.bay-game .bay-glass [aria-pressed='true'],
+.bay-glass .filled {
+  background: linear-gradient(45deg, #7e4cbd 50%, #9364cf 50%);
+  font-size: 1.4rem;
+  color: #fff4af;
+}
+.bay-board.shop {
+  background: #faf0db;
+}
+.bay-receipt {
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+  gap: 0.5rem;
+  padding: 1rem 0.5rem;
+  background: #fffdf6;
+  border-block: 2px dashed #cfb887;
+  font-size: clamp(0.95rem, 2.5vw, 1.55rem);
+  font-weight: 800;
+  color: #724110;
+}
+.bay-receipt small {
+  font-size: 0.8rem;
+  margin-bottom: 0.3rem;
+  letter-spacing: 0;
+}
+.bay-tray {
+  width: 100%;
+  background: #e9cf9f;
+  box-shadow: inset 0 4px 0 #b18e5d60;
+  min-height: 6rem;
+  border-radius: 1rem;
+  padding: 0.6rem;
+  color: #744520;
+}
+.bay-purse {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.8rem;
+}
+.bay-game .bay-coin {
+  border-radius: 50%;
+  width: 3.7rem;
+  height: 3.7rem;
+  padding: 0;
+  color: #764112;
+  font-size: 1.12rem;
+  background: #ffdd73;
+  border: 3px solid #cd8127;
+  box-shadow:
+    0 3px 0 #ad6d36,
+    inset 0 0 0 3px #fff3ae;
+}
+.bay-game .c200,
+.bay-game .c100 {
+  background: #ffde75;
+  border: 6px solid #a6afb4;
+  color: #764112;
+}
+.bay-game .c100 {
+  background: #e6ebef;
+  border-color: #e1a025;
+}
+.bay-game :is(.c5, .c2, .c1) {
+  background: #f6af83;
+  border-color: #b96034;
+  box-shadow:
+    0 3px 0 #a85b37,
+    inset 0 0 0 3px #ffd6b9;
+}
+.bay-game .bay-tray button {
+  width: 2.8rem;
+  height: 2.8rem;
+  font-size: 0.86rem;
+}
+.bay-water {
+  width: 100%;
+  background: linear-gradient(#1b86a4, #11677b);
+  color: white;
+  padding: 2rem 1.2rem;
+  border-radius: 1rem;
+  display: grid;
+  gap: 1rem;
+}
+.bay-strip {
+  display: flex;
+  height: 3.5rem;
+}
+.bay-strip i {
+  flex: 1;
+  background: #ffffff20;
+  border: 1px solid #fffe;
+  border-radius: 0.28rem;
+}
+.bay-strip .water-on {
+  background: #8ff0dc;
+}
+.bay-pier {
+  position: relative;
+  margin-top: 3rem;
+}
+.bay-strip .plank {
+  background: repeating-linear-gradient(86deg, #ffdf94, #ffdf94 8px, #f6c26c 9px, #ffd783 12px);
+  border: 2px solid #85411c;
+}
+.bay-buoy {
+  position: absolute;
+  bottom: 0;
+  height: calc(100% + 4rem);
+  border-right: 3px dashed #fff;
+}
+.bay-buoy:before {
+  content: '';
+  position: absolute;
+  left: -0.66rem;
+  top: 15%;
+  background: linear-gradient(#fe6242 35%, #fff 35% 60%, #fe6242 60%);
+  width: 1.5rem;
+  height: 2.4rem;
+  border-radius: 80% 80% 38% 38%;
+  box-shadow: 0 4px #18506980;
+}
+.bay-board output {
+  font-size: clamp(1.1rem, 2.4vw, 1.65rem);
+  font-weight: 800;
+}
+.bay-scale {
+  position: relative;
+  height: 14rem;
+  width: min(90%, 32rem);
+  margin-bottom: 1rem;
+}
+.bay-scale:before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 42%;
+  width: 16%;
+  height: 41%;
+  background: #256478;
+  clip-path: polygon(47% 0, 53% 0, 85% 85%, 100% 85%, 100% 100%, 0 100%, 0 85%, 15% 85%);
+}
+.bay-beam {
+  position: absolute;
+  width: 100%;
+  background: #255366;
+  bottom: 38%;
+  height: 12px;
+  border-radius: 1rem;
+  transition: transform 0.35s;
+}
+.bay-beam:before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.8rem);
+  top: -0.4rem;
+  background: #ffc75a;
+  border: 4px solid #a5522c;
+  border-radius: 50%;
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.bay-pan {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 40%;
+  border-bottom: 0.6rem solid #b75a3b;
+  transform-origin: center bottom;
+  transition: transform 0.35s;
+  text-align: center;
+  font-size: 1.35rem;
+}
+.bay-pan.east {
+  left: auto;
+  right: 0;
+}
+.bay-pan div {
+  display: flex;
+  gap: 0.16rem;
+  justify-content: center;
+  flex-wrap: wrap-reverse;
+}
+.bay-pan i,
+.bay-pan b,
+.bay-pan strong {
+  font: 800 1rem var(--font-display);
+  display: grid;
+  place-items: center;
+  background: #ffdb91;
+  border: 2px solid #a95a22;
+  border-radius: 0.42rem;
+  padding: 0.48rem;
+  color: #6b3916;
+}
+.bay-pan b,
+.bay-pan strong {
+  background: #1b6275;
+  color: white;
+  border-color: #164657;
+}
+.bay-pan strong {
+  padding: 1.25rem 0.4rem;
+  font-size: 1.28rem;
+}
+.bay-flock {
+  max-width: 24rem;
+}
+.bay-game .bay-flock button {
+  padding: 0.3rem;
+  color: var(--bird);
+  gap: 0.2rem;
+}
+.bay-flock [aria-pressed='true'] {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.flock-0 {
+  --bird: #116151;
+}
+.flock-1 {
+  --bird: #953a47;
+}
+.flock-2 {
+  --bird: #39459d;
+}
+.flock-3 {
+  --bird: #8b521c;
+}
+.bay-chart {
+  display: flex;
+  width: min(100%, 24rem);
+}
+.bay-chart > div {
+  flex: 1;
+  text-align: center;
+  color: var(--bird);
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  font-size: 0.86rem;
+}
+.bay-bar {
+  width: 58%;
+  height: 7.5rem;
+  background: #fff;
+  border-radius: 0.5rem;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  font-weight: 800;
+  color: #122d39;
+  position: relative;
+  font-size: 1.2rem;
+}
+.bay-bar i {
+  width: 100%;
+  background: var(--bird);
+  opacity: 0.4;
+  position: absolute;
+  bottom: 0;
+  z-index: -1;
+  transition: height 0.25s;
+  border-radius: 0.4rem;
+}
+.bay-clues {
+  list-style: decimal inside;
+  padding: 1rem;
+  line-height: 1.65;
+  background: white;
+  border-radius: 1rem;
+  font-weight: 650;
+}
+.bay-houses {
+  width: 100%;
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  padding-top: 1.35rem;
+}
+.bay-game .bay-houses button {
+  background: #fff5da;
+  position: relative;
+  border: 2px solid #cb9153;
+  border-top: none;
+  flex: 1;
+  max-width: 5rem;
+  min-height: 4rem;
+  padding: 0.7rem 0.2rem 0.2rem;
+  font-size: 1.6rem;
+  min-width: 0;
+}
+.bay-houses button:before {
+  content: '';
+  position: absolute;
+  bottom: 90%;
+  width: 109%;
+  height: 2rem;
+  background: #cb5c3e;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.bay-houses b {
+  font-size: 0.9rem;
+  position: absolute;
+  top: -0.94rem;
+  color: white;
+}
+.bay-game .bay-animals button {
+  flex-direction: column;
+  position: relative;
+  font-size: 0.86rem;
+  padding: 0.5rem;
+}
+.bay-animals span {
+  font-size: 1.45rem;
+}
+.bay-animals svg {
+  position: absolute;
+  top: 1px;
+  right: 0;
+}
+@media (hover: hover) {
+  .bay-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px #153c4917;
+  }
+  .bay-board button:hover:enabled {
+    outline: 2px solid #114e64;
+    z-index: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bay-float {
+    animation: bay-bob 4s infinite ease-in-out;
+  }
+  @keyframes bay-bob {
+    50% {
+      translate: 0 -6px;
+    }
+  }
+  .bay-win > svg,
+  .bay-tray button,
+  .bay-land button[aria-pressed='true'] svg,
+  .bay-glass [aria-pressed='true'] {
+    animation: popIn 0.25s ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bay-game *,
+  .bay-card {
+    transition: none !important;
+  }
+}
+@media (max-width: 980px) {
+  .bay-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bay-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'prompt' 'board' 'controls';
+    grid-template-rows: auto auto auto;
+    gap: 0.8rem;
+  }
+  .bay-layout header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .bay-layout header h2 {
+    font-size: 1.2rem;
+  }
+  .bay-board {
+    min-height: 0;
+  }
+  .bay-game {
+    max-width: 43rem;
+  }
+  .bay-controls {
+    gap: 0.8rem;
+  }
+  .bay-controls > .bay-tools {
+    order: 2;
+  }
+  .bay-controls > .link {
+    order: 3;
+  }
+}
+@media (max-width: 700px) {
+  .lh .bay-banner {
+    padding: 1.2rem 1.35rem clamp(6.7rem, 31vw, 12rem);
+  }
+  .lh .bay-coast {
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+  }
+  .lh .bay-banner > div {
+    max-width: none;
+    gap: 0.45rem;
+  }
+  .lh .bay-banner p {
+    font-size: 0.94rem;
+  }
+  .bay-board,
+  .bay-controls,
+  .bay-layout header {
+    padding: 0.85rem;
+  }
+  .bay-layout header .bay-art {
+    display: none;
+  }
+  .bay-game .section-title {
+    gap: 0.6rem;
+  }
+  .bay-game h1 {
+    font-size: 1.5rem;
+  }
+  .bay-levels {
+    width: 100%;
+    gap: 0.25rem;
+  }
+  .bay-game .bay-levels button {
+    min-width: 0;
+    flex: 1;
+    min-height: 2.45rem;
+  }
+  .bay-game .bay-levels svg {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+  .bay-metrics span,
+  .bay-key,
+  .bay-program {
+    font-size: 0.82rem;
+  }
+  .bay-metrics span {
+    padding: 0.4rem;
+  }
+  .bay-metrics b {
+    font-size: 0.94rem;
+  }
+  .bay-board {
+    gap: 0.8rem;
+  }
+  .bay-board.sail .bay-tools {
+    gap: 0.32rem;
+  }
+  .bay-board.sail .bay-tools button {
+    min-width: 2.5rem;
+    padding: 0.2rem;
+  }
+  .bay-board.sail .bay-tools label {
+    font-size: 0.87rem;
+  }
+  .bay-card h3 {
+    margin: 0.75rem 0.7rem 0.3rem;
+    font-size: 1.12rem;
+  }
+  .lh .bay-card p {
+    margin: 0 0.7rem 0.5rem;
+    font-size: 0.85rem;
+  }
+  .bay-progress {
+    padding: 0.6rem 0.7rem 0.85rem;
+  }
+  .bay-gallery {
+    gap: 0.7rem;
+  }
+  .lh .bay-card .bay-art {
+    height: 4.6rem;
+  }
+  .bay-card > div:first-child span {
+    bottom: 0.45rem;
+    right: 0.4rem;
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .bay-flock {
+    gap: 0.28rem;
+  }
+  .bay-board.crane .bay-tools button {
+    font-size: 0.88rem;
+    padding: 0.5rem;
+  }
+  .bay-scale {
+    height: 11rem;
+  }
+  .bay-chart > div {
+    font-size: 0.76rem;
+  }
+}
+@media (max-width: 380px) {
+  .bay-game .bay-purse button {
+    width: 3.1rem;
+    height: 3.1rem;
+  }
+  .bay-purse {
+    gap: 0.5rem;
+  }
+  .bay-board.sail .bay-tools label {
+    width: 100%;
+    text-align: center;
+  }
+  .bay-game .bay-tools button {
+    font-size: 0.88rem;
+  }
+  .bay-pan i,
+  .bay-pan b {
+    font-size: 0.9rem;
+    padding: 0.28rem;
+  }
+  .bay-clues {
+    font-size: 0.9rem;
+  }
+}
+.bay-game .bay-coin {
+  white-space: nowrap;
+}
+.bay-game .bay-tools select {
+  width: auto;
+}
+.bay-game .bay-tools label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.bay-game .bay-levels button[aria-current]:focus:not(:focus-visible) {
+  outline: none;
+}
+@media (max-width: 1023px) {
+  .main-head:has(+ main .bay-game),
+  body:has(.bay-game) .main-head {
+    position: static;
+  }
+  body:has(.bay-game) .lh-head nav {
+    display: none;
+  }
+  .lh:has(.bay-game) {
+    padding-top: 0.4rem;
+  }
+  .bay-game .section-title {
+    gap: 0.35rem;
+  }
+  .bay-game {
+    gap: 0.55rem;
+  }
+  .bay-layout .bay-controls {
+    gap: 0.55rem;
+  }
+  .bay-board.sail {
+    gap: 0.65rem;
+  }
+  .bay-game .bay-board.sail .bay-program {
+    min-height: 3rem;
+    padding: 0.3rem;
+  }
+  .bay-game .bay-board.sail .bay-tools label {
+    width: auto;
+  }
+  .bay-board.sail .bay-tools {
+    gap: 0.25rem;
+  }
+  .bay-board.sail .bay-tools button {
+    min-width: 2.4rem;
+  }
+}
+@media (max-width: 530px) {
+  .bay-game .bay-board.sail .bay-sea {
+    width: min(100%, 34svh);
+  }
+  .bay-board.sail .bay-key {
+    gap: 0.25rem;
+    font-size: 0.78rem;
+  }
+  .bay-layout header h2 {
+    font-size: 1.04rem;
+    line-height: 1.3;
+  }
+  .bay-controls > .bay-tools {
+    order: 1;
+  }
+  .bay-game .bay-controls .link {
+    min-height: 2.6rem;
+  }
+  .bay-game .bay-board {
+    padding: 0.75rem;
+  }
+  .bay-game .bay-scale {
+    height: 13rem;
+  }
+  .bay-game .bay-pan i,
+  .bay-game .bay-pan b {
+    padding: 0.32rem;
+    font-size: 0.86rem;
+  }
+}
+@media (max-width: 380px) {
+  .bay-game .bay-board.sail .bay-tools label {
+    flex: 1 0 100%;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .bay-game .bay-board.sail .bay-tools button {
+    min-width: 3rem;
+  }
+}

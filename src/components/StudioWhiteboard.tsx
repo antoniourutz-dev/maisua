@@ -1,3 +1,4 @@
+import { useCourseWorkshop } from './WorkshopContext';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Check,
@@ -15,18 +16,15 @@ import {
   Triangle,
   Undo2,
 } from 'lucide-react';
-import { ALL_SUBJECTS_CATALOG } from '../data/subjectsCatalog';
 import type { SubjectId } from '../types/subjects';
 import type { SavedWhiteboardNote, WhiteboardPaper } from '../types/studio';
 import type { Stroke, Point, DrawTool } from '../types/studio';
 import { get, set } from 'idb-keyval';
 import { deck, slide } from '../utils/presentations';
-import { useLearning } from './Learning';
 import { boardStroke } from '../design/classwork';
 import { layer as makeLayer, type Layer } from '../design/model';
 import { page } from '../design/templates';
 import { Type, Presentation, Maximize2, Minimize2, Shapes } from 'lucide-react';
-const draftKey = 'maisua.pizarra.v1';
 type Draft = {
   paper: WhiteboardPaper;
   strokes: Stroke[];
@@ -293,7 +291,7 @@ export function StudioWhiteboard({
   const [boardSubject, setBoardSubject] = useState<SubjectId>('matematicas');
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
 
-  const { present } = useLearning();
+  const { present, catalog, draftKey } = useCourseWorkshop();
   const [caption, label] = useState('');
   const [ready, start] = useState(false);
   const [error, warn] = useState(false);
@@ -462,7 +460,7 @@ export function StudioWhiteboard({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const dataUrl = canvas.toDataURL('image/png');
-    const subjName = ALL_SUBJECTS_CATALOG.find((s) => s.id === boardSubject)?.shortTitle ?? 'Apuntes';
+    const subjName = catalog.find((s) => s.id === boardSubject)?.shortTitle ?? 'Apuntes';
     const note: SavedWhiteboardNote = {
       id: `wb-${Date.now()}`,
       title: boardTitle.trim() || `Pizarra de ${subjName}`,
@@ -483,7 +481,7 @@ export function StudioWhiteboard({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const link = document.createElement('a');
-    link.download = `${(boardTitle.trim() || 'pizarra-1eso').toLowerCase().replace(/\s+/g, '-')}.png`;
+    link.download = `${(boardTitle.trim() || 'pizarra-maisua').toLowerCase().replace(/\s+/g, '-')}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
   };
@@ -725,7 +723,7 @@ export function StudioWhiteboard({
               type="text"
               value={boardTitle}
               onChange={(e) => setBoardTitle(e.target.value)}
-              placeholder="Título de tu pizarra (ej: Problema Pitágoras)"
+              placeholder="Título de tu pizarra (ej: Mi primer plano)"
               aria-label="Título de tu pizarra"
               className="flex-1 min-w-[180px] px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-violet-500"
             />
@@ -735,7 +733,7 @@ export function StudioWhiteboard({
               aria-label="Asignatura de la pizarra"
               className="px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-700 focus:outline-none focus:border-violet-500"
             >
-              {ALL_SUBJECTS_CATALOG.map((s) => (
+              {catalog.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.shortTitle}
                 </option>
@@ -790,7 +788,7 @@ export function StudioWhiteboard({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {savedBoards.map((note) => {
               const subjLabel =
-                ALL_SUBJECTS_CATALOG.find((s) => s.id === note.subjectId)?.shortTitle ?? note.subjectId;
+                catalog.find((s) => s.id === note.subjectId)?.shortTitle ?? note.subjectId;
               return (
                 <article
                   key={note.id}

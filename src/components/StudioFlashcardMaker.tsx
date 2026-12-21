@@ -1,15 +1,14 @@
+import { useCourseWorkshop } from './WorkshopContext';
 import { useState } from 'react';
 import { Pencil, Plus, Trash2, ArrowRight, Check, Download, RotateCcw } from 'lucide-react';
 import type { CustomFlashcard } from '../types/studio';
 import type { SubjectId } from '../types/subjects';
-import { ALL_SUBJECTS_CATALOG } from '../data/subjectsCatalog';
-import { bank, lessonById, metaFor } from '../utils/learning';
 import { shiftDateKey, updateFlashcardBox } from '../utils/studioEngine';
 import { uid } from '../utils/presentations';
-import { exportText, useLearning } from './Learning';
+import { exportText } from './Learning';
 
 export function StudioFlashcardMaker({ id }: { id?: string }) {
-  const { state, studio, updateStudio, today } = useLearning();
+  const { state, studio, updateStudio, today, catalog, bank, lessonById, metaFor } = useCourseWorkshop();
   const [subject, filter] = useState<SubjectId | ''>('');
   const [draft, edit] = useState<CustomFlashcard>();
   const [queue, queueUp] = useState<string[]>();
@@ -135,7 +134,7 @@ export function StudioFlashcardMaker({ id }: { id?: string }) {
             value={draft.subjectId}
             onChange={(e) => edit({ ...draft, subjectId: e.target.value as SubjectId })}
           >
-            {ALL_SUBJECTS_CATALOG.map((s) => (
+            {catalog.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.shortTitle}
               </option>
@@ -231,7 +230,7 @@ export function StudioFlashcardMaker({ id }: { id?: string }) {
               onChange={(e) => filter(e.target.value as SubjectId)}
             >
               <option value="">Todas las materias</option>
-              {ALL_SUBJECTS_CATALOG.map((s) => (
+              {catalog.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.shortTitle}
                 </option>

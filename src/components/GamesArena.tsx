@@ -1,5 +1,6 @@
 import { useOptionOrder } from '../utils/useOptionOrder';
 import { Rocket, ListOrdered, Puzzle, Lightbulb, Search, Clock, Network } from 'lucide-react';
+import { TrailLink } from '../expedition/Entry';
 import { useLearning } from './Learning';
 import { quizSet, shuffled } from '../utils/play';
 import { dueQuestions, metaFor, type Question } from '../utils/learning';
@@ -519,6 +520,9 @@ export function GamesArena({ initialSubject, highScores, previousHighScores, onF
           </button>
         </div>
       </div>
+      {(!subject || subject === 'matematicas') &&
+        <TrailLink grade={7} lang={state.language} j={state.expedition} today={today}
+          open={() => go({type: 'expedition'})} />}
       <div className="play-banner">
         <div>
           <small>{subject ? metaFor(subject).shortTitle : 'Partidas mixtas'}</small>

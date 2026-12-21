@@ -9,6 +9,7 @@ export type UnitTabId = 'explicacion' | 'tablas' | 'guiado' | 'practica' | 'erro
 
 export type AppView =
   | { type: 'hub' }
+  | { type: 'expedition'; skill?: import('../expedition/path').Skill; report?: boolean }
   | { type: 'catalog' }
   | { type: 'projects'; id?: string }
   | { type: 'notebook' }
