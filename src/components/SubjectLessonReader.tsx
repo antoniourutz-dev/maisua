@@ -2,6 +2,8 @@ import { useOptionOrder } from '../utils/useOptionOrder';
 import { OralPractice, ReadLine } from '../oral/OralPractice';
 import { useVoice } from '../oral/useVoice';
 import { topicFor } from '../oral/course';
+import { TrailLink } from '../expedition/Entry';
+import { lessons as trailLessons, skills } from '../expedition/path';
 import { LessonTools, useLearning } from './Learning';
 import { useEffect, useState } from 'react';
 import {
@@ -298,6 +300,8 @@ export function SubjectLessonReader({
             </ul>
           </section>
         )}
+
+        {topic.id.startsWith('mat-') && <TopicTrail topicId={topic.id} />}
 
         {/* Dual-Coding Visual Guide: Illustration + Custom Labeled SVG Diagram */}
         <LessonVisualShowcase
@@ -716,4 +720,12 @@ export function SubjectLessonReader({
       </article>
     </div>
   );
+}
+
+function TopicTrail({ topicId }: { topicId: string }) {
+  const { state, today, go } = useLearning();
+  return skills.filter((skill) => trailLessons(7, skill).includes(topicId)).map((skill) => (
+    <TrailLink key={skill} grade={7} lang={state.language} j={state.expedition} today={today}
+      focus={skill} open={() => go({ type: 'expedition', skill })} />
+  ));
 }

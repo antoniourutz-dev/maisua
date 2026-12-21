@@ -1,3 +1,5 @@
+import { TrailLink } from '../expedition/Entry';
+import { related, type Skill } from '../expedition/path';
 import { NumberLab, Rubric } from './DeepPractice';
 import { variants } from './numbers';
 import { Banner, BayReport, Gallery, Game } from './bay/Bay';
@@ -51,6 +53,7 @@ import { useWorkshop } from '../utils/useWorkshop';
 import { fromText, type Deck } from '../utils/presentations';
 import './primary.css';
 
+const Expedition = lazy(() => import('../expedition/Expedition'));
 const Workshop = lazy(() => import('./Workshop').then((m) => ({ default: m.Workshop })));
 const pages = [
   ['home', 'Inicio|Hasiera', House],
@@ -60,7 +63,7 @@ const pages = [
   ['studio', 'Mi taller|Tailerra', PencilRuler],
   ['games', 'Juegos|Jolasak', Gamepad2],
 ] as const;
-type Page = (typeof pages)[number][0] | 'notebook' | 'report' | 'lesson' | 'subject' | 'search';
+type Page = (typeof pages)[number][0] | 'expedition' | 'notebook' | 'report' | 'lesson' | 'subject' | 'search';
 interface Screen {
   page: Page;
   id?: string;
@@ -68,6 +71,8 @@ interface Screen {
   date?: string;
   lab?: Lab;
   station?: Station;
+  skill?: Skill;
+  report?: boolean;
 }
 const cleanStudio: StudyStudioState = {
   tasks: [],
@@ -147,7 +152,9 @@ export default function Primary({ grade }: { grade: Grade }) {
   const [screen, view] = useState<Screen>(
     () =>
       history.state?.[scope] ?? {
-        page: new URLSearchParams(location.search).get('modo') === 'juegos' ? 'games' : 'home',
+        page: new URLSearchParams(location.search).get('modo') === 'expedicion'
+          ? 'expedition'
+          : new URLSearchParams(location.search).get('modo') === 'juegos' ? 'games' : 'home',
       },
   );
   const [session, start] = useState<Session>();
@@ -344,7 +351,11 @@ export default function Primary({ grade }: { grade: Grade }) {
     ).includes(normalize(query)),
   );
 
-  const focus = page === 'lesson' || page === 'subject' ? 'areas' : page;
+  const trail = (skill?: Skill, report = false) => (
+    <TrailLink {...{grade, lang, today, report}} j={s.expedition} focus={skill}
+      open={() => go('expedition', { skill, report })} />
+  );
+  const focus = page === 'expedition' ? 'games' : page === 'lesson' || page === 'subject' ? 'areas' : page;
   const selectedReview = subjects.find((a) => a === id);
   const review = reviewQueue(
     pool.filter((a) => !selectedReview || a.lesson.subject === selectedReview),
@@ -479,6 +490,23 @@ export default function Primary({ grade }: { grade: Grade }) {
               />
             ) : (
               <>
+                {page === 'expedition' && (
+                  <Suspense fallback={<p role="status">Maisua…</p>}>
+                    <Expedition
+                      {...{grade, lang, today}}
+                      journey={s.expedition}
+                      results={s.results}
+                      start={screen.skill}
+                      report={screen.report}
+                      save={(skill, value) => update((prev) => ({
+                        ...prev, expedition: { ...prev.expedition, [skill]: value },
+                      }))}
+                      leave={() => go('home')}
+                      language={() => update((prev) => ({...prev, language: eu ? 'es' : 'eu'}))}
+                      read={(key) => open(lessons.find((l) => l.id === key)!)}
+                    />
+                  </Suspense>
+                )}
                 {page === 'home' && (
                   <>
                     <div className="lh-landing">
@@ -537,6 +565,7 @@ export default function Primary({ grade }: { grade: Grade }) {
                         </button>
                       </div>
                     </div>
+                    {trail()}
                     <div className="section-title">
                       <h2>{t('Mis materias|Nire arloak')}</h2>
                       <button className="link" onClick={() => go('notebook')}>
@@ -566,6 +595,7 @@ export default function Primary({ grade }: { grade: Grade }) {
                     <div className="lh-columns">
                       <section className="lh-stack">
                         <h1>{area(subject)}</h1>
+                        {subject === 'matematicas' && trail()}
                         {termBar}
                         {inArea(subject)
                           .filter((l) => !term || l.term === term)
@@ -621,6 +651,7 @@ export default function Primary({ grade }: { grade: Grade }) {
                           {t(active.example)}
                         </blockquote>
                         <Reading lesson={active} lang={lang} key={lang} />
+                        {active.subject === 'matematicas' && trail(related(grade, active.id))}
                         <div className="lh-row">
                           <button
                             className="primary"
@@ -885,6 +916,7 @@ export default function Primary({ grade }: { grade: Grade }) {
                   <>
                     <small>{gradeName}</small>
                     <h1>{t('Repaso|Berrikusi')}</h1>
+                    {(!selectedReview || selectedReview === 'matematicas') && trail()}
                     <div className="lh-columns">
                       <div className="lh-box lh-stack">
                         <label>
@@ -995,6 +1027,7 @@ export default function Primary({ grade }: { grade: Grade }) {
                     <>
                       <small>{gradeName}</small>
                       <h1>{t('Juegos y laboratorios|Jolasak eta laborategiak')}</h1>
+                      {trail()}
                       <Gallery {...bay} />
                       <h2>{t('Laboratorios y práctica libre|Laborategiak eta praktika librea')}</h2>
                       <div className="lh-grid">
@@ -1159,6 +1192,7 @@ export default function Primary({ grade }: { grade: Grade }) {
                         {t('Imprimir|Inprimatu')}
                       </button>
                     </div>
+                    {trail(undefined, true)}
                     <p>
                       {t(
                         'Una estrella por actividad acertada a la primera sin pista. Una unidad se considera resuelta al acertar sus tres actividades, incluso tras practicar. Las visitas y las tareas abiertas no dan estrellas.|Izar bat lehenengoan pistarik gabe asmatutako jarduera bakoitzeko. Hiru jarduerak asmatuta unitatea ebatzita dago, praktikatu ondoren ere. Bisitek eta lan irekiek ez dute izarrik ematen.',

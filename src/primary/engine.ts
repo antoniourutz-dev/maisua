@@ -56,6 +56,7 @@ export interface Progress extends Result {
 }
 export type Results = Record<string, Progress>;
 export interface Personal {
+  expedition?: import('../expedition/path').Journey;
   bay?: Log;
   numberLab?: Record<string, NumberTrack>;
   rubrics?: Record<string, boolean[]>;

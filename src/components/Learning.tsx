@@ -1,3 +1,4 @@
+import { TrailLink } from '../expedition/Entry';
 import { useOptionOrder } from '../utils/useOptionOrder';
 import {
   createContext,
@@ -634,6 +635,7 @@ export function Notebook() {
   );
 }
 
+
 export function ReviewBank({ subject, onActivity }: { subject?: SubjectId; onActivity: () => void }) {
   const { state, go, answer, today } = useLearning();
   const [filter, setFilter] = useState(subject);
@@ -670,6 +672,9 @@ export function ReviewBank({ subject, onActivity }: { subject?: SubjectId; onAct
       </div>
       {!round.length ? (
         <>
+          {(!filter || filter === 'matematicas') &&
+            <TrailLink grade={7} lang={state.language} j={state.expedition} today={today}
+              open={() => go({type: 'expedition'})} />}
           <div className="panel stack">
             <h2>Prepara tu sesión</h2>
             <p>

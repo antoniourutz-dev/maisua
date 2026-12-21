@@ -6,6 +6,10 @@ Maisua reúne lecciones, laboratorios, herramientas de estudio, juegos, práctic
 
 La barra superior abre 3.º y 4.º de Primaria y 1.º de ESO. El navegador recuerda el curso y conserva por separado los apuntes, la agenda, los diseños y los resultados. Consulta la [programación y guía de Primaria](docs/primaria.md) para probar las siete áreas y sus proyectos.
 
+## Expedición matemática
+
+En los tres cursos, **Inicio → Expedición matemática** abre seis estaciones manipulables. Hay rutas de tres retos, pistas, aplicación en situaciones nuevas y repaso diferido. Consulta la [guía de aula y evaluación](docs/expedicion-matematica.md) para probar la versión en castellano o euskera, imprimir las fichas y comparar resultados.
+
 ## Primer recorrido por 1.º de ESO
 
 1. Abre **Inicio**. En **Mi día** puedes retomar la última lección, preparar una sesión de preguntas o abrir el calendario. En una instalación nueva la agenda está vacía.

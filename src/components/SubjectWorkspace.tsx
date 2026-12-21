@@ -35,6 +35,7 @@ import type {
 import { ALL_SUBJECTS_CATALOG } from '../data/subjectsCatalog';
 import { CURRICULUM_COVERAGE_BY_SUBJECT } from '../data/curriculumCoverage';
 import { EXTRA_SUBJECT_SOURCES } from '../data/courses';
+import { TrailLink } from '../expedition/Entry';
 import { useLearning } from './Learning';
 import { SUBJECT_VISUAL_BUNDLES } from '../data/subjectVisualExtras';
 import { calculateSubjectStars } from '../utils/subjectsEngine';
@@ -167,7 +168,7 @@ export function SubjectWorkspace({
   const [naturGroup, setNaturGroup] = useState('nat-t1');
   const [showSpanishHelper, setShowSpanishHelper] = useState(false);
   const [showCurriculum, setShowCurriculum] = useState(false);
-  const { updateStudio, go, state } = useLearning();
+  const { updateStudio, go, state, today } = useLearning();
 
   const meta = ALL_SUBJECTS_CATALOG.find((s) => s.id === subjectId)!;
   const content = EXTRA_SUBJECT_SOURCES.find((c) => c.id === subjectId)!;
@@ -194,6 +195,10 @@ export function SubjectWorkspace({
           onSelectSubject={onSelectSubject}
         />
       </div>
+      {subjectId === 'matematicas' && activeTab !== 'teoria' && (
+        <TrailLink grade={7} lang={state.language} j={state.expedition} today={today}
+          open={() => go({ type: 'expedition' })} />
+      )}
       <div className="subject-title">
         <div>
           <small>

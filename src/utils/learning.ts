@@ -145,6 +145,7 @@ export interface LearningState {
   work: Record<string, Work>;
   recent: string[];
   language: 'es' | 'eu';
+  expedition?: import('../expedition/path').Journey;
 }
 export const empty: LearningState = {
   optionHistoryVersion: 1,
