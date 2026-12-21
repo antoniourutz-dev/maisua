@@ -9,6 +9,7 @@ import {
   nextLesson,
   progress,
   reviewQueue,
+  termCheck,
   initial,
 } from './engine';
 import { projectsFor, projectLessons } from './projects';
@@ -105,7 +106,6 @@ test('Ayuda y errores no dan estrella al repetir. El repaso prioriza el error y 
   result = mark(result, b, 0, true, '2026-03-11', false);
   assert.equal(result[b].due, '2026-03-14');
 });
-import { termCheck } from './engine';
 test('Cada prueba de ciclo usa 14 unidades distintas y dos actividades por área', () => {
   for (const grade of [3, 4] as const)
     for (let n = 0; n < 4; n++) {

@@ -483,19 +483,23 @@
     font-size: 0.76rem;
   }
   .lh-hero {
-    background-size: auto 100%;
-    background-position: 0% center;
+    background-size: cover;
+    background-position: right center;
     min-height: 14rem;
   }
   .lh-hero:before {
-    background: linear-gradient(90deg, #eef8e5 39%, #eef8e5d6 51%, transparent 86%);
+    background: linear-gradient(90deg, #eef8e5 39%, #eef8e5ef 54%, transparent 93%);
   }
   .lh-hero > div {
     width: 74%;
     padding: 1.25rem;
   }
+  .lh-hero small {
+    letter-spacing: 0;
+    font-size: .73rem;
+  }
   .lh-hero h1 {
-    font-size: 1.85rem;
+    font-size: clamp(1.6rem, 7.6vw, 1.85rem);
   }
   .lh-hero p {
     font-size: 0.9rem;
